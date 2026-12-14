@@ -340,7 +340,9 @@ It also uses a C++ compiler when one is installed (make's `$(CXX)`, `g++` or `c+
 47800–47803 on all interfaces; its test traffic goes over 127.0.0.1); it passes only on
 `SMOKE 18/18 passed`, `REFUSAL n/n passed` (start-up refusals) and `TIMESTAMPS n/n passed`
 (timestamp phase) from `tools/host_smoke.sh`, `GATE_HOST n/n PASS` from `tools/gate_host_smoke.py` and
-`SEC_SMOKE n/n PASS` (link tags, `--drop-unauth`, `--clock-sync-ms`) from `tools/sec_host_smoke.py`.
+`SEC_SMOKE n/n PASS` (link tags, `--drop-unauth`, `--clock-sync-ms`) from `tools/sec_host_smoke.py`
+(on a Linux host without real-time privileges its perception-tag check prints SKIP: the guard runs
+its perception thread only at SCHED_FIFO 52, so it keeps that link off there).
 CI runs both targets (`.github/workflows/host-tests.yml`). Some of the same checks by hand, with the
 monitor's built-in demo config:
 

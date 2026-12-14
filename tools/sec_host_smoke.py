@@ -5,6 +5,11 @@ Runs the host build of rg_guardd on 127.0.0.1 once per phase (it binds UDP 47800
 this script binds 47801) and prints one line per check, then 'SEC_SMOKE n/n PASS' (exit 0) or
 'SEC_SMOKE FAIL' (exit 1).  Part of `make host-smoke`.
 
+The perception-tag phase needs the guard's perception thread, which the guard creates with SCHED_FIFO
+52 and never without it.  Where the host refuses that thread (an unprivileged Linux host: no
+CAP_SYS_NICE and RLIMIT_RTPRIO below 52), the guard keeps its perception link off by design; the
+phase then prints SKIP with the guard's reason and is not counted.
+
   python3 tools/sec_host_smoke.py build/rg_guardd_host
 """
 import os
@@ -23,11 +28,17 @@ import rg_sensor  # noqa: E402
 KEY = bytes(range(32))           # decision link key (test only)
 SKEY = bytes(range(32, 64))      # sensor key (test only)
 RESULTS = []
+SKIPPED = []
 
 
 def check(name, ok, detail=""):
     RESULTS.append(bool(ok))
     print("  %s %s%s" % ("PASS" if ok else "FAIL", name, (": " + detail) if detail else ""), flush=True)
+
+
+def skip(name, why):
+    SKIPPED.append(name)
+    print("  SKIP %s: %s" % (name, why), flush=True)
 
 
 def keyfile(tmp, name, key):
@@ -185,6 +196,13 @@ def phase_percept_tag(binary, tmp):
     finally:
         so.close()
         stats, out = g.finish()
+    refused = [ln for ln in out.splitlines() if "perception thread FIFO" in ln and "perception link off" in ln]
+    if refused:
+        skip("STATS percept rx=2 ignored=3, percept_link refused=3",
+             "this host refused the guard's SCHED_FIFO perception thread (%r); the phase needs real-time "
+             "scheduling (the QNX target, macOS, or Linux with CAP_SYS_NICE or RLIMIT_RTPRIO >= 52)"
+             % refused[0].strip())
+        return
     p, k = tail(stats, "percept "), tail(stats, "percept_link ")
     check("STATS percept rx=2 ignored=3, percept_link refused=3",
           p.get("rx") == 2 and p.get("ignored") == 3 and k.get("refused") == 3, "percept rx=%s ignored=%s link %s"
@@ -202,7 +220,8 @@ def main(argv):
         phase_drop_unauth(binary, tmp)
         phase_percept_tag(binary, tmp)
     n, ok = len(RESULTS), sum(RESULTS)
-    print("SEC_SMOKE %d/%d %s" % (ok, n, "PASS" if ok == n else "FAIL"))
+    print("SEC_SMOKE %d/%d %s%s" % (ok, n, "PASS" if ok == n else "FAIL",
+                                    " (%d skipped, see SKIP above)" % len(SKIPPED) if SKIPPED else ""))
     return 0 if ok == n else 1
 
 

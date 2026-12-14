@@ -208,8 +208,9 @@ class Rig:
         self.ranges = []
         self.t_sent = []        # t_sent_ns of every RGP1 (NOW_NS - its age: the backdating)
         self.pending = []       # (release substep count, Decision)
+        # stamp_ns: the stamp clock amr_sim ages proposals on (c8aeb08), pinned like the rest.
         self.sender = types.SimpleNamespace(send=self.send, send_range=self.ranges.append,
-                                            close=lambda: None)
+                                            stamp_ns=lambda: NOW_NS, close=lambda: None)
         self.receiver = types.SimpleNamespace(drain=self.drain, close=lambda: None)
         self.seq = 0
 

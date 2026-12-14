@@ -170,6 +170,12 @@ LOOKS = {
     "robot_dark": ((0.12, 0.12, 0.13), 0.0, 1.0, 0.6, 0.1, None),
     "robot_accent": ((0.10, 0.55, 0.85), 0.5, 1.0, 0.4, 0.0, None),
     "floor": ((0.60, 0.61, 0.62), 0.0, 1.0, 0.85, 0.0, None),
+    # the figure look (--people-look figure)
+    "fig_skin": ((0.52, 0.34, 0.24), 0.0, 1.0, 0.6, 0.0, None),
+    "fig_hair": ((0.05, 0.035, 0.025), 0.0, 1.0, 0.7, 0.0, None),
+    "fig_shirt": ((0.05, 0.06, 0.08), 0.0, 1.0, 0.8, 0.0, None),
+    "fig_trousers": ((0.06, 0.07, 0.10), 0.0, 1.0, 0.8, 0.0, None),
+    "fig_shoes": ((0.03, 0.03, 0.03), 0.0, 1.0, 0.6, 0.0, None),
 }
 for _cls, _rgb in RING_RGB.items():
     LOOKS["ring_%s_dim" % _cls] = (tuple(0.55 * c for c in _rgb), 0.0, 1.0, 0.6, 0.0, None)
@@ -612,6 +618,55 @@ def mannequin_parts() -> list[dict]:
              "r_in": ring - 0.015, "r_out": ring + 0.015, "look": "feet_ring"}]
 
 
+# The figure look: a 1.709 m person of 22 simple shapes in its own frame (feet at the origin on
+# its body axis, facing +x): (name, shape, pos, size, look, (rot_x, rot_y) deg). size: the radius
+# of a sphere; (radius, height) of a capsule or a Z cylinder (USD height: without the caps); the
+# (x, y, z) edges of a box. Capsules and cylinders are turned rot_x, then rot_y (rotateXYZ).
+FIGURE = (
+    ("Head", "sphere", (0.0, 0.0, 1.575), 0.105, "fig_skin", None),
+    ("Hair", "sphere", (-0.015, 0.0, 1.605), 0.104, "fig_hair", None),
+    ("Nose", "sphere", (0.09508, 0.0, 1.555), 0.02, "fig_skin", None),
+    ("Neck", "cylinder", (0.0, 0.0, 1.46), (0.055, 0.12), "fig_skin", None),
+    ("TorsoL", "capsule", (0.0, 0.03, 1.195), (0.112, 0.27295), "hivis", (-8.427, 0.0)),
+    ("VestBandL", "cylinder", (0.0, 0.01593, 1.1), (0.118, 0.05), "reflective", (-8.427, 0.0)),
+    ("TorsoR", "capsule", (0.0, -0.03, 1.195), (0.112, 0.27295), "hivis", (8.427, 0.0)),
+    ("VestBandR", "cylinder", (0.0, -0.01593, 1.1), (0.118, 0.05), "reflective", (8.427, 0.0)),
+    ("Shoulders", "capsule", (0.0, 0.0, 1.355), (0.095, 0.22), "fig_shirt", (90.0, 0.0)),
+    ("Pelvis", "capsule", (0.0, 0.0, 0.92), (0.1, 0.09), "fig_trousers", (90.0, 0.0)),
+    ("UpperArmL", "capsule", (0.01869, 0.19411, 1.26705), (0.05, 0.27), "fig_shirt", (6.0, -8.0)),
+    ("ForearmL", "capsule", (0.07164, 0.22129, 1.01459), (0.042, 0.25), "fig_shirt", (6.0, -16.0)),
+    ("HandL", "sphere", (0.1155, 0.23801, 0.86163), 0.05, "fig_skin", None),
+    ("UpperArmR", "capsule", (-0.01869, -0.19411, 1.26705), (0.05, 0.27), "fig_shirt", (-6.0, 8.0)),
+    ("ForearmR", "capsule", (-0.03737, -0.22129, 1.00978), (0.042, 0.25), "fig_shirt", (-6.0, 0.0)),
+    ("HandR", "sphere", (-0.03737, -0.23801, 0.85065), 0.05, "fig_skin", None),
+    ("ThighL", "capsule", (-0.04156, 0.09698, 0.70449), (0.078, 0.4), "fig_trousers", (2.0, 12.0)),
+    ("ShinL", "capsule", (-0.12571, 0.11111, 0.30858), (0.058, 0.41), "fig_trousers", (2.0, 12.0)),
+    ("ShoeL", "box", (-0.12831, 0.11827, 0.04), (0.24, 0.095, 0.08), "fig_shoes", None),
+    ("ThighR", "capsule", (0.02089, -0.09698, 0.70122), (0.078, 0.4), "fig_trousers", (-2.0, -6.0)),
+    ("ShinR", "capsule", (0.0632, -0.11111, 0.29868), (0.058, 0.41), "fig_trousers", (-2.0, -6.0)),
+    ("ShoeR", "box", (0.12462, -0.11827, 0.04), (0.24, 0.095, 0.08), "fig_shoes", None),
+)
+
+
+def figure_parts() -> list[dict]:
+    """The figure look's parts (FIGURE) as _author_part parts."""
+    parts = []
+    for name, shape, pos, size, look, rot in FIGURE:
+        part = {"name": name, "shape": shape, "pos": list(pos), "look": look}
+        if shape == "sphere":
+            part["radius"] = size
+        elif shape == "box":
+            part["size"] = list(size)
+        else:
+            part["radius"], part["height"] = size
+            if shape == "cylinder":
+                part["axis"] = "Z"
+        if rot is not None:
+            part["rot_xyz_deg"] = [rot[0], rot[1], 0.0]
+        parts.append(part)
+    return parts
+
+
 def mannequin_top_m() -> float:
     """The mannequin's height (top of the head), m."""
     return max(part_bounds(p)[1][2] for p in mannequin_parts())
@@ -1014,6 +1069,7 @@ class OwnHandles:
         self._ops = {}          # prim path -> {"translate", "rotate", "scale"} XformOps
         self._vis = {}          # prim path -> its visibility attribute
         self._shown = {}        # prim path -> the visibility last written (True = inherited)
+        self._people_xy = {}    # figure look: person prim path -> the position last written
 
 
 def _gf_vec3(Gf, v):
@@ -1072,14 +1128,18 @@ def _bind(stage, prim, looks_path, look):
     UsdShade.MaterialBindingAPI.Apply(prim).Bind(_material(stage, looks_path, look))
 
 
-def _xform(handles, xformable, translate=None, rotate_z_deg=None, scale=None, keep=False):
-    """Author translate (double3), rotateZ (deg) and scale (double3) ops as given; keep=True
-    stores them in handles._ops for update()."""
+def _xform(handles, xformable, translate=None, rotate_z_deg=None, scale=None, keep=False,
+           rotate_xyz_deg=None):
+    """Author translate (double3), rotateZ (deg), rotateXYZ (deg) and scale (double3) ops as
+    given; keep=True stores them in handles._ops for update()."""
     from pxr import Gf, UsdGeom
     ops = {}
     if translate is not None:
         ops["translate"] = xformable.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble)
         ops["translate"].Set(Gf.Vec3d(*[float(v) for v in translate]))
+    if rotate_xyz_deg is not None:
+        ops["rotate"] = xformable.AddRotateXYZOp(UsdGeom.XformOp.PrecisionDouble)
+        ops["rotate"].Set(Gf.Vec3d(*[float(v) for v in rotate_xyz_deg]))
     if rotate_z_deg is not None:
         ops["rotate"] = xformable.AddRotateZOp(UsdGeom.XformOp.PrecisionDouble)
         ops["rotate"].Set(float(rotate_z_deg))
@@ -1128,7 +1188,7 @@ def _author_part(handles, stage, parent, part, looks_path, keep=False):
         g.CreateAxisAttr(axis)
         lo, hi = part_bounds(dict(part, pos=[0.0, 0.0, 0.0]))
         g.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*lo), Gf.Vec3f(*hi)]))
-        _xform(handles, g, translate=pos, keep=keep)
+        _xform(handles, g, translate=pos, keep=keep, rotate_xyz_deg=part.get("rot_xyz_deg"))
     elif shape == "sphere":
         g = UsdGeom.Sphere.Define(stage, path)
         r = float(part["radius"])
@@ -1142,7 +1202,7 @@ def _author_part(handles, stage, parent, part, looks_path, keep=False):
         g.CreateAxisAttr("Z")
         lo, hi = part_bounds(dict(part, pos=[0.0, 0.0, 0.0]))
         g.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*lo), Gf.Vec3f(*hi)]))
-        _xform(handles, g, translate=pos, keep=keep)
+        _xform(handles, g, translate=pos, keep=keep, rotate_xyz_deg=part.get("rot_xyz_deg"))
     elif shape in ("annulus", "rects", "tris"):
         if shape == "annulus":
             pts, counts, idx = annulus_mesh(part["r_in"], part["r_out"])
@@ -1294,7 +1354,7 @@ def _author_articulation(handles, stage, looks_path, spec):
 
 def build(stage, root: str = wire.OWN_PRIM, *, scenario: str | None = None,
           robot: str = "differential_base", articulated: bool = False,
-          switches=None) -> OwnHandles:
+          switches=None, look: str = "capsule") -> OwnHandles:
     """Author our layer under `root` on a pxr Usd.Stage (Isaac-only; pxr imported here): one
     invisible ground collider (the only collider of the scene), visual-only racks, bay decal and
     border, tape, goal marker, range line, rings, halo, three mannequins (capsule + head, hi-vis,
@@ -1305,7 +1365,9 @@ def build(stage, root: str = wire.OWN_PRIM, *, scenario: str | None = None,
     wire.ROBOT_START; scene_isaac poses it). Materials are plain colours and our own textures.
     ValueError for an unknown scenario or robot, articulated for another robot, switches
     without articulated, or bad switches (before pxr is imported); wire.ExitError(EXIT_SETUP)
-    for a missing texture or a prim path that is already taken."""
+    for a missing texture or a prim path that is already taken.
+    look "figure" (--people-look figure) draws the people as figure_parts() instead, each under
+    an Xform with a rotateZ op that update() turns to the person's walking direction."""
     if scenario is not None and scenario not in wire.SCENARIOS:
         raise ValueError("unknown scenario %r" % (scenario,))
     if robot not in wire.ROBOT_ASSETS:
@@ -1314,6 +1376,8 @@ def build(stage, root: str = wire.OWN_PRIM, *, scenario: str | None = None,
         raise ValueError("only our primitive robot has an articulated variant, not %r" % (robot,))
     if switches is not None and not articulated:
         raise ValueError("switches apply to the articulated primitive robot only")
+    if look not in wire.PEOPLE_LOOKS:
+        raise ValueError("unknown people look %r" % (look,))
     spec = robot_articulation(switches) if articulated else None
     twin = spec is not None and spec["switches"]["look"] == "twin"
     from pxr import Gf, UsdGeom, UsdPhysics, UsdShade
@@ -1398,8 +1462,13 @@ def build(stage, root: str = wire.OWN_PRIM, *, scenario: str | None = None,
     _group(h, stage, wire.PEOPLE_PRIM)
     for i, (wps, _speed) in enumerate(amr_sim.PEOPLE):
         path = "%s/P%d" % (wire.PEOPLE_PRIM, i)
-        _group(h, stage, path, translate=[wps[0][0], wps[0][1], 0.0], keep=True)
-        for part in mannequin_parts():
+        if look == "figure":
+            dx, dy = (wps[1][0] - wps[0][0], wps[1][1] - wps[0][1]) if len(wps) > 1 else (1, 0)
+            _group(h, stage, path, translate=[wps[0][0], wps[0][1], 0.0],
+                   rotate_z_deg=math.degrees(math.atan2(dy, dx)), keep=True)
+        else:
+            _group(h, stage, path, translate=[wps[0][0], wps[0][1], 0.0], keep=True)
+        for part in (figure_parts() if look == "figure" else mannequin_parts()):
             _author_part(h, stage, path, part, h.looks)
         h.mannequins.append(path)
 
@@ -1446,6 +1515,11 @@ def update(handles: OwnHandles, st: dict) -> None:
     ops = handles._ops
     for path, (px, py) in zip(handles.mannequins, people):
         ops[path]["translate"].Set(Gf.Vec3d(px, py, 0.0))
+        if "rotate" in ops[path]:           # the figure look faces its walking direction
+            prev = handles._people_xy.get(path)
+            if prev is not None and math.hypot(px - prev[0], py - prev[1]) > 1e-4:
+                ops[path]["rotate"].Set(math.degrees(math.atan2(py - prev[1], px - prev[0])))
+            handles._people_xy[path] = (px, py)
     gx, gy = float(st["goal"][0]), float(st["goal"][1])
     ops[handles.goal]["translate"].Set(Gf.Vec3d(gx, gy, 0.0))
     x, y = float(st["x"]), float(st["y"])

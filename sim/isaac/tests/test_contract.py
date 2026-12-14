@@ -31,7 +31,7 @@ from rgisaac import cli, wire  # noqa: E402
 RGISAAC_DIR = os.path.join(support.ISAAC_DIR, "rgisaac")
 ALL_MODULES = sorted(n[:-3] for n in os.listdir(RGISAAC_DIR)
                      if n.endswith(".py") and n != "__init__.py")
-KIT_TOOLS = ("rg_isaac_run", "rg_isaac_mirror", "rg_isaac_replay", "smoke_g1")
+KIT_TOOLS = ("rg_isaac_run", "rg_isaac_mirror", "rg_isaac_replay", "smoke_g1", "smoke_cam")
 
 
 def tap_bytes(rec_values):
@@ -741,10 +741,13 @@ class ImportTests(unittest.TestCase):
                                      "--state-port", support.free_udp_port()], scene),
                 ("rg_isaac_replay", [inp, "--source", "evidence", "--contact-sheet"], scene),
                 ("smoke_g1", ["--only", "sockets"], scene | {"rgisaac.world_isaac"}),
+                ("smoke_cam", ["--cam-model", "yolox_s.onnx"],
+                 scene | {"rgisaac.camgeom", "rgisaac.camworker", "rgisaac.detector"}),
             )
             for tool, args, want in cases:
                 with self.subTest(tool=tool):
-                    argv = [str(a) for a in args] + ["--outdir", os.path.join(d, tool)]
+                    argv = [str(a) for a in args] + (
+                        [] if tool == "smoke_cam" else ["--outdir", os.path.join(d, tool)])
                     code = ("import sys\n"
                             "sys.path[:0] = [%r, %r, %r]\n"
                             "from rgisaac import paths\n"
@@ -777,7 +780,8 @@ EXPECTED_RUN_FLAGS = ("--actuation", "--qnx-ip", "--realtime", "--motion", "--se
                       "--robot", "--physx-robot", "--env", "--render-every", "--render-phase",
                       "--res", "--renderer", "--cpu-threads", "--video", "--outdir", "--json-out",
                       "--serve", "--start-on", "--control-port", "--abort-lag-s", "--camera",
-                      "--state-udp")
+                      "--state-udp", "--range-source", "--cam-model", "--cam-ort-dir",
+                      "--people-look")
 
 
 class CliTableTests(unittest.TestCase):
@@ -818,6 +822,10 @@ class CliTableTests(unittest.TestCase):
         wire.check_render_every(d["render_every"].default)
         self.assertEqual(d["state_udp"].kind, "hostport")
         self.assertIsNone(d["state_udp"].default)
+        # the robot-camera range is opt-in: the defaults are the take as before
+        self.assertEqual((d["range_source"].default, d["cam_model"].default,
+                          d["cam_ort_dir"].default, d["people_look"].default),
+                         ("truth", None, None, "capsule"))
 
     def test_other_tools(self):
         mirror = {f.dest: f for f in cli.MIRROR_FLAGS}
@@ -1094,6 +1102,87 @@ TEXT_SUFFIXES = (".py", ".sh", ".md", ".txt", ".json", ".yaml", ".yml", ".csv", 
 
 def forbidden_in(text):
     return [name for name, pattern in FORBIDDEN if pattern.search(text)]
+
+
+class CameraWireTests(unittest.TestCase):
+    """wire section 15: the opt-in robot-camera range."""
+
+    def test_names_and_values(self):
+        want = {"RANGE_SOURCES": ("truth", "shadow", "camera"),
+                "PEOPLE_LOOKS": ("capsule", "figure"), "ROBOT_CAMERA_PRIM": "/World/Robot/Cam",
+                "CAM_MOUNT_M": (0.35, 0.0, 1.20), "CAM_PITCH_DEG": -5.0, "CAM_FOCAL_MM": 7.336,
+                "CAM_H_APERTURE_MM": 20.955, "CAM_CLIP_M": (0.05, 500.0),
+                "CAM_RES_HW": (720, 1280), "CAM_FX_PX": 448.1, "CAM_RGB_ANNOTATOR": "rgb",
+                "CAM_DEPTH_ANNOTATOR": "distance_to_image_plane", "CAM_LAG_RENDERS": 2,
+                "CAM_MAX_AGE_S": 0.40, "CAM_MEMORY_S": 1.5, "CAM_VPERSON_MPS": 1.6,
+                "CAM_NF_FLOOR_M": 0.6, "CAM_NOBODY_M": 10.0, "CAM_INVALID_M": -1.0,
+                "CAM_AXIS_OFFSET_M": {"capsule": 0.20, "figure": 0.112}, "CAM_DEPTH_PCT": 20,
+                "CAM_DEPTH_BOX_W": (0.25, 0.75), "CAM_DEPTH_BOX_H": (0.20, 0.80),
+                "CAM_NF_LENGTH_M": 2.5, "CAM_NF_HALF_WIDTH_M": 0.30, "CAM_NF_Z_M": (0.20, 2.00),
+                "CAM_NF_STRIDE": 4, "CAM_NF_MIN_POINTS": 20, "CAM_NF_PCT": 5,
+                "CAM_NF_SPIN_LENGTH_M": 0.6, "CAM_NF_SPIN_RAD_S": 0.3, "CAM_NF_SPIN_MPS": 0.1,
+                "CAM_FRONT": ("front", "/World/Robot/Cam", (0.35, 0.0, 1.20), 0.0, -5.0,
+                              (720, 1280), 448.1),
+                "CAM_SIDES": (("left", "/World/Robot/CamLeft", (0.0, 0.25, 1.20), 90.0, -5.0,
+                               (360, 640), 224.05),
+                              ("right", "/World/Robot/CamRight", (0.0, -0.25, 1.20), -90.0, -5.0,
+                               (360, 640), 224.05),
+                              ("rear", "/World/Robot/CamRear", (-0.35, 0.0, 1.20), 180.0, -5.0,
+                               (360, 640), 224.05))}
+        for name, value in want.items():
+            self.assertEqual(getattr(wire, name), value, name)
+        self.assertEqual(wire.CAM_FRONT._fields,
+                         ("name", "prim", "mount", "yaw_deg", "pitch_deg", "res_hw", "fx"))
+        self.assertEqual(sorted(wire.CAM_MODEL_SHA256),
+                         ["yolox_nano.onnx", "yolox_s.onnx", "yolox_tiny.onnx"])
+        # the lens and the pixels agree (110 deg across), and "nobody" is the sensor's maximum
+        self.assertAlmostEqual(wire.CAM_FOCAL_MM / wire.CAM_H_APERTURE_MM * wire.CAM_RES_HW[1],
+                               wire.CAM_FX_PX, places=1)
+        for cam in (wire.CAM_FRONT,) + wire.CAM_SIDES:
+            self.assertAlmostEqual(wire.CAM_FOCAL_MM / wire.CAM_H_APERTURE_MM * cam.res_hw[1],
+                                   cam.fx, places=1, msg=cam.name)
+        self.assertEqual(wire.CAM_NOBODY_M, amr_sim.SENSOR_MAX)
+
+    def test_labels(self):
+        """The camera labels, verbatim: a camera take swaps the range label, a shadow take keeps
+        the truth labels, the figure look adds its note before LABEL_AFTERWARDS."""
+        self.assertEqual(wire.LABEL_RANGE_CAM,
+                         "Range estimated from four simulated robot cameras (all around) on the "
+                         "GPU VM, sent unauthenticated: the nearer of the people a person detector "
+                         "finds and anything in the robot's path within 2.5 m ahead (0.6 m while "
+                         "turning in place). People missed outside that path count as absent. Not "
+                         "a safety sensor.")
+        self.assertEqual(wire.CAM_DEPTH_NOTE,
+                         "Distances read from the simulator's ideal depth, at each detected box "
+                         "and, in the front camera, in the robot's path.")
+        self.assertEqual(wire.CAM_DISCLAIMER,
+                         "In camera takes Isaac Sim also renders the images of four simulated "
+                         "cameras around the robot, from which a person detector and the "
+                         "simulator's depth estimate the range; that range is a demo input with "
+                         "no safety rating. The QNX guard applies its limits to this range and "
+                         "cannot stop for a person the detector misses outside the robot's path "
+                         "within 2.5 m ahead (0.6 m while the robot turns in place).")
+        self.assertEqual(wire.CAM_FIGURE_NOTE,
+                         "People are shown as a stand-in figure built from simple shapes, so that "
+                         "the person detector can see them.")
+        self.assertEqual(wire.labels_for("l1-legacy", True, range_source="camera", look="figure"),
+                         (wire.LABEL_L1_LEGACY, wire.LABEL_RANGE_CAM, wire.CAM_DEPTH_NOTE,
+                          wire.CAM_FIGURE_NOTE, wire.LABEL_AFTERWARDS))
+        self.assertEqual(wire.labels_for("fake", range_source="camera"),
+                         (wire.LABEL_FAKE, wire.CAM_DEPTH_NOTE))
+        for source in wire.LABEL_SOURCES:
+            self.assertEqual(wire.labels_for(source, range_source="shadow"),
+                             wire.labels_for(source))
+        for source in ("l0", "evidence", "mock"):
+            with self.assertRaises(ValueError):
+                wire.labels_for(source, range_source="camera")
+        for bad in ({"range_source": "Camera"}, {"look": "Figure"}):
+            with self.assertRaises(ValueError):
+                wire.labels_for("l1-legacy", **bad)
+        for text in (wire.LABEL_RANGE_CAM, wire.CAM_DISCLAIMER, wire.CAM_DEPTH_NOTE,
+                     wire.CAM_FIGURE_NOTE):
+            text.encode("ascii")
+            self.assertEqual(forbidden_in(text), [], text)
 
 
 class PublicRepoTests(unittest.TestCase):

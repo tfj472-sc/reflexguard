@@ -586,6 +586,45 @@ library with `qcc` yet, and not certified.
 
 </details>
 
+## Camera range (optional)
+
+The 3D warehouse scene ([`sim/isaac/`](sim/isaac/README.md): Isaac Sim on a cloud GPU VM, a
+simulator and visualiser only) can also take the range that the guard decides on from cameras
+instead of from the simulated range sensor. It is off by default: the runner's
+`--range-source truth` and `--people-look capsule` keep every take as before.
+
+* **Cameras:** four simulated cameras on the robot, 1.2 m above the floor, each 110° across:
+  front (1280x720), left, right and rear (640x360).
+* **Detector:** a pretrained person detector, YOLOX-S (Apache-2.0). The weights are not in this
+  repository: get `yolox_s.onnx` from YOLOX release 0.1.1rc0
+  (<https://github.com/Megvii-BaseDetection/YOLOX/releases>); its sha256 is pinned in
+  `sim/isaac/rgisaac/wire.py`, and the tools refuse any other file.
+* **Distance:** the simulator's depth at each detected person, or, when nearer, the near field:
+  whatever the front camera's depth shows in the robot's path within 2.5 m ahead.
+* **Use:** give the runner (`sim/isaac/rg_isaac_run.py`) `--robot primitive --range-source camera
+  --people-look figure --cam-model <dir>/yolox_s.onnx`; `--range-source shadow` only logs the
+  camera range beside the simulated one. Steps and details: [docs/camera-range.md](docs/camera-range.md).
+
+![Four robot camera images from the camera check, each with the detector's box around a stand-in figure: 3.0 m and 1.0 m ahead (front camera), 2.0 m to the left (left camera) and 2.0 m behind (rear camera)](docs/img/camera_views.jpg)
+
+Recorded on 2026-12-09 with a prototype build on an earlier base:
+
+* **Camera check 10/10** ([results](results/camera_smoke_2026-12-09.txt)): a person 5.0 or 3.0 m
+  ahead, 2.0 m to a side or behind, or 1.5 m to the left was measured within +0.01 m; close up
+  ahead the reading is nearer, never farther (1.5 m → 1.39 m, 1.0 m → 0.89 m).
+* **With the guard on the QNX target** ([results](results/camera_qnx_run_2026-12-09.json)): 450
+  steps, 0 collisions, 3 goals (scenario none, 45 s; an older `rg_guardd` and `rg_gate` build).
+
+Limits:
+
+* It is a simulation demo, not a safety sensor: the depth is the simulator's, the range reaches
+  the guard unsigned, and a person the detector misses outside the robot's path counts as absent.
+* With four cameras, the take's own check of the interval between two proposals did not pass
+  (its one FAIL; every other check passed).
+* The cautious camera distance made the guard reject 146 of 450 proposals
+  (REJECT/UNTRUSTED_SOURCE: the planner's clearance claim exceeded the camera range by more than
+  0.5 m).
+
 ## Repository layout
 
 <details><summary>Show the repository layout table (12 rows)</summary>
@@ -597,7 +636,7 @@ library with `qcc` yet, and not certified.
 | `gen/`, `gen-specs/` | Generated: `rg_config.h`, `rg_protocol.h`, `bridge_contract.json`, `test_vectors.json`, `evidence.md`, `cost_report.md` (`gen-specs/`: one folder per example spec) |
 | `qnx/src/` | QNX 8.0 C code: `rg_guardd.c` (daemon), `rg_gate.c` (actuation gate, resource manager `/dev/rg_motor`) and `rg_gate_core.c` (its decisions, portable C), `rg_monitor.c` (decision), `rg_spec_adapter.c` (generated spec → monitor config), `rg_auth.c` (HMAC-SHA256 proposal tags), `rg_linkauth.c` (opt-in link tags), `rg_freshness.h` (proposal age), `rg_perceptd.c` (time-budgeted perception stage), `rg_nms.c` (bounded NMS), `rg_privileges.c` (privilege drop), `rg_resmgr.c` (resource-manager intake: on-target selftest, not hooked into `rg_guardd`), `rg_advice.c` (advice table, not yet called by `rg_guardd`) |
 | `qnx/config/` | `slm-reflexguard.xml` (a pre-gate deployment sketch: no `rg_gate` component, never run), `slm-test-guardd.xml` (minimal SLM test configuration), `slm-gate.xml` (test SLM configuration for `rg_gate` + `rg_guardd`, a template that `tools/gate_test.sh` fills in), `secpol/reflexguard.policy` (security policy fragment), `demo-keys.txt` and `demo-sensor-key.txt` (demo keys only) |
-| `results/` | Raw logs of our own runs, one file per run, indexed in [results/README.md](results/README.md) (target regressions, gate tests, sims vs the QNX target, daemon STATS, red team, auth, range spoofing, deadline injection, perception link, SLM restart, resource-manager selftest, secpol compile, vectors on target, proofs, differential fuzzing, arm sim, real AI) |
+| `results/` | Raw logs of our own runs, one file per run, indexed in [results/README.md](results/README.md) (target regressions, gate tests, sims vs the QNX target, daemon STATS, red team, auth, range spoofing, deadline injection, perception link, SLM restart, resource-manager selftest, secpol compile, vectors on target, proofs, differential fuzzing, arm sim, real AI, camera range) |
 | `qnx/tests/` | `budget_spike.c`, `vectors_cli.c`, `nms_test.c`, `monitor_test.c`, `fuzz_decode.c`, `auth_test.c`, `auth_cli.c`, `linkauth_test.c`, `diff_cli.c`, `freshness_test.c`, `advice_test.c`, `gate_test.c` (gate core), `gate_probe.c` (gate tests on the target), `resmgr_selftest.c`, sample frames in `data/` (including `demo_mix.csv`) |
 | `tests/fuzz/` | `fuzz_decide.c`, `fuzz_gate.c`, `fuzz_auth.c`: invariant fuzzers of `rg_decide()`, the gate core and the auth paths (fixed seed, ASan and UBSan); `make host-test` runs them briefly |
 | `include/`, `examples/` | `reflexguard.h`, the one header of the `librg` safety-core library (`make lib`); `librg_minimal.c`, the guard and the gate called as a library (`make lib-example`) |

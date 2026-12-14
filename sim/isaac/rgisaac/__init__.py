@@ -15,4 +15,4 @@ builder deletes that line once the module is complete (tests/support.py's `needs
 
 __all__ = ["wire", "paths", "cli", "control", "plant", "core", "world2d", "world_isaac",
            "recorder", "replay_data", "statelink", "relay", "scene_own", "scene_isaac", "overlay",
-           "overlaps"]
+           "overlaps", "detector", "camgeom", "camworker", "camrange"]

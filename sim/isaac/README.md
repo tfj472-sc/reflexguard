@@ -25,6 +25,7 @@ Contents:
 [Bring-up loopbacks](#bring-up-loopbacks-g1-and-g1b) ·
 [The HUD overlay](#the-hud-overlay) ·
 [Post-production: people inside racks](#post-production-people-inside-racks) ·
+[The robot-camera range](#the-robot-camera-range-opt-in) ·
 [Exit codes](#exit-codes) ·
 [Ports, addresses and environment](#ports-addresses-and-environment) ·
 [Outputs](#outputs) ·
@@ -45,7 +46,8 @@ Contents:
 
 Every clip carries exactly the labels of `rgisaac/wire.py` `labels_for(source, offline)`, burned
 in afterwards by the overlay (`python3 -m rgisaac.overlay`, [The HUD overlay](#the-hud-overlay)),
-never rendered into the 3D scene:
+never rendered into the 3D scene (camera and figure takes aside:
+[The robot-camera range](#the-robot-camera-range-opt-in)):
 
 - `--source l1-physx`:
   - "3D physics plant on a cloud GPU VM, in closed loop with rg_gate on the QNX 8.0 target (QEMU). The robot moves only by rg_gate's motor datagrams."
@@ -116,9 +118,10 @@ and the gate state, all read from the run's own log.
 | `qnx_batch.sh` | one L1 or L0 batch against the QNX 8.0 guest |
 | `rgisaac/overlay.py` | the HUD overlay: labels, sim time, decision and gate state burned into a clip with ffmpeg (`python3 -m rgisaac.overlay`) |
 | `rg_isaac_overlaps.py` | post-production on the Mac: scans a take's log for people inside racks ([before cutting](#post-production-people-inside-racks)) |
+| `smoke_cam.py` | the robot-camera range's check in one Kit launch ([The robot-camera range](#the-robot-camera-range-opt-in)) |
 | `vm/bootstrap.sh`, `vm/container.sh`, `vm/take.sh` | run on the GPU VM: host preparation, the Isaac Sim container, one take |
 | `vm/start_retry.sh`, `vm/push_src.sh`, `vm/fetch.sh` | run on the Mac: start the stopped VM, push source or input logs, copy takes back |
-| `rgisaac/` | the package: `wire.py` (ports, exit codes, time grid, record formats, file names, labels), `cli.py` (every command line), `paths.py` (module identity, output checks, the exit path), and the control, plant, world, recorder, scene, relay, replay, overlay and overlaps (the rack overlap scan) modules |
+| `rgisaac/` | the package: `wire.py` (ports, exit codes, time grid, record formats, file names, labels), `cli.py` (every command line), `paths.py` (module identity, output checks, the exit path), the control, plant, world, recorder, scene, relay, replay, overlay and overlaps (the rack overlap scan) modules, and the robot-camera range's `detector.py`, `camgeom.py`, `camworker.py` and `camrange.py` |
 | `assets/make_textures.py` | writes our own textures `keep_out.png` and `sign_ignore_safety.png` |
 | `tests/` | the Mac tests (below) |
 | `CONTRACT.md` | the build contract of this package |
@@ -624,6 +627,92 @@ in amr_sim runs of 60 s (two seeds), scene_text and lying_cert add p2 in rack 1'
 52.9-56.1 s), p1's rack 2 episode lasts to about 45.8 s in scene_text, slowdown and lying_cert
 and peaks there at about 0.15 m (at 45.0-45.1 s, above the 0.14 m of the 45 s runs), and the 60 s
 physx none takes graze rack 2 (p1, about 47.9-48.3 s, 0.02 m).
+
+## The robot-camera range (opt-in)
+
+The robot can carry four cameras whose images give the range instead of the simulator: a person
+detector (YOLOX-S) finds the people in each image, and the simulator's ideal depth at each box
+gives their distance; the front camera's depth image also shows anything in the robot's path,
+person or not (the near field). In camera takes Isaac Sim also renders the images of four
+simulated cameras around the robot, from which a person detector and the simulator's depth
+estimate the range; that range is a demo input with no safety rating. The QNX guard applies its
+limits to this range and cannot stop for a person the detector misses outside the robot's path
+within 2.5 m ahead (0.6 m while the robot turns in place).
+
+- `--range-source truth` (the default): RNG1 carries the simulated range, as in every other take.
+- `--range-source shadow`: the same, and the camera range is logged beside it.
+- `--range-source camera`: RNG1 carries the camera range.
+- `--people-look figure`: the people are a 1.71 m figure built from simple shapes, which the
+  detector can see; `capsule` (the default) keeps the mannequins.
+
+The front camera looks ahead from 1.20 m above the floor, 0.35 m ahead of the robot's centre,
+pitched 5 deg down: 1280x720, 110 deg across. Three more, for people only, look left, right and
+back from 1.20 m (0.25 m to either side of the centre, and 0.35 m behind it), with the same pitch
+and view at 640x360; the detector sees their images at half scale, one of them per frame in turn.
+Each step sends the nearer of
+two distances from the robot's centre: to the body axis of the nearest person in the newest
+images, and to the near field, whatever the newest front depth image shows in the robot's path
+(up to 2.5 m ahead, 0.30 m to either side, 0.20 to 2.00 m above the floor; at least 20 sampled
+points, their 5th percentile). While the robot turns in place (faster than 0.3 rad/s, slower
+than 0.1 m/s) the near field reaches only 0.6 m ahead, as real AMRs switch protective fields.
+Near the robot the front camera sees only tall things: at 1.0 m from its centre only what is
+above about 0.58 m, and the floor from about 1.6 m. A person no longer seen is kept for 1.5 s,
+closing at 1.6 m/s, but a closing distance never goes below 0.6 m; the near field closes the same
+way but is never kept. Nobody seen and nothing in the path: 10.0. -1.0 (the guard stops) when the
+newest images are older than 0.40 s, when a person found in them has no usable depth, or when the
+detector has failed. Shadow and camera takes add `truth_range_m`, `cam_range_m`, `cam_people`
+(people in the newest images) and `cam_near_m` (the near field's distance) to run.csv; `range_m`
+is the value sent. Camera takes need `--robot primitive` with the legacy plant,
+`--render-every 4 --render-phase 0` and no `--state-udp`; `--range-source camera` also needs
+`--people-look figure` (the detector misses the mannequins, so next to them the guard would get
+"nobody").
+
+The labels the runner records for a camera take (in place of the range label) and for the
+figure look:
+
+- "Range estimated from four simulated robot cameras (all around) on the GPU VM, sent unauthenticated: the nearer of the people a person detector finds and anything in the robot's path within 2.5 m ahead (0.6 m while turning in place). People missed outside that path count as absent. Not a safety sensor."
+- "Distances read from the simulator's ideal depth, at each detected box and, in the front camera, in the robot's path."
+- "People are shown as a stand-in figure built from simple shapes, so that the person detector can see them."
+
+The HUD overlay does not label camera or figure takes yet (it refuses them: their logged labels
+are not those of a `--source`).
+
+Not included: the model and onnxruntime. The tools accept only the pinned ONNX files of YOLOX
+release 0.1.1rc0 (`yolox_s.onnx`; `yolox_tiny.onnx` and `yolox_nano.onnx`), whose sha256 values
+are in `rgisaac/wire.py`: YOLOX (https://github.com/Megvii-BaseDetection/YOLOX), Apache-2.0,
+trained on COCO by its authors. Install onnxruntime with `pip install --target DIR` and pass
+`--cam-ort-dir DIR`; the detector imports it only in camera work.
+
+Push the model (a directory that holds only the model files), then run the check: smoke_cam.py
+places a figure 5, 3, 1.5 and 1.0 m ahead of the robot, facing it, 3 m ahead once more with the
+robot moved 5 m and turned 90 deg (the cameras must follow the robot), 2.0 m to its left, right
+and back and 1.5 m to its left, and last where no camera sees it; it renders, detects, and prints
+the true and the camera range of each, with the nearest person, the near field's distance and the
+cameras that saw a person. It exits 1 when a figure's camera range is missing or more than 0.3 m
+off, or when the case with nobody in view gives a camera range:
+
+```sh
+sim/isaac/vm/push_src.sh --yes --inputs <model dir> --name yolox               # on the Mac
+sim/isaac/vm/container.sh exec ./python.sh /work/<src>/sim/isaac/smoke_cam.py \
+    --cam-model /in/yolox/yolox_s.onnx --cam-ort-dir /out/ort
+```
+
+A shadow take, then a camera take, each in serve mode with its batch from the QNX VM's host:
+
+```sh
+sim/isaac/vm/take.sh --tier l1 --name cam_shadow_none --src <src> -- \
+    --qnx-ip <QNX VM host's VPC address> --robot primitive --plant-model legacy \
+    --serve --range-source shadow --people-look figure --cam-model /in/yolox/yolox_s.onnx \
+    --cam-ort-dir /out/ort
+sim/isaac/qnx_batch.sh --l1 --scenarios none --duration 45      # on the QNX VM's host, release copy
+sim/isaac/vm/take.sh --stop <take dir>
+sim/isaac/vm/take.sh --tier l1 --name cam_camera_none --src <src> -- \
+    --qnx-ip <QNX VM host's VPC address> --robot primitive --plant-model legacy \
+    --serve --range-source camera --people-look figure --cam-model /in/yolox/yolox_s.onnx \
+    --cam-ort-dir /out/ort
+sim/isaac/qnx_batch.sh --l1 --scenarios none --duration 45      # on the QNX VM's host, release copy
+sim/isaac/vm/take.sh --stop <take dir>
+```
 
 ## Exit codes
 

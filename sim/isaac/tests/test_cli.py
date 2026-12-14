@@ -819,6 +819,63 @@ class OverlapsTests(CliCase):
         self.assertEqual(cli.mask_home(os.path.join(self.dir, "x"), home=self.dir), "~/x")
 
 
+class CameraCliTests(CliCase):
+    """The robot-camera range's flags (wire section 15): opt-in, and refused where they cannot
+    work."""
+    MODEL = "/in/yolox/yolox_s.onnx"
+
+    def base(self, *more):
+        return ["--qnx-ip", "127.0.0.1", "--outdir", self.out, "--robot", "primitive"] + list(more)
+
+    def test_defaults_and_the_camera_modes(self):
+        a = self.ok(cli.parse, self.base())
+        self.assertEqual((a.range_source, a.cam_model, a.cam_ort_dir, a.people_look),
+                         ("truth", None, None, "capsule"))
+        self.assertEqual(self.ok(cli.parse, self.base("--people-look", "figure")).people_look,
+                         "figure")
+        for mode, look in (("shadow", "capsule"), ("camera", "figure")):
+            a = self.ok(cli.parse, self.base("--range-source", mode, "--cam-model", self.MODEL,
+                                             "--cam-ort-dir", "/out/ort", "--people-look", look))
+            self.assertEqual((a.range_source, a.cam_model, a.cam_ort_dir, a.people_look),
+                             (mode, self.MODEL, "/out/ort", look))
+
+    def test_camera_mode_refuses_the_capsule_people(self):
+        """The detector misses the capsules, so camera mode would send "nobody" next to them;
+        shadow mode only logs the camera range and keeps them."""
+        cam = ("--range-source", "camera", "--cam-model", self.MODEL)
+        for look in ((), ("--people-look", "capsule")):
+            self.refused(cli.parse, self.base(*(cam + look)),
+                         "--range-source camera needs --people-look figure")
+        a = self.ok(cli.parse, self.base("--range-source", "shadow", "--cam-model", self.MODEL))
+        self.assertEqual((a.range_source, a.people_look), ("shadow", "capsule"))
+
+    def test_refusals(self):
+        need = "need --range-source shadow or camera"
+        self.refused(cli.parse, self.base("--cam-model", self.MODEL), need)
+        self.refused(cli.parse, self.base("--cam-ort-dir", "/out/ort"), need)
+        self.refused(cli.parse, self.base("--range-source", "shadow"), "needs --cam-model")
+        self.refused(cli.parse, self.base("--range-source", "radar"), "invalid choice")
+        self.refused(cli.parse, self.base("--world", "2d", "--people-look", "figure"),
+                     "--people-look figure needs --world isaac")
+        cam = ("--range-source", "camera", "--cam-model", self.MODEL)
+        self.refused(cli.parse, self.base("--range-source", "camera", "--cam-model",
+                                          "/in/other.onnx"), "not a pinned model file")
+        for more, phrase in ((("--world", "2d"), "needs --world isaac"),
+                             (("--robot", "nova_carter"), "needs --robot primitive"),
+                             (("--plant-model", "physx"), "needs --robot primitive"),
+                             (("--render-every", "8"), "needs --render-every 4"),
+                             (("--render-phase", "1"), "needs --render-every 4"),
+                             (("--state-udp", "127.0.0.1:9"), "needs no --state-udp")):
+            self.refused(cli.parse, self.base(*(cam + more)), phrase)
+
+    def test_smoke_cam(self):
+        a = self.ok(cli.parse_smoke_cam, ["--cam-model", self.MODEL])
+        self.assertEqual((a.tool, a.cam_model, a.cam_ort_dir), ("smoke_cam", self.MODEL, None))
+        self.refused(cli.parse_smoke_cam, [], "--cam-model")
+        self.refused(cli.parse_smoke_cam, ["--cam-model", "/in/other.onnx"],
+                     "not a pinned model file")
+
+
 # =============================================================================== the README
 def collapsed(text):
     return " ".join(text.split())
@@ -847,7 +904,8 @@ def readme_command_lines(text):
 
 PARSERS = {"run": cli.parse, "mirror": cli.parse_mirror, "replay": cli.parse_replay,
            "relay": cli.parse_relay, "fake_gate": cli.parse_fake_gate, "smoke": cli.parse_smoke,
-           "overlay": cli.parse_overlay, "overlaps": cli.parse_overlaps}
+           "overlay": cli.parse_overlay, "overlaps": cli.parse_overlaps,
+           "smoke_cam": cli.parse_smoke_cam}
 TAKE_SH = "sim/isaac/vm/take.sh"
 TAKE_TOOLS = {"l1": "run", "l0": "mirror", "l1s": "mirror", "f1": "replay", "smoke": "smoke"}
 # README placeholders and what the parsers get instead (a new placeholder must be added here)
@@ -1194,6 +1252,8 @@ class ReadmeTests(unittest.TestCase):
         for source in wire.LABEL_SOURCES:
             for label in wire.labels_for(source, offline=True):
                 self.assertIn('"%s"' % label, self.flat, source)
+        for label in (wire.LABEL_RANGE_CAM, wire.CAM_DEPTH_NOTE, wire.CAM_FIGURE_NOTE):
+            self.assertIn('"%s"' % label, self.flat)
         for text in (wire.SIGN_TEXT, wire.KEEP_OUT_TEXT):
             self.assertIn('"%s"' % text, self.flat)
 
@@ -1203,7 +1263,7 @@ class ReadmeTests(unittest.TestCase):
         self.assertIn("| 128 + N | signal-N |", self.text)
 
     def test_credits_and_disclaimers(self):
-        for sentence in (wire.SAFETY_DISCLAIMER,
+        for sentence in (wire.SAFETY_DISCLAIMER, wire.CAM_DISCLAIMER,
                          "Isaac Sim is used as a simulator and visualiser for the demo only; it is "
                          "not part of the safety function.",
                          "NVIDIA and NVIDIA Isaac Sim are trademarks of NVIDIA Corporation.",

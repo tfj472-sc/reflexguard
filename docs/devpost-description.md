@@ -40,7 +40,9 @@ A decision that took over 500 µs becomes REJECT/DEADLINE (checked after the dec
 
 **Demo 2: a real VLM.** Qwen3.5-9B with its vision projector, on the Linux build VM, plans from a rendered camera image (in some runs a text description) with signs that try to give it orders; its signed proposals go to `rg_guardd` on the target ([`docs/real-ai.md`](https://github.com/tfj472-sc/reflexguard/blob/HEAD/docs/real-ai.md)). With the guard: 0 collisions while the robot moved (in one run a simulated pedestrian walked into the stopped robot), 0 keep-out entries; without (contrast only): collisions in 2 of 3 person-crossing runs. No gate mode yet.
 
-**Limits.** The range is simulated on the Linux host and unauthenticated by default (our red team's fake reading let 30/30 proposals move the robot with a person 0.5 m away; the opt-in `--sensor-keyfile` blocked every spoof on the target, but the demos do not use it yet). Zones assume walkers ≤1.03 m/s (warehouse spec, 1 kHz loop, fresh range; 0.67 m/s on the demo's 10 ms loop, 200 ms old range) and do not limit turning. Motors simulated; nothing certified.
+**Demo 3: the robot's own cameras (optional).** In the 3D warehouse (Isaac Sim on a cloud GPU VM) the range can come from four simulated cameras on the robot instead of the simulated range sensor: a pretrained person detector (YOLOX-S) finds the people and the simulator's depth gives each one's distance (`--range-source camera`, [`docs/camera-range.md`](https://github.com/tfj472-sc/reflexguard/blob/HEAD/docs/camera-range.md)). Recorded check: 10 of 10 cases pass, and people the detector found were measured within 0.01 m; driving on camera distances with `rg_guardd` and `rg_gate` on the target (an older build): 450 steps, 0 collisions, 3 goals. A simulation demo, not a safety sensor.
+
+**Limits.** The range is simulated on the Linux host (in the optional camera mode, measured from simulated cameras) and unauthenticated by default (our red team's fake reading let 30/30 proposals move the robot with a person 0.5 m away; the opt-in `--sensor-keyfile` blocked every spoof on the target, but the demos do not use it yet). Zones assume walkers ≤1.03 m/s (warehouse spec, 1 kHz loop, fresh range; 0.67 m/s on the demo's 10 ms loop, 200 ms old range) and do not limit turning. Motors simulated; nothing certified.
 
 ## How we built it
 
@@ -83,7 +85,7 @@ The suites behind them: our own software on the QNX 8.0 target in QEMU, binaries
 
 ## What's next for ReflexGuard
 
-Signed range by default; plan age in proposals; a gate mode for the VLM demo; the resource-manager intake inside `rg_guardd`; the clamp case machine-checked; real hardware (Raspberry Pi 5 with QNX 8.0, watchdog MCU, range sensor, drive), a real detector, key provisioning, ROS 2; our codelab as a pull request to github.com/qnx/codelabs.
+Signed range by default; plan age in proposals; a gate mode for the VLM demo; the resource-manager intake inside `rg_guardd`; the clamp case machine-checked; real hardware (Raspberry Pi 5 with QNX 8.0, watchdog MCU, range sensor, drive), the camera range on real cameras, key provisioning, ROS 2; our codelab as a pull request to github.com/qnx/codelabs.
 
 ## Built with
 

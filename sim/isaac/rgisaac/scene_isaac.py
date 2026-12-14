@@ -1331,6 +1331,35 @@ def _add_camera(h, stage):
     write_camera_pose(stage, h.camera_path, eye, target)
 
 
+def _add_robot_camera(h, stage):
+    """The robot cameras (wire section 15: wire.CAM_FRONT and wire.CAM_SIDES), children of the
+    robot prim so that they move with the robot: each lens at its mount above the floor (the
+    robot prim sits h.robot_z up), looking along its yaw, pitched by its pitch; one lens for all
+    (110 deg across), the vertical aperture from each camera's res_hw."""
+    # Checked by smoke_cam (results/camera_smoke_2026-12-09.txt, PASS): a figure 5, 3, 1.5 and
+    # 1.0 m ahead of the robot at wire.ROBOT_START, 3 m ahead of the robot moved 5 m and turned
+    # 90 deg, and 2.0 m left, right and behind and 1.5 m left of it (the side and rear cameras)
+    # gets a camera range (camgeom on the RGB and distance_to_image_plane depth) within 0.3 m of
+    # the true range.
+    from pxr import Gf, UsdGeom
+    for c in (wire.CAM_FRONT,) + wire.CAM_SIDES:
+        cam = UsdGeom.Camera.Define(stage, c.prim)
+        hgt, w = c.res_hw
+        cam.CreateProjectionAttr(UsdGeom.Tokens.perspective)
+        cam.CreateFocalLengthAttr(wire.CAM_FOCAL_MM)
+        cam.CreateHorizontalApertureAttr(wire.CAM_H_APERTURE_MM)
+        cam.CreateVerticalApertureAttr(wire.CAM_H_APERTURE_MM * hgt / w)
+        cam.CreateClippingRangeAttr(Gf.Vec2f(*wire.CAM_CLIP_M))
+        x, y, z = c.mount
+        eye = (x, y, z - h.robot_z)
+        yaw, pitch = math.radians(c.yaw_deg), math.radians(c.pitch_deg)
+        target = (x + math.cos(yaw) * math.cos(pitch), y + math.sin(yaw) * math.cos(pitch),
+                  eye[2] + math.sin(pitch))
+        xf = UsdGeom.Xformable(cam)
+        xf.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(*eye))
+        xf.AddOrientOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Quatd(*look_at_wxyz(eye, target)))
+
+
 def write_camera_pose(stage, camera_path: str, eye, target) -> None:
     """Pose a camera prim from eye and target through its translate and orient ops, written in
     the precision those ops have (the camera sensor may reset the op set to translate, orient,
@@ -1371,15 +1400,19 @@ def build(a, robot_mode: str | None = None) -> SceneHandles:
     camera prim wire.CAMERA_PRIM at preset a.camera; app updates while the stage loads. It does
     NOT play the timeline (the caller runs app_utils.play(commit=True) next) and does not call
     SimulationManager.setup_simulation (the runner does, physx only). Env "none" gets our
-    visual floor and two lights instead of the warehouse.
+    visual floor and two lights instead of the warehouse. The robot cameras (section 11 of
+    CONTRACT.md): a.people_look (default capsule) is the people's look, and a.range_source
+    shadow or camera (default truth: none) adds the four robot cameras under the robot prim.
     ValueError for bad arguments (nothing imported yet); wire.ExitError(EXIT_SETUP) for setup
     failures (see the module docstring), and for any other exception of the Isaac or USD calls
     (its traceback goes to stderr first)."""
     robot_mode = resolve_robot_mode(a, robot_mode)
     env, robot, camera, res = validate_args(a, robot_mode)
     switches = physx_switches_of(a, robot, robot_mode)
+    look = getattr(a, "people_look", "capsule")
+    robot_cam = getattr(a, "range_source", "truth") != "truth"
     try:
-        return _build(env, robot, robot_mode, camera, res, switches)
+        return _build(env, robot, robot_mode, camera, res, switches, look, robot_cam)
     except wire.ExitError:
         raise
     except Exception as e:      # an Isaac or USD call failed: a setup failure, not exit 1
@@ -1388,7 +1421,7 @@ def build(a, robot_mode: str | None = None) -> SceneHandles:
                              % (type(e).__name__, e)) from e
 
 
-def _build(env, robot, robot_mode, camera, res, switches=None):
+def _build(env, robot, robot_mode, camera, res, switches=None, look="capsule", robot_cam=False):
     import isaacsim.core.experimental.utils.app as app_utils
     import isaacsim.core.experimental.utils.stage as stage_utils
     from pxr import UsdGeom
@@ -1406,8 +1439,9 @@ def _build(env, robot, robot_mode, camera, res, switches=None):
         h.asset_root = asset_root()
     if env != "none":
         _add_env(h, stage, app_utils, stage_utils)
+    looks = {} if look == "capsule" else {"look": look}     # the default call as before
     h.own = scene_own.build(stage, wire.OWN_PRIM, scenario=None, robot=robot,
-                            articulated=switches is not None, switches=switches)
+                            articulated=switches is not None, switches=switches, **looks)
     if env == "none":
         scene_own.build_floor(stage, wire.OWN_PRIM, h.own)
         _add_lights(stage)
@@ -1416,6 +1450,8 @@ def _build(env, robot, robot_mode, camera, res, switches=None):
     if robot_mode == "physx":
         h.physics_scene = make_physics_scene(stage)
     _add_camera(h, stage)
+    if robot_cam:
+        _add_robot_camera(h, stage)
     wait_for_stage(app_utils, stage_utils)
     for _ in range(SETTLE_UPDATES):
         app_utils.update_app()

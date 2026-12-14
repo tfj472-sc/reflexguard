@@ -16,7 +16,8 @@ Rules this module serves (CONTRACT.md "Tests"): OS-assigned ports only, never 47
 (@wallclock_test); Linux-only tests skipped elsewhere (@linux_only); Isaac-only code covered by
 fakes, with @isaac_only for the rare test that needs the real thing; time through FakeClock;
 another group's module that is still a stub skips the test that needs it (@needs); amr_sim runs
-inside a test never see the caller's RG_STATE_UDP (no_state_tap). Standard library only.
+inside a test never see the caller's RG_STATE_UDP (no_state_tap); the camera worker's tests use
+a stand-in for the person detector (fake_cam_model). Standard library only.
 """
 import contextlib
 import importlib
@@ -27,6 +28,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import types
 import unittest
 
@@ -43,11 +45,11 @@ ENV_INTEGRATION = "RG_ISAAC_INTEGRATION"        # == rgisaac.wire.ENV_INTEGRATIO
 ENV_STATE_UDP = "RG_STATE_UDP"                  # == rgisaac.wire.ENV_STATE_UDP
 ISAAC_MODULE_ROOTS = ("isaacsim", "omni", "pxr", "carb", "warp")
 ENTRY_SCRIPTS = ("rg_isaac_run", "rg_isaac_mirror", "rg_isaac_replay", "rg_udp_relay",
-                 "fake_gate", "smoke_g1", "rg_isaac_overlaps")
+                 "fake_gate", "smoke_g1", "rg_isaac_overlaps", "smoke_cam")
 
 # Every file of sim/isaac and its build group (CONTRACT.md section 1). A test file named
 # tests/test_<stem>_<more>.py or .sh belongs to the owner of tests/test_<stem>.py (or .sh).
-GROUPS = ("contract", "F1", "F2", "F3", "F4", "F5", "F6", "L1", "L2", "L3", "L4", "L5", "P")
+GROUPS = ("contract", "F1", "F2", "F3", "F4", "F5", "F6", "L1", "L2", "L3", "L4", "L5", "P", "C")
 OWNERS = {
     "CONTRACT.md": "contract", "rgisaac/__init__.py": "contract", "rgisaac/wire.py": "contract",
     "tests/support.py": "contract", "tests/test_contract.py": "contract",
@@ -75,6 +77,10 @@ OWNERS = {
     "rg_isaac_run.py": "L5", "tests/test_rg_isaac_run.py": "L5",
     "rgisaac/overlay.py": "P", "tests/test_overlay.py": "P",
     "rgisaac/overlaps.py": "P", "rg_isaac_overlaps.py": "P", "tests/test_overlaps.py": "P",
+    # C: the opt-in robot-camera range (CONTRACT.md section 11).
+    "rgisaac/detector.py": "C", "rgisaac/camgeom.py": "C", "rgisaac/camworker.py": "C",
+    "rgisaac/camrange.py": "C", "smoke_cam.py": "C", "tests/test_detector.py": "C",
+    "tests/test_camgeom.py": "C", "tests/test_camworker.py": "C", "tests/test_camrange.py": "C",
 }
 # Groups whose delivery is optional (CONTRACT.md section 1.1). In the integration run a stub of
 # such a group is reported (a skip that names it) instead of failing the run, and a test that
@@ -351,3 +357,27 @@ def write_executable(path, text):
         f.write(text)
     os.chmod(path, 0o755)
     return path
+
+
+# ------------------------------------------------------------------------------- person detector
+class _FakeCamModel:
+    def __init__(self, boxes, error):
+        self.boxes, self.error = list(boxes), error
+        self.seen = []                  # every image detect() was given, in order
+        self.go = threading.Event()     # detect() waits for it; clear it to hold the worker
+        self.go.set()
+
+    def detect(self, rgb, conf=None, classes=None):
+        self.seen.append(rgb)
+        if not self.go.wait(10):
+            raise RuntimeError("fake_cam_model: never released")
+        if self.error is not None:
+            raise self.error
+        return list(self.boxes)
+
+
+def fake_cam_model(boxes=(), error=None):
+    """A stand-in for detector.YoloxOnnx (detect() only) for the camera worker's tests: detect()
+    records the image in .seen, waits while .go is clear, then raises `error` when given, else
+    returns `boxes` (detector.Box values)."""
+    return _FakeCamModel(boxes, error)

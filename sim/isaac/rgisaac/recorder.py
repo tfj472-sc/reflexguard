@@ -164,6 +164,8 @@ def make_sensor(camera_path: str, res_hw: tuple[int, int], *,
     a new prim); None leaves the prim's omni:sensor:tickRate as authored. smoke_g1 builds it with
     0 and with None and reports which gives one fresh frame per render() while the timeline
     plays. The timeline must play (app_utils.play(commit=True)) before data arrives.
+    annotator may also be a tuple of names (the robot camera's RGB and depth: annotators=[...]
+    in that order).
     ValueError for a bad resolution, tick rate or annotator (before anything is imported)."""
     h, w = _check_res(res_hw)
     if tick_rate is not None:
@@ -174,7 +176,8 @@ def make_sensor(camera_path: str, res_hw: tuple[int, int], *,
         tick_rate = float(tick_rate)
     if not isinstance(camera_path, str) or not camera_path.startswith("/"):
         raise ValueError("camera_path must be an absolute prim path, got %r" % (camera_path,))
-    if not isinstance(annotator, str) or not annotator:
+    names = list(annotator) if isinstance(annotator, (list, tuple)) else [annotator]
+    if not names or not all(isinstance(n, str) and n for n in names):
         raise ValueError("annotator must be a non-empty string, got %r" % (annotator,))
     # G1 check: the 6.2 API reference gives RtxCamera(path, *, tick_rate=None, ...) (None leaves
     # omni:sensor:tickRate as authored, 0 is autotrigger) and CameraSensor(path | RtxCamera, *,
@@ -182,7 +185,7 @@ def make_sensor(camera_path: str, res_hw: tuple[int, int], *,
     # and that the 'rgb' annotator gives (H, W, 3) uint8 (the API also lists a separate 'rgba').
     from isaacsim.sensors.experimental.rtx import CameraSensor, RtxCamera
     camera = RtxCamera(camera_path, tick_rate=tick_rate)
-    return CameraSensor(camera, resolution=(h, w), annotators=[annotator])
+    return CameraSensor(camera, resolution=(h, w), annotators=names)
 
 
 def read_frame(sensor, annotator: str = wire.CAMERA_ANNOTATOR):

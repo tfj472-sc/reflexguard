@@ -1,0 +1,27 @@
+# smoke_cam: the robot-camera range's check, one Isaac Sim launch, 2026-12-09
+# Detect and render times are left out (sim/isaac/CONTRACT.md section 8).
+# What ran: sim/isaac/smoke_cam.py with four robot cameras (front 1280x720; left, right and rear
+# 640x360; each 110 deg across) in Isaac Sim on a cloud GPU VM (one NVIDIA L4), prototype build of
+# 2026-12-09 (its smoke_cam.py, rgisaac/detector.py and rgisaac/camgeom.py are the files in this
+# repository). Person detector: YOLOX-S (yolox_s.onnx, sha256 pinned in sim/isaac/rgisaac/wire.py)
+# via onnxruntime-gpu 1.26 on CUDA. Each case places one stand-in figure (--people-look figure),
+# renders, detects and compares the camera range with the true (simulated) range; the last case
+# has nobody in view. The tool exits 1 when a figure's camera range is missing or more than 0.3 m
+# off, or when the empty case gives one; it exited 0.
+# Below: the tool's own lines (prefix "smoke_cam:"), copied verbatim from the run's log.
+smoke_cam: onnxruntime 1.26.0 from /isaac-sim/exts/isaacsim.pip.onnx/pip_prebundle/onnxruntime/__init__.py, providers CUDAExecutionProvider,CPUExecutionProvider
+smoke_cam: front camera rgb (720, 1280, 3) uint8, depth (720, 1280, 1) float32
+smoke_cam: left camera rgb (360, 640, 3) uint8, depth (360, 640, 1) float32
+smoke_cam: right camera rgb (360, 640, 3) uint8, depth (360, 640, 1) float32
+smoke_cam: rear camera rgb (360, 640, 3) uint8, depth (360, 640, 1) float32
+smoke_cam: 5.0m, robot (1.0, 1.0, 0 deg), true range 5.00 m, camera range 5.01 m (nearest person 5.01 m, near point none), 1 people detected, seen by front: ok
+smoke_cam: 3.0m, robot (1.0, 1.0, 0 deg), true range 3.00 m, camera range 3.01 m (nearest person 3.01 m, near point none), 1 people detected, seen by front: ok
+smoke_cam: 1.5m, robot (1.0, 1.0, 0 deg), true range 1.50 m, camera range 1.39 m (nearest person none, near point 1.39 m), 0 people detected, seen by no camera: ok
+smoke_cam: 1.0m, robot (1.0, 1.0, 0 deg), true range 1.00 m, camera range 0.89 m (nearest person 1.01 m, near point 0.89 m), 1 people detected, seen by front: ok
+smoke_cam: 3.0m, robot (6.0, 1.0, 90 deg), true range 3.00 m, camera range 3.01 m (nearest person 3.01 m, near point none), 1 people detected, seen by front: ok
+smoke_cam: left_2.0m, robot (6.0, 2.5, 0 deg), true range 2.00 m, camera range 2.01 m (nearest person 2.01 m, near point none), 1 people detected, seen by left: ok
+smoke_cam: right_2.0m, robot (6.0, 2.5, 0 deg), true range 2.00 m, camera range 2.01 m (nearest person 2.01 m, near point none), 1 people detected, seen by right: ok
+smoke_cam: behind_2.0m, robot (6.0, 2.5, 0 deg), true range 2.00 m, camera range 2.01 m (nearest person 2.01 m, near point none), 1 people detected, seen by rear: ok
+smoke_cam: left_1.5m, robot (6.0, 2.5, 0 deg), true range 1.50 m, camera range 1.51 m (nearest person 1.51 m, near point none), 1 people detected, seen by left: ok
+smoke_cam: clear, robot (1.0, 1.0, 0 deg), true range none, camera range none (nearest person none, near point none), 0 people detected, seen by no camera: ok
+smoke_cam: PASS

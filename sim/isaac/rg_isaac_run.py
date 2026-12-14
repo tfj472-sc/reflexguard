@@ -276,7 +276,7 @@ def check_video(path):
                              "FIFO; nothing else is written)" % path)
 
 
-def load_body_modules(world):
+def load_body_modules(world, range_source="truth"):
     """Import, before Kit, every module of this tree the body uses, and check where they came
     from. paths.assert_own checks only modules that are loaded, so without this amr_sim and
     mock_qnx would first load inside the body, after run_main's check and after SimulationApp may
@@ -298,6 +298,8 @@ def load_body_modules(world):
         from rgisaac import core, recorder, world2d  # noqa: F401
         if world == "isaac":
             from rgisaac import scene_isaac, world_isaac  # noqa: F401
+        if range_source != "truth":
+            from rgisaac import camrange, detector  # noqa: F401
     except ImportError as e:
         raise wire.ExitError(wire.EXIT_SETUP, "cannot import the runner's modules: %s"
                              % e) from None
@@ -416,6 +418,9 @@ class Runner:
                                         # physics
         self.world = None
         self.rec = None
+        self.cam_model = None           # shadow and camera takes: the detector, loaded once
+        self.cam_read = None            # () -> (rgb, depth) of the front robot camera
+        self.cam_read_side = None       # (i) -> (rgb, depth) of wire.CAM_SIDES[i]
         self.app_utils = None           # Kit: isaacsim.core.experimental.utils.app
         self.summaries = []
         self.summary_errors = 0
@@ -485,6 +490,53 @@ class Runner:
             raise wire.ExitError(wire.EXIT_SETUP, "the video %s cannot be written (see the "
                                  "recorder's note)" % a.video)
         rec.warm_up(world.render, frames=wire.WARMUP_FRAMES)   # ExitError(6) on a wrong frame
+        if a.range_source != "truth":
+            self.setup_camera()
+
+    def setup_camera(self):
+        """Shadow and camera takes: the pinned detector, loaded and warmed once, and the four
+        robot cameras' sensors (wire.CAM_FRONT and wire.CAM_SIDES) with their RGB and depth
+        annotators, rendered until every one gives both images (at most wire.WARMUP_FRAMES +
+        wire.WARMUP_EXTRA_MAX renders, as the recorder's warm-up). Any failure, no image
+        included, is a setup failure: its traceback when there is one, then exit 9."""
+        from rgisaac import detector, recorder, wire
+        a = self.a
+        warm = wire.WARMUP_FRAMES + wire.WARMUP_EXTRA_MAX
+        ready = False
+        try:
+            model = detector.YoloxOnnx(a.cam_model, ort_dir=a.cam_ort_dir)
+            model.warm()
+            sensors = [recorder.make_sensor(cam.prim, cam.res_hw, annotator=(
+                wire.CAM_RGB_ANNOTATOR, wire.CAM_DEPTH_ANNOTATOR))
+                for cam in (wire.CAM_FRONT,) + wire.CAM_SIDES]
+
+            def read_one(sensor):
+                return (recorder.read_frame(sensor, wire.CAM_RGB_ANNOTATOR)[0],
+                        recorder.read_frame(sensor, wire.CAM_DEPTH_ANNOTATOR)[0])
+
+            def read():
+                return read_one(sensors[0])
+
+            def read_side(i):
+                return read_one(sensors[1 + i])
+
+            for _ in range(warm):       # get_data gives None until the annotators have data
+                self.world.render()
+                images = (read(),) + tuple(read_side(i) for i in range(len(wire.CAM_SIDES)))
+                ready = all(rgb is not None and depth is not None for rgb, depth in images)
+                if ready:
+                    break
+        except Exception as e:
+            traceback.print_exc()
+            raise wire.ExitError(wire.EXIT_SETUP, "the robot camera range could not be set up: "
+                                 "%s: %s" % (type(e).__name__, e)) from e
+        if not ready:
+            raise wire.ExitError(wire.EXIT_SETUP, "the robot camera range could not be set up: "
+                                 "no RGB and depth image from every robot camera after %d "
+                                 "renders (does the timeline play?)" % warm)
+        self.cam_model = model
+        self.cam_read = read
+        self.cam_read_side = read_side
 
     def setup_physics(self):
         """physx: the simulation on the CPU at the physics scene's 10 ms step, Fabric on. Any
@@ -638,6 +690,11 @@ class Runner:
               % (label, scn, args.seed, args.duration, batch.batch_id, i, batch.planned))
         stream = rg.MotorStream(args.qnx_ip, rg.plant_timeout_ms(None, args.plant_timeout_ms))
         sender = rg.ProposalSender(args.qnx_ip, args.proposal_port)
+        cam = None
+        if args.range_source != "truth":            # a new worker and ranger per take
+            from rgisaac import camrange
+            cam = camrange.CamRange(self.cam_model, args.people_look, self.cam_read,
+                                    self.cam_read_side)
         try:
             g = core.GateCore(self.world, scn, args,
                               plant=plant.VirtualTimePlant(stream, self.held.rx),
@@ -645,7 +702,7 @@ class Runner:
                               status=self.status_files(), out=batch.take_dir(scn), batch=batch,
                               take=i, recorder=self.rec,
                               info=dict(self.info, label_source=_label_source(self.a, batch)),
-                              state_to=args.state_udp)
+                              state_to=args.state_udp, cam=cam)
             pacer = plant.Pacer(dt=wire.TICK_S, abort_lag_s=args.abort_lag_s)
             try:
                 core.run_take(g, pacer)
@@ -655,6 +712,11 @@ class Runner:
             self.keep_summary(g, label, fatal=True)
         finally:
             sender.close()
+            if cam is not None:
+                cam.close()
+                import json
+                _note("take %s: camera stats %s" % (label, json.dumps(cam.stats(),
+                                                                       sort_keys=True)))
         self.note_take(label, g.summary)
 
     def keep_summary(self, g, label, *, fatal):
@@ -714,7 +776,8 @@ class Runner:
         history = h.ctl.history if h.ctl is not None else ()
         meta["batches"] = [batch_record(b, _label_source(self.a, b)) for b in history]
         if any(b["label_source"] == "fake" for b in meta["batches"]):
-            meta["labels"] = list(wire.labels_for("fake"))
+            meta["labels"] = list(wire.labels_for("fake", range_source=self.a.range_source,
+                                                   look=self.a.people_look))
         rc = None
         if rec is not None:
             rc = rec.counters()
@@ -768,7 +831,9 @@ def main(argv=None):
                      "renderer": a.renderer if a.world == "isaac" else None,
                      "res_hw": list(a.res_hw) if camera else None,
                      "camera": a.camera if camera else None,
-                     "labels": list(wire.labels_for(_label_source(a)))})
+                     "labels": list(wire.labels_for(_label_source(a),
+                                                    range_source=a.range_source,
+                                                    look=a.people_look))})
         paths.write_pid(outdir)
         wire.write_json_atomic(meta_path, meta)
     except wire.ExitError as e:
@@ -783,7 +848,7 @@ def main(argv=None):
 
     held = Held()
     try:                                        # still before Kit: modules, paths, ports, the log
-        load_body_modules(a.world)
+        load_body_modules(a.world, a.range_source)
         check_json_out(a.json_out, outdir)
         if a.video is not None:
             check_video(a.video)

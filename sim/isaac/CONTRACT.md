@@ -46,6 +46,7 @@ the QNX target VM.
 | L4 relay, batch | `rgisaac/relay.py`, `rg_udp_relay.py`, `qnx_batch.sh`; tests `test_relay.py`, `test_qnx_batch_dry.sh` |
 | L5 runner | `rg_isaac_run.py` (built last); test `test_rg_isaac_run.py` |
 | P (optional; post-production: the overlay, implemented at the completeness review, and the overlap scan, added for G2) | `rgisaac/overlay.py`, `rgisaac/overlaps.py`, `rg_isaac_overlaps.py`; tests `test_overlay.py`, `test_overlaps.py`; `support.OPTIONAL_GROUPS` |
+| C camera range (opt-in; section 11) | `rgisaac/detector.py`, `rgisaac/camgeom.py`, `rgisaac/camworker.py`, `rgisaac/camrange.py`, `smoke_cam.py`; tests `test_detector.py`, `test_camgeom.py`, `test_camworker.py`, `test_camrange.py` |
 
 All paths are relative to `sim/isaac/`. Every file belongs to exactly one group;
 `support.OWNERS` is the machine-readable copy of this table, and `test_contract` fails for a
@@ -55,6 +56,8 @@ All paths are relative to `sim/isaac/`. Every file belongs to exactly one group;
 - Only F3 touches `sim/amr_sim.py` (the inline RGS1 tap, `RG_STATE_UDP`).
 - Nobody else modifies a file outside `sim/isaac/`.
 - Nobody touches `qnx/`, `gen/`, `gen-specs/`, `results/`, `spec/`, `bridge/`, `tools/` or `docs/`.
+  One exception: the camera group (C) adds `tools/cam_link_test.py` (an RNG1 link test against
+  the guard's host build) and `docs/camera-range.md` (the camera range's public description).
 
 ### 1.1 Cross-group dependencies and build order
 
@@ -72,6 +75,7 @@ All paths are relative to `sim/isaac/`. Every file belongs to exactly one group;
 | L4 | F2 `control` | `test_relay`: F2 `control`; `test_qnx_batch_dry.sh`: `wire` |
 | L5 | everything | everything |
 | P | F4 `replay_data`; F1 `cli` (the overlap scan also `paths`) | — |
+| C | F1 `paths`, `cli`; F4 `recorder.make_sensor`; F5 `scene_isaac`, `scene_own`; L2 `core` (the camera hook) | `support.fake_cam_model` |
 
 - **Unit tests never wait for another group.** A test that needs another group's module
   decorates itself with `@support.needs("rgisaac.plant", "fake_gate", ...)`: it is skipped
@@ -256,6 +260,7 @@ All paths are relative to `sim/isaac/`. Every file belongs to exactly one group;
 | 12 recording | (H, W) for CameraSensor against ffmpeg's W x H; 1280x720 live, 1920x1080 offline; 25 frame slots per s; `FRAME_TICKS`, `check_render_every`, `render_due`, `frame_slot_due`; the camera tick rate; queue depth 8, 60 warm-up renders; the mirror's display delay; `kit_config` | F3, F4, F6, L2, L5 |
 | 13 scene, physics, fake gate | prim paths (the physics scene and `LOOK_PRIM` included), asset paths, our articulated robot's switches (`PHYSX_ROBOT_DEFAULTS`, `PHYSX_ROBOT_CHOICES`, `PHYSX_ROBOT_RANGES`), footprint, rings, drive shaping, calibration targets, the fake gate's timing | F2, F5, L2, L3 |
 | 14 helpers | UTC stamps, JSON files, IPv4 parsing (`is_loopback_ip` included), `wrap_angle`, `yaw_to_quat_wxyz`, `quat_wxyz_to_yaw`, `physx_robot_switches` | all |
+| 15 robot-camera range (opt-in) | the pinned detector files (`CAM_MODEL_SHA256`) and the detector numbers (`CAM_SCORE_MIN`, `CAM_NMS_IOU`, `CAM_MAX_CANDIDATES`, `CAM_MAX_OUTPUT`: `spec/amr-warehouse.yaml` perception.nms); `RANGE_SOURCES`, `PEOPLE_LOOKS`; the robot cameras (`RobotCamera`, `CAM_FRONT`, `CAM_SIDES`); the range rules' constants; the run.csv columns of camera takes (`CAM_RUN_COLUMNS`); the camera labels | C, F1, F5, L2, L5 |
 
 The tap recipe deserves a second look by F3: `test_contract.tap_bytes()` shows it in a few
 lines. Every tap datagram must satisfy `wire.rgs1_encode(wire.rgs1_decode(d)) == d`.
@@ -804,3 +809,87 @@ meta.json:
 
 Still open: whether runs that use the optional legacy pose path (relay leg 3) need a label of
 their own; none is defined, and leg 3 stays off.
+
+## 11. The robot-camera range (opt-in)
+
+A person detector (YOLOX-S) on the images of four simulated robot cameras, with the simulator's
+depth at each box, and the front depth image's near field can give the range. It is a demo input
+on the unauthenticated path, not a safety sensor. The guard, the gate and their proof are
+unchanged; only the range they get changes.
+
+- **Opt-in.** With `--range-source truth` and `--people-look capsule` (the defaults) every take
+  is as before, file for file (the golden status tests pass unchanged).
+- **Modes.** Shadow (`--range-source shadow`): RNG1 carries the simulated range and the camera
+  range is logged beside it. Camera (`--range-source camera`): RNG1 carries the camera range.
+  Both need `--world isaac`, `--robot primitive` with the legacy plant, `--render-every 4
+  --render-phase 0`, no `--state-udp` (RGS1 cannot carry -1.0) and a pinned `--cam-model`.
+  Camera also needs `--people-look figure`: the detector misses the capsules, so the guard would
+  get "nobody" next to them.
+- **The cameras** (`scene_isaac`): four `wire.RobotCamera`s (name, prim, mount, yaw_deg,
+  pitch_deg, res_hw, fx) under the robot prim, with one lens (`CAM_FOCAL_MM`,
+  `CAM_H_APERTURE_MM`, `CAM_CLIP_M`: 110 deg across). `wire.CAM_FRONT`: `ROBOT_CAMERA_PRIM`, its
+  lens at `CAM_MOUNT_M` in the robot frame, pitched `CAM_PITCH_DEG`, `CAM_RES_HW`, fx = fy =
+  `CAM_FX_PX`; people and the near field. `wire.CAM_SIDES`: left, right and rear (yaw +90, -90
+  and 180 deg), 640x360; people only. Every render grabs the RGB and depth of all four
+  (`CAM_RGB_ANNOTATOR`, `CAM_DEPTH_ANNOTATOR`). A grab shows the scene `CAM_LAG_RENDERS` renders
+  earlier, so its image time and robot pose are those of that render. At set-up the runner and
+  smoke_cam render until all four give both images, at most `WARMUP_FRAMES` +
+  `WARMUP_EXTRA_MAX` renders (else exit 9).
+- **A person's distance** (`camgeom.axis_point`): the `CAM_DEPTH_PCT` percentile of the finite
+  depth in the box's middle (`CAM_DEPTH_BOX_W` of its width, `CAM_DEPTH_BOX_H` of its height),
+  placed on the body axis `CAM_AXIS_OFFSET_M[look]` further along the box centre's bearing, in
+  the camera's own frame (its mount, pitch, fx and image centre), turned by its yaw into the
+  robot frame, and measured in the floor plane from the robot's centre: the meaning of the
+  simulated range.
+- **Side and rear detection** (`camworker.detect`): the image at the top-left of a `CAM_RES_HW`
+  canvas of `CAM_PAD_VALUE`, so the detector sees it at half scale (YOLOX-S misses the figure
+  when it fills the frame). Boxes keep the image's pixels; a box with x1 >= its width or y1 >=
+  its height is dropped; nothing is clipped.
+- **Near field** (`camgeom.near_point`), as a real AMR's protective field: whatever the front
+  depth image shows in the robot's path counts, person or not. Every `CAM_NF_STRIDE`-th row and
+  column with a finite, positive depth gives a point in the robot frame (`axis_point`'s camera
+  model). Inside: `FOOTPRINT_HALF_LENGTH_M` < x <= the field's length (from the robot's centre),
+  |y| <= `CAM_NF_HALF_WIDTH_M` (the path corridor: the footprint's half width + 0.05 m; the
+  planner passes racks at about 0.34 m from the robot's centre), z within `CAM_NF_Z_M` (the
+  floor never counts, nor the range line scene_own draws 0.15 m up for the video). With at least `CAM_NF_MIN_POINTS` inside, the near point is the inside
+  point at the `CAM_NF_PCT` percentile of their distances from the robot's centre in the floor
+  plane; else none. The front camera does not see below its lowest ray, so near the robot only
+  tall things count: at 1.0 m from the robot's centre only what is above about 0.58 m, and the
+  floor is first seen at about 1.6 m.
+- **Field switch** (`camrange.nf_length`), as real AMRs switch protective fields: the field's
+  length is `CAM_NF_LENGTH_M` (the guard's outer zone), or `CAM_NF_SPIN_LENGTH_M` while the
+  robot spins in place: |yaw rate| > `CAM_NF_SPIN_RAD_S` (the angle wrapped) and its centre's
+  speed < `CAM_NF_SPIN_MPS`, both from this grab's (t, x, y, th) and the previous grab's. The
+  first grab is not spinning. The length goes to the worker with the grab's frame.
+- **The worker** (`camworker`): a daemon thread with a one-deep mailbox in which the newest
+  frame wins; the step loop never waits for it. A frame holds the front camera's images and,
+  in turn, one side or rear camera's (`camrange`: left, right, rear, one per grab, so each is
+  refreshed every third frame and the held person carries the nearest between its turns; one
+  without an image at its turn leaves that frame front-only; nothing goes while the front camera
+  has no image); every person box of every image in the frame becomes a world point. Any exception or invalid frame (any
+  camera's) faults it for the rest of the take. A person box without usable depth does not: it
+  makes that frame's result invalid (points None), and the box is never dropped. Each result
+  also carries the front depth image's near point in the world (`near`; None without one),
+  whatever the boxes give.
+- **The value sent** (`camrange`), each step: the nearest of the newest result's people, a
+  person missing from it (held for `CAM_MEMORY_S` after its last image) and the newest result's
+  near point (never held); each closes at `CAM_VPERSON_MPS` from its image's time, but a closing
+  distance never goes below `CAM_NF_FLOOR_M`; nobody and no near point: `CAM_NOBODY_M`;
+  `CAM_INVALID_M` (-1.0: the guard stops) when the newest result's image is older than
+  `CAM_MAX_AGE_S`, before the first result, after a fault, or while the newest result is
+  invalid (the held person stays held).
+- **Logging.** In shadow and camera takes run.csv appends `CAM_RUN_COLUMNS` (their meanings in
+  the meta's `appended_columns`) and the meta gets `range_source`; `range_m` is the value sent.
+  `cam_near_m` is the near point's distance in that step: `CAM_NOBODY_M` without one,
+  `CAM_INVALID_M` with the invalid range.
+  After each such take the runner notes `take LABEL: camera stats {json}` on stderr
+  (`CamRange.stats()`, diagnostics only): grabs and frames put, grabs without an image per
+  camera, the grab's wall ms, the steps by outcome (valid, fault, no_result, points_none,
+  too_old), the newest result's age per step, and the worker's frames, wall ms per frame and
+  from put to result, mean ms of the near point and of each camera, boxes and invalid frames
+  per camera.
+- **Labels.** `labels_for(source, offline, range_source="camera")` gives `LABEL_RANGE_CAM` (the
+  nearer of the people the detector finds in the four cameras and anything in the robot's path
+  within `CAM_NF_LENGTH_M`, `CAM_NF_SPIN_LENGTH_M` while turning in place) and `CAM_DEPTH_NOTE`
+  in place of the L1 range label; `look="figure"` adds `CAM_FIGURE_NOTE`. The runner records
+  these labels; `CAM_DISCLAIMER` stands in the README.

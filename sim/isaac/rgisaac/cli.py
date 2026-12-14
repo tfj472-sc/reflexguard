@@ -2,8 +2,8 @@
 
 Every tool parses its whole command line before Kit starts, so --help and argument errors are
 instant and never cost a Kit launch. The runner takes amr_sim's gate-mode flags (same names) plus
-the Isaac flags; the mirror, the replay, the relay, fake_gate, smoke_g1, the overlay and the
-overlap scan have their own tables below.
+the Isaac flags; the mirror, the replay, the relay, fake_gate, smoke_g1, the overlay, the
+overlap scan and smoke_cam (the opt-in robot-camera range's check) have their own tables below.
 
 Runs: everywhere; every parse_* runs before SimulationApp. Mac-testable: yes (tests/test_cli.py).
 Imports: the standard library and `from . import wire`; rg_bridge only inside parse() (for
@@ -139,6 +139,17 @@ RUN_FLAGS = (
     _f(("--state-udp",), "state_udp", "hostport", None, metavar="IPV4:PORT",
        help="split variant L1s: one RGS1 record per substep to this mirror address "
             "(rg_isaac_mirror.py --source l1-physx or l1-legacy); usually with --render-every 0"),
+    # the robot-camera range (opt-in; wire section 15); the defaults are the take as before
+    _f(("--range-source",), "range_source", "str", "truth", choices=wire.RANGE_SOURCES,
+       help="truth: RNG1 carries the simulated range; shadow: the same, with the camera range "
+            "logged beside it; camera: RNG1 carries the camera range"),
+    _f(("--cam-model",), "cam_model", "path", None, metavar="ONNX",
+       help="a pinned YOLOX ONNX file (wire.CAM_MODEL_SHA256); shadow and camera need it"),
+    _f(("--cam-ort-dir",), "cam_ort_dir", "path", None, metavar="DIR",
+       help="an onnxruntime installed with pip --target, put in front of sys.path before the "
+            "lazy import"),
+    _f(("--people-look",), "people_look", "str", "capsule", choices=wire.PEOPLE_LOOKS,
+       help="capsule: the mannequins; figure: a 1.71 m figure the person detector can see"),
 )
 
 # --------------------------------------------------------------- rg_isaac_mirror.py (L0, L1s)
@@ -307,13 +318,25 @@ OVERLAPS_FLAGS = (
     _f(("--json",), "json", "bool", False, help="print one JSON object instead of the table"),
 )
 
+# --------------------------------------------------------------- smoke_cam.py (camera check)
+SMOKE_CAM_FLAGS = (
+    _f(("--cam-model",), "cam_model", "path", None, required=True, metavar="ONNX",
+       help="a pinned YOLOX ONNX file (wire.CAM_MODEL_SHA256)"),
+    _f(("--cam-ort-dir",), "cam_ort_dir", "path", None, metavar="DIR",
+       help="an onnxruntime installed with pip --target, put in front of sys.path before the "
+            "lazy import"),
+    _f(("--out",), "out", "path", None, metavar="DIR",
+       help="also write each case's pictures of the four robot cameras there, detected boxes "
+            "drawn (PNG), and the front camera's depth (.npy)"),
+)
+
 FLAGS = {"run": RUN_FLAGS, "mirror": MIRROR_FLAGS, "replay": REPLAY_FLAGS, "relay": RELAY_FLAGS,
          "fake_gate": FAKE_GATE_FLAGS, "smoke": SMOKE_FLAGS, "overlay": OVERLAY_FLAGS,
-         "overlaps": OVERLAPS_FLAGS}
+         "overlaps": OVERLAPS_FLAGS, "smoke_cam": SMOKE_CAM_FLAGS}
 PROGS = {"run": "rg_isaac_run.py", "mirror": "rg_isaac_mirror.py",
          "replay": "rg_isaac_replay.py", "relay": "rg_udp_relay.py", "fake_gate": "fake_gate.py",
          "smoke": "smoke_g1.py", "overlay": "python3 -m rgisaac.overlay",
-         "overlaps": "rg_isaac_overlaps.py"}
+         "overlaps": "rg_isaac_overlaps.py", "smoke_cam": "smoke_cam.py"}
 
 
 # ======================================================================== the parsers
@@ -329,7 +352,7 @@ _WILDCARD_IP = "0.0.0.0"
 # Every output path of each tool: refused under the tree's results/ (wire.outdir_refused).
 _OUTPUT_PATHS = {"run": ("outdir", "json_out", "video"), "mirror": ("outdir", "video"),
                  "replay": ("outdir", "video"), "relay": ("pid_file",), "fake_gate": ("jsonl",),
-                 "smoke": ("outdir",), "overlay": ("out",), "overlaps": ()}
+                 "smoke": ("outdir",), "overlay": ("out",), "overlaps": (), "smoke_cam": ()}
 # The file whose module docstring is the tool's --help description.
 _DOC_FILES = {tool: os.path.join(_ISAAC_DIR, prog) for tool, prog in PROGS.items()
               if prog.endswith(".py")}
@@ -682,7 +705,14 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
 
     Also: --seed at most 2^31 - 1 (what a GO carries); --json-out and --video not under results/
     either; a given --json-out is made absolute. rg_bridge not importable or the spec unreadable:
-    exit wire.EXIT_SETUP with a message."""
+    exit wire.EXIT_SETUP with a message.
+
+    The robot-camera range (wire section 15): --range-source truth refuses --cam-model and
+    --cam-ort-dir. Shadow and camera need --world isaac, --robot primitive (the camera mount is
+    on our primitive robot) with the legacy plant, --render-every 4 --render-phase 0 (the camera
+    grabs at each render), no --state-udp (RGS1 cannot carry -1.0) and --cam-model with a pinned
+    file name (wire.CAM_MODEL_SHA256); camera also needs --people-look figure (the detector misses
+    the capsule people). --people-look figure needs --world isaac."""
     p, a = _parse("run", argv)
     for name, port in (("--proposal-port", a.proposal_port), ("--decision-port", a.decision_port),
                        ("--motor-port", a.motor_port), ("--control-port", a.control_port)):
@@ -735,7 +765,37 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
                   else os.path.abspath(a.json_out))
     a.steps = steps
     a.ticks = wire.take_ticks(a.duration)
+    _need(p, a.people_look == "capsule" or a.world == "isaac",
+          "--people-look figure needs --world isaac")
+    if a.range_source == "truth":
+        _need(p, a.cam_model is None and a.cam_ort_dir is None,
+              "--cam-model and --cam-ort-dir need --range-source shadow or camera")
+        return a
+    need = "--range-source %s needs" % a.range_source
+    _need(p, a.world == "isaac", "%s --world isaac" % need)
+    _need(p, a.robot == "primitive" and a.plant_model == "legacy",
+          "%s --robot primitive with the legacy plant (the camera mount is on our primitive "
+          "robot)" % need)
+    _need(p, a.render_every == wire.RENDER_EVERY_DEFAULT
+          and a.render_phase == wire.RENDER_PHASE_DEFAULT,
+          "%s --render-every %d --render-phase %d (the camera grabs at each render)"
+          % (need, wire.RENDER_EVERY_DEFAULT, wire.RENDER_PHASE_DEFAULT))
+    _need(p, a.state_udp is None, "%s no --state-udp (RGS1 cannot carry -1.0)" % need)
+    _need(p, a.cam_model is not None, "%s --cam-model" % need)
+    _check_cam_model(p, a.cam_model)
+    _need(p, a.range_source != "camera" or a.people_look == "figure",
+          "--range-source camera needs --people-look figure (the detector misses the capsule "
+          "people, so the guard would get nobody next to them)")
     return a
+
+
+def _check_cam_model(parser, path: str) -> None:
+    """The --cam-model file name must be one of wire.CAM_MODEL_SHA256 (the file itself is
+    checked when the detector loads it, before the take)."""
+    base = os.path.basename(path)
+    _need(parser, base in wire.CAM_MODEL_SHA256,
+          "--cam-model: %s is not a pinned model file (pinned: %s)"
+          % (base, ", ".join(sorted(wire.CAM_MODEL_SHA256))))
 
 
 # ------------------------------------------------------------------------ rg_isaac_mirror.py
@@ -1031,4 +1091,13 @@ def parse_overlaps(argv: list[str] | None = None) -> argparse.Namespace:
     _check_not_negative(p, a.threshold, "--threshold")
     if a.fail_above is not None:
         _check_not_negative(p, a.fail_above, "--fail-above")
+    return a
+
+
+# ------------------------------------------------------------------------ smoke_cam.py
+def parse_smoke_cam(argv: list[str] | None = None) -> argparse.Namespace:
+    """smoke_cam.py's command line (SMOKE_CAM_FLAGS). Checks: the --cam-model file name is one
+    of wire.CAM_MODEL_SHA256. Adds tool = "smoke_cam"."""
+    p, a = _parse("smoke_cam", argv)
+    _check_cam_model(p, a.cam_model)
     return a

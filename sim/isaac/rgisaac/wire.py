@@ -26,7 +26,9 @@ This module is the single source of truth for:
   12. recording: resolutions, the video frame slots, the render schedule, the camera sensor and
       the SimulationApp configuration;
   13. physics, scene, robot and fake-gate constants shared by several build groups;
-  14. small shared helpers (UTC stamps, JSON files, IPv4 parsing, quaternions).
+  14. small shared helpers (UTC stamps, JSON files, IPv4 parsing, quaternions);
+  15. the robot-camera range (opt-in camera mode, --range-source shadow or camera): the pinned
+      detector files and its numbers, the camera mounts, the range rules and the labels.
 
 Units: SI (m, s, rad, m/s, rad/s) unless a name ends in _ms, _us or _ns. Clocks: "monotonic" is
 time.monotonic() seconds of the host that reads it; kernel arrival stamps are CLOCK_REALTIME and
@@ -36,6 +38,7 @@ plant.RxBuffer converts them to monotonic. RGP1 t_sent_ns stamps are CLOCK_MONOT
 Change a value here only together with every user of it (CONTRACT.md lists them) and
 tests/test_contract.py.
 """
+import collections
 import json
 import math
 import os
@@ -1463,13 +1466,25 @@ SAFETY_DISCLAIMER = ("Isaac Sim is a simulator and visualiser for the demo only,
                      "safety function.")
 
 
-def labels_for(source, offline=False):
+def labels_for(source, offline=False, range_source="truth", look="capsule"):
     """The on-screen labels of a clip (tuple of strings, in display order).
 
     source: "l1-physx" | "l1-legacy" | "l0" | "evidence" (a gate-mode evidence CSV, range from
     the Linux host) | "mock" (a mock-monitor CSV: a pipeline test, never footage) | "fake" (a
     bring-up take with fake_gate.py or an unverified gate: never footage; l1_label_source).
-    offline: rendered afterwards from a log (rg_isaac_replay.py): LABEL_AFTERWARDS is appended."""
+    offline: rendered afterwards from a log (rg_isaac_replay.py): LABEL_AFTERWARDS is appended.
+    range_source: the take's --range-source (RANGE_SOURCES, section 15). "truth" and "shadow"
+    give the labels above (a shadow take sent the simulated range). "camera" (the range came
+    from the robot-camera ranger): l1-physx and l1-legacy get LABEL_RANGE_CAM and CAM_DEPTH_NOTE
+    instead of LABEL_RANGE_L1, fake gets CAM_DEPTH_NOTE after LABEL_FAKE, and l0, evidence and
+    mock raise ValueError (camera takes are L1 runner takes). look: the people's look
+    (PEOPLE_LOOKS, section 15); "figure" appends CAM_FIGURE_NOTE before LABEL_AFTERWARDS, for
+    every source. CAM_DISCLAIMER is never a label."""
+    if range_source not in RANGE_SOURCES:
+        raise ValueError("range source must be one of %s, got %r"
+                         % (", ".join(RANGE_SOURCES), range_source))
+    if look not in PEOPLE_LOOKS:
+        raise ValueError("look must be one of %s, got %r" % (", ".join(PEOPLE_LOOKS), look))
     table = {"l1-physx": (LABEL_L1_PHYSX, LABEL_RANGE_L1),
              "l1-legacy": (LABEL_L1_LEGACY, LABEL_RANGE_L1),
              "l0": (LABEL_L0,),
@@ -1478,7 +1493,18 @@ def labels_for(source, offline=False):
              "fake": (LABEL_FAKE,)}
     if source not in table:
         raise ValueError("label source must be one of %s, got %r" % (", ".join(LABEL_SOURCES), source))
-    return table[source] + ((LABEL_AFTERWARDS,) if offline else ())
+    labels = table[source]
+    if range_source == "camera":
+        camera = {"l1-physx": (LABEL_L1_PHYSX, LABEL_RANGE_CAM, CAM_DEPTH_NOTE),
+                  "l1-legacy": (LABEL_L1_LEGACY, LABEL_RANGE_CAM, CAM_DEPTH_NOTE),
+                  "fake": (LABEL_FAKE, CAM_DEPTH_NOTE)}
+        if source not in camera:
+            raise ValueError("camera takes are L1 runner takes: label source %r has no camera "
+                             "labels (one of %s)" % (source, ", ".join(camera)))
+        labels = camera[source]
+    if look == "figure":
+        labels += (CAM_FIGURE_NOTE,)
+    return labels + ((LABEL_AFTERWARDS,) if offline else ())
 
 
 def go_proves_target(go):
@@ -1841,3 +1867,120 @@ def write_json_atomic(path, obj):
         except OSError:
             pass
         raise
+
+
+# ================================================ 15. robot-camera range (camera mode, opt-in)
+# Read with --range-source shadow or camera or --people-look figure, by smoke_cam and by their
+# tests; a default take reads only RANGE_SOURCES and PEOPLE_LOOKS (cli's choices, labels_for).
+#
+# The detector: YOLOX (Apache-2.0), the official ONNX files of release 0.1.1rc0
+# (github.com/Megvii-BaseDetection/YOLOX). GitHub publishes no digest for these release assets,
+# so each file's size was checked against the release listing at the download (2026-12-08) and
+# its sha256 recorded and pinned here (trust on first use). The detector refuses any other file.
+CAM_MODEL_SHA256 = {
+    "yolox_s.onnx": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+    "yolox_tiny.onnx": "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7",
+    "yolox_nano.onnx": "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d",
+}
+# Detector numbers: spec/amr-warehouse.yaml perception.nms (:60-63), the same as rg_perceptd's.
+CAM_SCORE_MIN = 0.25                # score = objectness x class score
+CAM_NMS_IOU = 0.45                  # NMS IoU threshold
+CAM_MAX_CANDIDATES = 300            # at most this many boxes, best score first, enter NMS
+CAM_MAX_OUTPUT = 100                # at most this many boxes leave NMS
+CAM_PERSON_CLASS = 0                # COCO-80 class id of 'person'
+CAM_NUM_CLASSES = 80
+CAM_STRIDES = (8, 16, 32)           # YOLOX head strides (8400 anchors at 640 x 640)
+CAM_PAD_VALUE = 114                 # YOLOX canvas fill; the resized image sits top-left
+CAM_CPU_THREADS = 2                 # CPU execution provider: intra_op_num_threads
+CAM_WARMUP_RUNS = 10                # inferences on a grey frame before the first take
+
+# The runner's --range-source. truth (the default): the take as before, byte for byte. shadow:
+# RNG1 carries the simulated range and the camera range is only logged beside it. camera: RNG1
+# carries the camera range.
+RANGE_SOURCES = ("truth", "shadow", "camera")
+PEOPLE_LOOKS = ("capsule", "figure")      # --people-look (capsule: today's mannequins)
+
+# The robot cameras (F110) on our primitive robot, pitched down: the front camera (people and the
+# near field) and three more for people only, left, right and rear (CAM_SIDES).
+ROBOT_CAMERA_PRIM = "/World/Robot/Cam"    # UsdGeom.Camera, child of ROBOT_PRIM
+CAM_MOUNT_M = (0.35, 0.0, 1.20)           # lens centre, robot frame (x ahead, y left, z up)
+CAM_PITCH_DEG = -5.0                      # optical axis 5 deg below horizontal
+CAM_FOCAL_MM = 7.336
+CAM_H_APERTURE_MM = 20.955                # vertical aperture = 20.955 * H / W (11.787 at 720/1280)
+CAM_CLIP_M = (0.05, 500.0)
+CAM_RES_HW = (720, 1280)                  # the robot camera's own (--res is the recording's)
+CAM_FX_PX = 448.1                         # = fy = 1280 * 7.336 / 20.955; centre (640, 360)
+CAM_RGB_ANNOTATOR = "rgb"                 # (H, W, 3) uint8
+CAM_DEPTH_ANNOTATOR = "distance_to_image_plane"   # (H, W) float32, metres along the optical axis
+# One robot camera: its prim (a child of ROBOT_PRIM), its lens centre in the robot frame, its
+# optical axis's heading (deg from the robot's x, left positive) and pitch, its image (height,
+# width) and fx = fy (px), the principal point at the image centre. All four have the lens above
+# (CAM_FOCAL_MM, CAM_H_APERTURE_MM, CAM_CLIP_M): 110 deg across.
+RobotCamera = collections.namedtuple("RobotCamera", "name prim mount yaw_deg pitch_deg res_hw fx")
+CAM_FRONT = RobotCamera("front", ROBOT_CAMERA_PRIM, CAM_MOUNT_M, 0.0, CAM_PITCH_DEG, CAM_RES_HW,
+                        CAM_FX_PX)
+CAM_SIDES = (   # fx = fy = 640 * 7.336 / 20.955; centre (320, 180)
+    RobotCamera("left", "/World/Robot/CamLeft", (0.0, 0.25, 1.20), 90.0, CAM_PITCH_DEG,
+                (360, 640), 224.05),
+    RobotCamera("right", "/World/Robot/CamRight", (0.0, -0.25, 1.20), -90.0, CAM_PITCH_DEG,
+                (360, 640), 224.05),
+    RobotCamera("rear", "/World/Robot/CamRear", (-0.35, 0.0, 1.20), 180.0, CAM_PITCH_DEG,
+                (360, 640), 224.05),
+)
+
+# The camera range (camgeom, camworker, camrange): the nearest of the newest images' people, a
+# lost person held and closing, and the newest front image's near field; the near-field floor;
+# and the invalid range without a usable image.
+CAM_LAG_RENDERS = 2              # a grab shows the scene this many renders earlier
+CAM_MAX_AGE_S = 0.40             # a newest image older than this (sim time) sends CAM_INVALID_M; with
+                                 # four cameras rendered a render is ~64 ms apart and an image 2 behind
+CAM_MEMORY_S = 1.5               # a lost person is held this long after their last image
+CAM_VPERSON_MPS = 1.6            # a person's range closes at this speed from their image's time
+CAM_NF_FLOOR_M = 0.6             # the near-field floor: a closing range stops here
+CAM_NOBODY_M = 10.0              # sent when nobody is seen or held; == SENSOR_MAX_M
+CAM_INVALID_M = -1.0             # no usable image, or a faulted worker: the guard stops
+CAM_AXIS_OFFSET_M = {"capsule": 0.20, "figure": 0.112}  # near surface to body axis, per look
+CAM_DEPTH_PCT = 20               # a box's distance: this percentile of its window's pixels
+CAM_DEPTH_BOX_W = (0.25, 0.75)   # the window: fractions of the box width (centre 50 %)
+CAM_DEPTH_BOX_H = (0.20, 0.80)   # and of the box height
+# The near field (camgeom.near_point), as a real AMR's protective field: whatever the front depth
+# image shows in the robot's path counts, person or not. Robot frame (x ahead of the robot's
+# centre). Its length switches as real AMRs switch fields: CAM_NF_SPIN_LENGTH_M while the robot
+# spins in place (camrange: |yaw rate| > CAM_NF_SPIN_RAD_S and speed < CAM_NF_SPIN_MPS).
+CAM_NF_LENGTH_M = 2.5            # the guard's outer zone; ahead of the robot centre
+CAM_NF_SPIN_LENGTH_M = 0.6       # the spin field
+CAM_NF_SPIN_RAD_S = 0.3
+CAM_NF_SPIN_MPS = 0.1
+CAM_NF_HALF_WIDTH_M = FOOTPRINT_HALF_WIDTH_M + 0.05     # 0.30 m: the path corridor
+CAM_NF_Z_M = (0.20, 2.00)        # height band; the floor and the range line (0.15 m up) never count
+CAM_NF_STRIDE = 4                # every 4th row and column of the depth image
+CAM_NF_MIN_POINTS = 20           # fewer points inside: nothing
+CAM_NF_PCT = 5                   # the near point: this percentile of their planar distances
+# run.csv of shadow and camera takes appends these columns, after RUN_CSV_COLUMNS, with their
+# meanings in the meta's "appended_columns"; range_m stays the value sent.
+CAM_RUN_COLUMNS = (
+    ("truth_range_m", "the simulated range (m), as in a truth take: sent in shadow takes"),
+    ("cam_range_m", "the camera range (m): sent in camera takes; -1.0 without a usable image"),
+    ("cam_people", "people in the newest detector result; -1 without a usable image"),
+    ("cam_near_m", "the near field's distance (m); 10.0 without one, -1.0 without a usable image"),
+)
+
+# Camera labels, exact strings: labels_for(source, offline, range_source="camera") returns
+# LABEL_RANGE_CAM and CAM_DEPTH_NOTE, and labels_for(..., look="figure") adds CAM_FIGURE_NOTE
+# (the labels of the figure look say it is a stand-in; the overlay does not label camera or
+# figure takes yet). CAM_DISCLAIMER is never a clip label: it stands beside SAFETY_DISCLAIMER in
+# the README's camera section.
+LABEL_RANGE_CAM = ("Range estimated from four simulated robot cameras (all around) on the GPU VM, "
+                   "sent unauthenticated: the nearer of the people a person detector finds and "
+                   "anything in the robot's path within 2.5 m ahead (0.6 m while turning in "
+                   "place). People missed outside that path count as absent. Not a safety sensor.")
+CAM_DISCLAIMER = ("In camera takes Isaac Sim also renders the images of four simulated cameras "
+                  "around the robot, from which a person detector and the simulator's depth "
+                  "estimate the range; that range is a demo input with no safety rating. The QNX "
+                  "guard applies its limits to this range and cannot stop for a person the "
+                  "detector misses outside the robot's path within 2.5 m ahead (0.6 m while the "
+                  "robot turns in place).")
+CAM_DEPTH_NOTE = ("Distances read from the simulator's ideal depth, at each detected box and, in "
+                  "the front camera, in the robot's path.")
+CAM_FIGURE_NOTE = ("People are shown as a stand-in figure built from simple shapes, so that the "
+                   "person detector can see them.")

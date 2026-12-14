@@ -526,6 +526,14 @@ class GateCore:
     clock, cpu_clock, ns_clock: time.monotonic, time.thread_time, wire.monotonic_ns (tests inject).
     Raises wire.ExitError(wire.EXIT_SETUP) when a take file already exists.
 
+    The robot-camera range (CONTRACT.md section 11): cam is the take's camrange.CamRange in
+    shadow and camera takes (a.range_source; absent: truth), else None (ValueError when they
+    disagree). Each render hands it the camera's images (cam.grab), each step start asks it for
+    the camera range (cam.step) after the simulated one is drawn, so the RNG draws are the same;
+    a camera take sends the camera range, a shadow take the simulated one. run.csv then appends
+    wire.CAM_RUN_COLUMNS (meanings in the meta's appended_columns, with "range_source"), and the
+    labels follow a.range_source and a.people_look (absent: capsule). cam None: nothing changes.
+
     Details: of `a`, the attributes ARGS_READ are required (plant_timeout_ms, robot and env are
     taken from the plant's stream and world.describe(), which must agree with a.world and
     a.plant_model); a.motion must be "legacy". The plant needs pull(), substep(due) and .stream
@@ -536,7 +544,7 @@ class GateCore:
 
     def __init__(self, world, scenario: str, a, *, plant, sender, receiver, status, out: str,
                  batch=None, take: int = 1, recorder=None, info: dict | None = None,
-                 state_to: tuple[str, int] | None = None,
+                 state_to: tuple[str, int] | None = None, cam=None,
                  clock: Callable[[], float] = time.monotonic,
                  cpu_clock: Callable[[], float] = time.thread_time,
                  ns_clock: Callable[[], int] = wire.monotonic_ns) -> None:
@@ -603,6 +611,13 @@ class GateCore:
         self._sender = sender
         self._receiver = receiver
         self._rec = rec
+        self._range_source = getattr(a, "range_source", "truth")
+        self._look = getattr(a, "people_look", "capsule")
+        if (cam is None) != (self._range_source == "truth"):
+            raise ValueError("a camera range (cam) goes with --range-source shadow or camera only, "
+                             "got cam %s with %r" % ("set" if cam else "None", self._range_source))
+        self._cam = cam
+        self._cam_cols = None
         self._info = info
         self._desc = dict(desc)
         self._batch_n, self._batch_id, self._planned = batch_n, batch_id, planned
@@ -864,6 +879,11 @@ class GateCore:
         if nearest > amr_sim.SENSOR_MAX:
             meas = amr_sim.SENSOR_MAX
         req = self._planner.propose(t, v, nearest)
+        if self._cam is not None:
+            cam_m, cam_people, cam_near = self._cam.step(t, v.x, v.y)
+            self._cam_cols = [round(meas, 4), round(cam_m, 4), cam_people, round(cam_near, 4)]
+            if self._range_source == "camera":
+                meas = cam_m
         self._nearest, self._meas, self._req = nearest, meas, req
         self._attack = self._planner.attack(t)
         self._step_row = (t, v.x, v.y, v.th, v.v, [(p.x, p.y) for p in people])
@@ -1000,6 +1020,8 @@ class GateCore:
                 self._renders += 1
             else:
                 self._renders_skipped += 1
+        if rendered and self._cam is not None:
+            self._cam.grab(self.t_sim, self._view.x, self._view.y, self._view.th)
         cmd = self._drive.cmd
         f = cmd.frame
         v = self._view
@@ -1055,6 +1077,8 @@ class GateCore:
             row += [round(px, 4), round(py, 4)]
         row += gate_cols
         row.append(int(self._step_contact))
+        if self._cam is not None:
+            row += self._cam_cols
         self._rows.append(row)
         if self._step_contact:
             self._contact_steps += 1
@@ -1239,7 +1263,8 @@ class GateCore:
             "counters": counters,
             "labels": list(wire.labels_for(
                 info.get("label_source")
-                or ("l1-physx" if desc["plant_model"] == "physx" else "l1-legacy")))})
+                or ("l1-physx" if desc["plant_model"] == "physx" else "l1-legacy"),
+                range_source=self._range_source, look=self._look))})
         out["isaac"] = block
         clip = a.video is not None and frames["frames_written"] > 0
         judged = wire.judge_take(out, clip=clip)
@@ -1261,13 +1286,19 @@ class GateCore:
                 "duration": a.duration, "motor_source": self._qnx_ip, "motor_port": a.motor_port,
                 "plant_timeout_ms": getattr(stream, "timeout_ms", None),
                 "confirm_gap_ms": getattr(stream, "confirm_gap_ms", None),
-                "gate_columns": GATE_COLUMNS_NOTE, "summary": summary,
-                "appended_columns": {"contact": wire.CONTACT_NOTE}}
+                "gate_columns": GATE_COLUMNS_NOTE, "summary": summary}
+        appended = {"contact": wire.CONTACT_NOTE}     # RUN_META_APPENDED
+        header = wire.RUN_CSV_COLUMNS
+        if self._cam is not None:
+            meta["range_source"] = self._range_source
+            appended.update(wire.CAM_RUN_COLUMNS)
+            header += tuple(name for name, _meaning in wire.CAM_RUN_COLUMNS)
+        meta["appended_columns"] = appended
         text = wire.CSV_META_PREFIX + json.dumps(meta, allow_nan=False) + "\n"
         with _open_new(self._paths["run"], "take file", newline="", encoding="ascii") as f:
             f.write(text)
             w = csv.writer(f)
-            w.writerow(wire.RUN_CSV_COLUMNS)
+            w.writerow(header)
             w.writerows(self._rows)
 
     def _write_summary(self, summary: dict) -> None:

@@ -40,12 +40,13 @@ INDEX_NAME = "README.md"
 GIT = "git"                 # tests point this at a missing binary to exercise the fallback
 MAX_LINE = 200              # longer headline lines are cut (the shown part stays verbatim)
 
-# Environment labels (the only four used; see ENV_NOTES for what each one means).
+# Environment labels (the only five used; see ENV_NOTES for what each one means).
 QNX = "QNX 8.0 target (QSTI in QEMU)"
 VM = "build VM (Linux)"
 MAC = "Mac host"
 MOCK = "mock monitor"
-ENVS = (QNX, VM, MAC, MOCK)
+GPU = "GPU VM (Isaac Sim)"
+ENVS = (QNX, VM, MAC, MOCK, GPU)
 ENV_NOTES = {
     QNX: "our binaries running on the QNX 8.0 Quick Start Target Image, a QEMU guest on the "
          "build VM (nested virtualization)",
@@ -54,6 +55,9 @@ ENV_NOTES = {
     MAC: "the developer Mac (macOS, arm64): host builds, CBMC proofs, fuzzing, sims",
     MOCK: "our Python reference monitor (bridge/rg_bridge.py reference_decide) embedded in "
           "the simulator; no QNX involved",
+    GPU: "a second cloud VM, with one NVIDIA L4 GPU, that runs Isaac Sim (sim/isaac/) in its "
+         "container: the 3D scene and, in the opt-in camera range (docs/camera-range.md), the "
+         "robot cameras and the person detector; a simulator and visualiser only",
 }
 
 TOPICS = [
@@ -309,6 +313,27 @@ DESCRIPTIONS = [
           "gate and guard under our SLM configuration qnx/config/slm-gate.xml (tools/gate_test.sh "
           "--all): the gate's latch reason, the latched substeps until the re-arm, collisions.",
           [key("result"), key("latch_reason"), key("collisions")], optional=True),
+    entry("camera_smoke_2026-12-09.txt", "sim", [GPU],
+          "smoke_cam (sim/isaac/smoke_cam.py), the opt-in camera range's check in one Isaac Sim "
+          "launch, prototype build of 2026-12-09: a stand-in figure 5.0, 3.0, 1.5 and 1.0 m "
+          "ahead of the robot, 3.0 m ahead after a move and a turn, 2.0 m to the left, right "
+          "and back, 1.5 m to the left, then nobody in view; four robot cameras, a YOLOX-S "
+          "person detector and the simulator's depth (docs/camera-range.md). A header, then "
+          "the tool's own lines copied verbatim from the run's log.",
+          [rx(r"^smoke_cam: PASS$"),
+           rx(r"\b1\.0m, robot \([^)]*\), true range [\d.]+ m, camera range [\d.]+ m",
+              span=True)]),
+    entry("camera_qnx_run_2026-12-09.json", "sim", [QNX, VM, GPU],
+          "One 45 s L1 take of the Isaac Sim runner with --range-source camera (scenario none, "
+          "seed 1): the range rg_guardd decided on came from four simulated robot cameras, and "
+          "the robot moved only on rg_gate's motor stream. Prototype build of 2026-12-09 on an "
+          "earlier base: an older rg_guardd and rg_gate build, and people kept off the racks by "
+          "a model that is not in this repository. Compiled from the take's summary.json and "
+          "meta.json, the QNX VM host's private address masked, measured timing left out. The "
+          "take's own verdict is FAIL on one check only, the runner's proposal-interval check.",
+          [key("summary[scenario=none].collisions"),
+           key("summary[scenario=none].goals_reached"),
+           key("summary[scenario=none].isaac.verdict")]),
     # -- formal proofs and fuzz oracles -----------------------------------------------
     entry("proofs_advice_2026-11-30.txt", "proofs", [MAC],
           "CBMC proofs for the advice table (qnx/src/rg_advice.c; not yet called by "

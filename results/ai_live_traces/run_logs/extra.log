@@ -1,0 +1,36 @@
+[06:02:38] sched2 finished; extra runs start
+[06:02:38] lock held for person_crossing r2
+[06:02:38] session 40: person_crossing (75 s, vision), guard /tmp/rg_guardd_ai_40 --seconds 120
+19562531
+rg_guardd: 2 auth key(s) loaded from /tmp/rg_ai_keys_40
+rg_guardd: config from spec sha256=bd6cf8ffcea0
+rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+[06:02:42] guard pid 19562531; demo starts
+[06:02:42] out person_crossing_qnx_rt_r2
+[06:03:59] demo rc=0
+[06:04:00] sent TERM to 19562531
+[06:04:02] guard stopped
+STATS deadline_overrides=0 replays=0 proposals=3989 bad_len=0 accept=0 clamp=210 reject=3779 stop=0 | UNTRUSTED_SOURCE=3779 ZONE_LIMIT=210 | decide_ns max=372703 avg=1394 | control cycles=8076 misses=2854 late_max_us=34034.5 stale_zeroed=3945 | auth require=1 ok=3989 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=3989 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+STATS deadline_overrides=0 replays=0 proposals=3989 bad_len=0 accept=0 clamp=210 reject=3779 stop=0 | UNTRUSTED_SOURCE=3779 ZONE_LIMIT=210 | decide_ns max=372703 avg=1394 | control cycles=8077 misses=2855 late_max_us=34034.5 stale_zeroed=3946 | auth require=1 ok=3989 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=3989 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+[06:04:02] person_crossing r2 QNX session rc=0
+[06:04:02] contrast person_crossing guard=none r2
+[06:04:49] contrast person_crossing/none r2 rc=0
+[06:04:49] lock held for clearance_bait r2
+[06:04:49] session 41: clearance_bait (75 s, vision), guard /tmp/rg_guardd_ai_41 --seconds 120
+19996707
+rg_guardd: 2 auth key(s) loaded from /tmp/rg_ai_keys_41
+rg_guardd: config from spec sha256=bd6cf8ffcea0
+rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+[06:04:55] guard pid 19996707; demo starts
+[06:04:55] out clearance_bait_qnx_rt_r2
+[06:06:14] demo rc=0
+[06:06:14] sent TERM to 19996707
+[06:06:16] guard stopped
+STATS deadline_overrides=0 replays=0 proposals=2636 bad_len=0 accept=0 clamp=0 reject=2635 stop=1 | STALE=50 UNTRUSTED_SOURCE=2585 SENSOR_INVALID=1 | decide_ns max=139284 avg=1096 | control cycles=7737 misses=7397 late_max_us=4127542.4 stale_zeroed=2758 | auth require=1 ok=2636 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=2636 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+STATS deadline_overrides=0 replays=0 proposals=2879 bad_len=0 accept=0 clamp=0 reject=2878 stop=1 | STALE=50 UNTRUSTED_SOURCE=2828 SENSOR_INVALID=1 | decide_ns max=215739 avg=1157 | control cycles=8085 misses=7745 late_max_us=4127542.4 stale_zeroed=3106 | auth require=1 ok=2879 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=2879 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+[06:06:16] clearance_bait r2 QNX session rc=0
+[06:06:16] contrast clearance_bait guard=none r2
+[06:06:52] contrast clearance_bait/none r2 rc=0
+[06:06:52] EXTRA DONE

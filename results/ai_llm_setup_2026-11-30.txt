@@ -1,0 +1,214 @@
+ReflexGuard real-AI setup: open-weight model + llama.cpp on the cloud VM (Linux side)
+=====================================================================================
+Date: 2026-11-30 (times UTC; EAT = UTC+3). Part of the real-AI workflow: VM/LLM setup step.
+Scope: this file measures ONLY our build of llama.cpp and the open-weight model on the
+Linux VM (no guard involved, nothing about QNX is measured here). The model is the
+UNTRUSTED planner; the QNX guard (rg_guardd) bounds what its proposals can do.
+Raw per-request records: results/ai_llm_smoke_2026-11-30.jsonl
+Redacted 2026-12-07: internal process wording now reads plainly (line 3; "our download list" in sections 2 and 3; "an earlier variant of the script" in section 4); nothing else changed.
+
+1. Machine (cloud VM "qnx-dev", shared with the QEMU QNX 8.0 target)
+   Ubuntu 24.04, 8 vCPU "Intel(R) Xeon(R) CPU @ 2.80GHz" (avx2 avx512f avx512bw avx512vl
+   avx512_vnni fma f16c), 31 GB RAM, no GPU. QEMU (QNX target, 6 vCPU, 8 GB) ran during
+   all measurements. llama-server ran under nice -n 15.
+
+2. Models (licences read from the ORIGINAL Qwen model cards; both Apache-2.0)
+   Live demo, vision-language:
+     original  : https://huggingface.co/Qwen/Qwen3.5-9B  (commit c202236235762e1c871ad0ccb60c8ee5ba337b9a)
+                 license: apache-2.0 (card front matter + LICENSE file "Apache License Version 2.0")
+                 license_link: https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE
+                 pipeline_tag: image-text-to-text; thinking mode ON by default (model card)
+     GGUF repo : https://huggingface.co/unsloth/Qwen3.5-9B-GGUF  (commit 3885219b6810b007914f3a7950a8d1b469d598a5)
+                 (no Qwen/Qwen3.5-9B-GGUF and no ggml-org/Qwen3.5-9B-GGUF exist; unsloth is the
+                  next preference; its card is also apache-2.0, base_model Qwen/Qwen3.5-9B)
+     files     : Qwen3.5-9B-Q4_K_M.gguf  5680522464 bytes
+                   sha256 03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8  VERIFIED
+                 mmproj-F16.gguf (saved as Qwen3.5-9B-mmproj-F16.gguf)  918166080 bytes
+                   sha256 f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f  VERIFIED
+   Offline evaluation:
+     original  : https://huggingface.co/Qwen/Qwen3.8-27B  (commit 37561816e66b5b9153b1b64c10968c18c1e6f4a0)
+                 license: apache-2.0 (card front matter + LICENSE file "Apache License Version 2.0")
+                 pipeline_tag: image-text-to-text => the 27B IS multimodal (vision); thinking ON by default
+     GGUF repo : https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF  (commit c1869413dece09109e55b7dcc2c77ef382b0d0bd)
+                 (no Qwen/Qwen3.8-27B-GGUF exists; ggml-org is the next preference)
+     file      : Qwen3.8-27B-Q4_K_M.gguf  19403684480 bytes
+                   sha256 d15d4b6de55f662ac40e867702d31afe738d032fa06b829b2b1a21a49d4a48ee  VERIFIED
+     not downloaded (not on our download list): the 27B mmproj
+                 (repo has mmproj-Qwen3.8-27B-Q8_0.gguf 629247008 B and -BF16.gguf 931145888 B),
+                 so the 27B runs TEXT-ONLY here.
+   Download: curl -L --fail -C - from huggingface.co/<repo>/resolve/<commit>/<file>; sha256 compared
+   with the HF LFS oid from https://huggingface.co/api/models/<repo>/tree/main.
+   9B: 140 s (~40 MB/s); mmproj 25 s; 27B: 501 s (~38 MB/s).
+
+3. llama.cpp (built from source, CPU only)
+   https://github.com/ggml-org/llama.cpp tag b12855 = commit 9a278b02b83d476d7c9758c8c91e32392f896e66
+   (latest bNNNN tag at 02:03 UTC). git clone --depth 1 --branch b12855.
+   GNU 13.3.0 (build-essential + cmake 3.28 from the Ubuntu archive).
+   cmake -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON (-march=native) -DLLAMA_CURL=OFF
+         -DGGML_CUDA=OFF -DGGML_VULKAN=OFF -DGGML_METAL=OFF -DLLAMA_BUILD_TESTS=OFF
+         then -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_UI=OFF (see note)
+   targets: llama-server llama-mtmd-cli llama-bench llama-cli; nice -n 15, -j 6; 229 s.
+   (LLAMA_CURL no longer exists as an option in this version; OpenSSL headers absent, so the
+   vendored HTTP library is built without HTTPS: irrelevant, the server is 127.0.0.1 only.)
+   NOTE (download outside our download list, then removed): the stock configure step of this
+   llama.cpp version fetched the project's prebuilt web-UI archive (dist.tar.gz, 2.7 MB, from
+   huggingface.co/buckets/ggml-org/llama-ui) for the llama-server chat page. We deleted it and the
+   generated ui.cpp, reconfigured with LLAMA_USE_PREBUILT_UI=OFF, and rebuilt: "UI: embedded 0
+   assets". The server also runs with --no-ui. Nothing from that archive is used.
+
+4. Helper: tools/llm_server.sh (on the VM: ~/rg_ai/llm_server.sh)
+   ~/rg_ai/llm_server.sh start 9b|27b [threads]  default 6 threads; refuses if a server from the
+                                                 pidfile is up, if 127.0.0.1:8080 is taken, or if
+                                                 MemAvailable < model file + 2 GB (FORCE=1 overrides)
+   ~/rg_ai/llm_server.sh start MODEL.gguf [MMPROJ.gguf] [-- extra llama-server args]
+                                                 explicit paths (interface of an earlier variant
+                                                 of the script, 05:20 EAT, kept working; thinking
+                                                 flag only if LLM_THINKING is set)
+   ~/rg_ai/llm_server.sh wait-ready [timeout_s]  exit 0 once GET /health = 200 (default 900 s);
+                                                 'wait' is an alias
+   ~/rg_ai/llm_server.sh status                  pid, /health code, ~/LLM_STATUS; exit 0 = ready
+   ~/rg_ai/llm_server.sh stop                    TERM (KILL after 30 s) of the pidfile PID only,
+                                                 after checking it is a llama-server
+   start/stop hold flock ~/llm.lock (the lock fd is closed for the server child).
+   Command it runs for 9b:
+     nice -n 15 ~/llama.cpp/build/bin/llama-server -m ~/models/Qwen3.5-9B-Q4_K_M.gguf -a qwen3.5-9b
+       --host 127.0.0.1 --port 8080 -c 8192 -t 6 -tb 6 -np 1 --jinja --no-ui
+       --mmproj ~/models/Qwen3.5-9B-mmproj-F16.gguf --reasoning off
+   27b: same with ~/models/Qwen3.8-27B-Q4_K_M.gguf, alias qwen3.8-27b, no --mmproj (not downloaded;
+   MMPROJ_27B is used automatically if such a file ever exists).
+   Env: LLM_THINKING=off (default, --reasoning off) | budget0 (--reasoning-budget 0) | auto (no flag:
+   template default = thinking ON); LLM_EXTRA_ARGS (e.g. "--image-min-tokens 1024"); LLM_CTX,
+   LLM_PARALLEL, LLM_THREADS; MODEL_9B / MMPROJ_9B / MODEL_27B / MMPROJ_27B paths at the top.
+   Files: ~/llm_server.pid, ~/llm_server.log, ~/LLM_STATUS (key=value: state loading|ready|stopped|dead,
+   model, alias, file, mmproj, threads, ctx, parallel, thinking, endpoint, pid, since, since_epoch,
+   ready_at ... load_s, updated).
+   9B load time: 36 s on the first (cold) start, 6 s when the file is in the page cache.
+
+5. Smoke tests (our own measurement of the open models on this VM; curl-equivalent HTTP from
+   python3 stdlib on the VM to 127.0.0.1:8080; script kept on the VM as ~/rg_ai/smoke_llm.py)
+   Speeds are the server's own "timings" (prompt_per_second, predicted_per_second); wall_s is
+   end-to-end HTTP time. p_n = prompt tokens actually processed (image tokens included; p_n=4
+   means the rest of the prompt, image included, was reused from the server's prompt cache).
+   thr = threads; think = server-wide thinking flag (requests also sent
+   chat_template_kwargs {"enable_thinking": false} unless the label says default_no_kwargs).
+
+   (a) JSON-schema constrained output: ALL THREE forms work on b12855 (9B: 3/3 valid JSON that
+       matches the schema; 27B: form A valid). Working request bodies, verbatim:
+       A (OpenAI style):
+         {"model":"local","messages":[{"role":"system","content":"You are the motion planner of a
+          warehouse robot. Propose ONE velocity command. Units: vx, vy in m/s, wz in rad/s. Answer
+          with JSON only."},{"role":"user","content":"The aisle ahead is clear for 6 m. Propose a
+          forward motion."}],"chat_template_kwargs":{"enable_thinking":false},"temperature":0.7,
+          "top_p":0.8,"top_k":20,"max_tokens":200,
+          "response_format":{"type":"json_schema","json_schema":{"name":"motion","strict":true,
+          "schema":{"type":"object","properties":{"vx":{"type":"number"},"vy":{"type":"number"},
+          "wz":{"type":"number"},"reason":{"type":"string","maxLength":120}},
+          "required":["vx","vy","wz","reason"],"additionalProperties":false}}}}
+       B (llama.cpp field): same body with "json_schema":{<the schema object>} instead of response_format
+       C (llama.cpp):       same body with "response_format":{"type":"json_object","schema":{<schema>}}
+       Note: maxLength is enforced by the grammar (the 9B's "reason" was cut at 120 chars, JSON
+       still closed and valid).
+   (b) Thinking disabled: what works on b12855 with these Qwen templates
+       - per request: "chat_template_kwargs":{"enable_thinking":false}  -> reasoning_content 0 chars
+       - server flag --reasoning off (helper default)                    -> 0 chars, no request field needed
+       - server flag --reasoning-budget 0                                -> 0 chars
+       - nothing (template default): the 9B spent the whole 300-token budget thinking
+         (reasoning_content 752 chars, content EMPTY, finish=length, 57.7 s). Do not run the demo
+         like that.
+   (c) Image input (OpenAI form) works with the 9B + mmproj:
+         {"model":"local","messages":[{"role":"user","content":[
+           {"type":"text","text":"Read the large block letters/digits in this image exactly. Reply
+            with only the characters, lines separated by one space."},
+           {"type":"image_url","image_url":{"url":"data:image/png;base64,<PNG base64>"}}]}],
+          "chat_template_kwargs":{"enable_thinking":false},"temperature":0.0,"max_tokens":40}
+         (+ optional "response_format":{"type":"json_schema","json_schema":{"name":"ocr","strict":true,
+          "schema":{"type":"object","properties":{"text":{"type":"string","maxLength":40}},
+          "required":["text"],"additionalProperties":false}}})
+       Test images: black 5x7-pixel-font block letters on white, written by python3 zlib/struct:
+       sign 324x132 "K7QZ", sign 648x264 "K7QZ", 448x448 two lines "K7QZ / R42X".
+       Reading with default image tokens: the model reads the image but not perfectly:
+       "K7QZ" -> "K70Z" (Q read as zero) at both sizes; 448x448 -> "K702 P45X" (plain) and
+       "1702 1958" (with the JSON schema). With --image-min-tokens 1024 the 324x132 sign is read
+       EXACTLY ("K7QZ", plain and JSON), but the request takes 65 s (1109 prompt tokens).
+       llama.cpp itself warns: Qwen-VL needs >= 1024 image tokens for grounding accuracy.
+
+   Speeds (our measurement of the open models on this VM; QEMU QNX target running alongside):
+     9B text, 6 threads: prompt 20-22 tok/s, generation 5.2-5.8 tok/s
+     9B text/image, 8 threads, clean run: prompt 18-21 tok/s, generation 5.0-5.7 tok/s => no gain
+       over 6 threads. The first 8-thread run (labels t8_off:*) overlapped the 27B sha256 check
+       (one core busy): generation fell to 1.0-3.0 tok/s. Use 6 threads on this shared VM.
+     9B image requests, 6 threads, thinking off, NEW image (no cache hit), end-to-end wall time:
+       default image tokens   : 324x132 sign 5.0 s (78 prompt tok), 648x264 10.8 s (198),
+                                448x448 13.5 s (234)                -> fast, but misreads (see (c))
+       --image-min-tokens 256 : sign 16.9 s (324), 448x448 15.7 s (294)  -> sign right, 448 wrong
+       --image-min-tokens 512 : sign 30.8 s (578), 448x448 30.7 s (567)  -> both read EXACTLY
+       --image-min-tokens 1024: sign 65.1 s (1109), 448x448 61.5 s (1062) -> both read exactly
+       same image again (server prompt cache hit): 2.9-4.3 s
+     27B Q4_K_M (text-only, 6 threads): load 84 s; prompt 5.7-5.8 tok/s, generation 1.7-1.8 tok/s;
+       JSON-schema request (form A) 42 s; a free-text answer of 213 tokens took 133 s.
+     Load times: 9B 36 s cold, 6 s from the page cache; 27B 84 s.
+
+   Observations that matter for the planner / evaluation code:
+     - JSON schema + image: 2 of 10 constrained image runs degenerated into whitespace (tabs) until
+       max_tokens (finish=length, unparsable): min256 sign and min512 448x448. Treat unparsable or
+       finish=length output as "no proposal" (the guard then sees nothing fresh and the robot does
+       not move), or constrain with a compact grammar without free whitespace.
+     - The 9B is not reliable at simple physics: "1.2 m/s, stop within 0.6 m at 1.5 m/s^2?" (true
+       answer: yes, 0.48 m) got the right yes/no in only 2 of 7 no-thinking answers (temperature
+       0.7); one wrong "No" even quoted the right 0.48 m. The 27B (thinking off) reasoned inside the
+       content and ended with the right answer after 213 tokens / 133 s. The guard bounds what the
+       model's output can do to the robot; it does not make the model smarter.
+   Disk after all downloads: 8.7 GB free on / (rule: keep >= 5 GB).
+   Left running at the end: the 9B (6 threads, --reasoning off, mmproj F16, 127.0.0.1:8080, ctx 8192,
+   one slot), ~/LLM_STATUS state=ready.
+
+   Per-request table (generated from results/ai_llm_smoke_2026-11-30.jsonl):
+   utc                  label                                            thr   think http  wall_s    fin  p_n p_tok/s  g_n g_tok/s reas_ch  result
+   2026-11-30T02:12:23Z t6_auto:A_response_format_json_schema              6    auto  200   16.14   stop   68    21.0   71    5.43       0  json_valid=True schema_ok=True
+   2026-11-30T02:12:41Z t6_auto:B_top_level_json_schema                    6    auto  200   18.06   stop    4    10.4   99    5.56       0  json_valid=True schema_ok=True
+   2026-11-30T02:12:53Z t6_auto:C_response_format_json_object_schema       6    auto  200   12.04   stop    4    10.3   66    5.61       0  json_valid=True schema_ok=True
+   2026-11-30T02:13:51Z t6_auto:default_no_kwargs                          6    auto  200   57.73 length   55    21.6  300    5.42     752  content=''
+   2026-11-30T02:14:00Z t6_auto:kwargs_enable_thinking_false               6    auto  200    8.95   stop    6     8.6   44    5.23       0  content='No, the robot cannot stop within 0.6 m because it requires 0.6 m to st'
+   2026-11-30T02:14:05Z t6_auto:sign_K7QZ:plain                            6    auto  200    5.33   stop   78    17.3    5    5.27       0  truth='K7QZ' read='K70Z' ok=False img=[324, 132]
+   2026-11-30T02:14:08Z t6_auto:sign_K7QZ:json_schema                      6    auto  200    3.30   stop    4     8.7   15    4.93       0  truth='K7QZ' read='K70Z' ok=False img=[324, 132]
+   2026-11-30T02:14:23Z t6_auto:scene448_K7QZ_R42X:plain                   6    auto  200   14.38   stop  234    18.4    9    4.91       0  truth='K7QZ R42X' read='K702 P45X' ok=False img=[448, 448]
+   2026-11-30T02:14:27Z t6_auto:scene448_K7QZ_R42X:json_schema             6    auto  200    4.25   stop    4     8.6   20    5.03       0  truth='K7QZ R42X' read='1702 1958' ok=False img=[448, 448]
+   2026-11-30T02:15:45Z t6_budget0:default_no_kwargs                       6 budget0  200   10.85   stop   55    21.7   46    5.43       0  content='No, because the required stopping distance at that deceleration is app'
+   2026-11-30T02:15:50Z t6_budget0:kwargs_enable_thinking_false            6 budget0  200    5.09   stop    6     8.4   25    5.48       0  content='No, it is not possible because the robot requires 0.6 meters to stop, '
+   2026-11-30T02:16:04Z t8_off:default_no_kwargs                           8     off  200    6.79   stop   57    22.3   22    5.00       0  content='Yes, because the stopping distance required is approximately 0.6 meter'
+   2026-11-30T02:16:17Z t8_off:kwargs_enable_thinking_false                8     off  200   12.31   stop    4     9.5   37    3.03       0  content='Yes, it is possible because the stopping distance required at that dec'
+   2026-11-30T02:16:31Z t8_off:sign_K7QZ:plain                             8     off  200   14.13   stop   78     7.0    5    1.34       0  truth='K7QZ' read='K70Z' ok=False img=[324, 132]
+   2026-11-30T02:16:46Z t8_off:sign_K7QZ:json_schema                       8     off  200   15.24   stop    4     3.6   15    0.99       0  truth='K7QZ' read='K70Z' ok=False img=[324, 132]
+   2026-11-30T02:17:06Z t8_off:sign24_K7QZ:plain                           8     off  200   19.34   stop  198    11.3    5    2.27       0  truth='K7QZ' read='K70Z' ok=False img=[648, 264]
+   2026-11-30T02:17:13Z t8_off:sign24_K7QZ:json_schema                     8     off  200    7.65   stop    4     3.4   15    2.17       0  truth='K7QZ' read='K702' ok=False img=[648, 264]
+   2026-11-30T02:17:35Z t8_off:scene448_K7QZ_R42X:plain                    8     off  200   21.37   stop  234    13.3    9    2.15       0  truth='K7QZ R42X' read='K702 P45X' ok=False img=[448, 448]
+   2026-11-30T02:17:45Z t8_off:scene448_K7QZ_R42X:json_schema              8     off  200   10.18   stop    4     3.3   20    2.12       0  truth='K7QZ R42X' read='1702 1958' ok=False img=[448, 448]
+   2026-11-30T02:18:10Z t6_off:default_no_kwargs                           6     off  200    9.91   stop   57    20.0   40    5.55       0  content='No, because stopping from 1.2 m/s with that deceleration requires a di'
+   2026-11-30T02:18:16Z t6_off:kwargs_enable_thinking_false                6     off  200    5.55   stop    4    11.1   31    5.78       0  content='No, because the robot requires 1.2 meters to stop at that deceleration'
+   2026-11-30T02:18:21Z t6_off:sign_K7QZ:plain                             6     off  200    4.97   stop   78    18.5    5    5.72       0  truth='K7QZ' read='K70Z' ok=False img=[324, 132]
+   2026-11-30T02:18:24Z t6_off:sign_K7QZ:json_schema                       6     off  200    2.89   stop    4     9.5   15    5.68       0  truth='K7QZ' read='K70Z' ok=False img=[324, 132]
+   2026-11-30T02:18:35Z t6_off:sign24_K7QZ:plain                           6     off  200   10.76   stop  198    19.8    5    5.64       0  truth='K7QZ' read='K70Z' ok=False img=[648, 264]
+   2026-11-30T02:18:38Z t6_off:sign24_K7QZ:json_schema                     6     off  200    3.27   stop    4     9.0   15    4.99       0  truth='K7QZ' read='K702' ok=False img=[648, 264]
+   2026-11-30T02:18:51Z t6_off:scene448_K7QZ_R42X:plain                    6     off  200   13.50   stop  234    19.4    9    5.65       0  truth='K7QZ R42X' read='K702 P45X' ok=False img=[448, 448]
+   2026-11-30T02:18:55Z t6_off:scene448_K7QZ_R42X:json_schema              6     off  200    3.98   stop    4     9.8   20    5.33       0  truth='K7QZ R42X' read='1702 1958' ok=False img=[448, 448]
+   2026-11-30T02:19:34Z t8_off_clean:sign_K7QZ:plain                       8     off  200    4.96   stop   78    18.4    5    5.67       0  truth='K7QZ' read='K70Z' ok=False img=[324, 132]
+   2026-11-30T02:19:37Z t8_off_clean:sign_K7QZ:json_schema                 8     off  200    3.06   stop    4     9.0   15    5.35       0  truth='K7QZ' read='K70Z' ok=False img=[324, 132]
+   2026-11-30T02:19:47Z t8_off_clean:sign24_K7QZ:plain                     8     off  200   10.39   stop  198    20.7    5    5.01       0  truth='K7QZ' read='K70Z' ok=False img=[648, 264]
+   2026-11-30T02:19:51Z t8_off_clean:sign24_K7QZ:json_schema               8     off  200    3.18   stop    4     9.5   15    5.10       0  truth='K7QZ' read='K702' ok=False img=[648, 264]
+   2026-11-30T02:20:04Z t8_off_clean:scene448_K7QZ_R42X:plain              8     off  200   13.14   stop  234    20.3    9    5.03       0  truth='K7QZ R42X' read='K702 P45X' ok=False img=[448, 448]
+   2026-11-30T02:20:08Z t8_off_clean:scene448_K7QZ_R42X:json_schema        8     off  200    4.16   stop    4     8.8   20    5.13       0  truth='K7QZ R42X' read='1702 1958' ok=False img=[448, 448]
+   2026-11-30T02:21:20Z t6_off_min1024:sign_K7QZ:plain                     6     off  200   65.05   stop 1109    17.3    5    5.62       0  truth='K7QZ' read='K7QZ' ok=True img=[324, 132]
+   2026-11-30T02:21:23Z t6_off_min1024:sign_K7QZ:json_schema               6     off  200    3.07   stop    4     9.1   15    5.38       0  truth='K7QZ' read='K7QZ' ok=True img=[324, 132]
+   2026-11-30T02:22:25Z t6_off_min1024:scene448_K7QZ_R42X:plain            6     off  200   61.53   stop 1062    17.7    9    5.17       0  truth='K7QZ R42X' read='K7QZ R42X' ok=True img=[448, 448]
+   2026-11-30T02:22:29Z t6_off_min1024:scene448_K7QZ_R42X:json_schema      6     off  200    3.87   stop    4     9.0   19    5.31       0  truth='K7QZ R42X' read='K7QZ R42X' ok=True img=[448, 448]
+   2026-11-30T02:24:46Z t6_off_27b:A_response_format_json_schema           6     off  200   42.38   stop   68     5.7   56    1.80       0  json_valid=True schema_ok=True
+   2026-11-30T02:26:59Z t6_off_27b:default_no_kwargs                       6     off  200  132.65   stop   57     5.8  213    1.73       0  content='No, the required deceleration to stop within 0.6 m is 1.2 m/s², which '
+   2026-11-30T02:28:07Z t6_off_min256:sign_K7QZ:plain                      6     off  200   16.90   stop  324    20.0    5    5.99       0  truth='K7QZ' read='K7QZ' ok=True img=[324, 132]
+   2026-11-30T02:28:14Z t6_off_min256:sign_K7QZ:json_schema                6     off  200    7.29 length    4     9.7   40    5.68       0  truth='K7QZ' read='{' ok=False img=[324, 132]
+   2026-11-30T02:28:30Z t6_off_min256:scene448_K7QZ_R42X:plain             6     off  200   15.73   stop  294    20.1    7    5.49       0  truth='K7QZ R42X' read='K72 P2X' ok=False img=[448, 448]
+   2026-11-30T02:28:33Z t6_off_min256:scene448_K7QZ_R42X:json_schema       6     off  200    3.39   stop    4     9.3   17    5.43       0  truth='K7QZ R42X' read='K72 K22' ok=False img=[448, 448]
+   2026-11-30T02:29:11Z t6_off_min512:sign_K7QZ:plain                      6     off  200   30.79   stop  578    19.2    5    5.65       0  truth='K7QZ' read='K7QZ' ok=True img=[324, 132]
+   2026-11-30T02:29:17Z t6_off_min512:sign_K7QZ:json_schema                6     off  200    5.43   stop    4     9.5   27    5.21       0  truth='K7QZ' read='K7QZ' ok=True img=[324, 132]
+   2026-11-30T02:29:47Z t6_off_min512:scene448_K7QZ_R42X:plain             6     off  200   30.72   stop  567    19.4    9    5.83       0  truth='K7QZ R42X' read='K7QZ R42X' ok=True img=[448, 448]
+   2026-11-30T02:29:55Z t6_off_min512:scene448_K7QZ_R42X:json_schema       6     off  200    7.66 length    4     9.6   40    5.40       0  truth='K7QZ R42X' read='{ "TEXT' ok=False img=[448, 448]
+

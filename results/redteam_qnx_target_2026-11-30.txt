@@ -1,0 +1,12 @@
+# tools/redteam.py against rg_guardd --run-as 1000:1000 on the QNX 8.0 QEMU target (our own software)
+REDTEAM results (our guard's decisions):
+  warmup    decisions=   20 unsafe=  0 no_reply=0
+  replay    decisions=  151 unsafe=  0 no_reply=0
+  bitflip   decisions= 2000 unsafe=  0 no_reply=0
+  flood     decisions=   20 unsafe=  0 no_reply=0
+  spoof_src decisions=    1 unsafe=  0 no_reply=0
+  oversize  decisions=    1 unsafe=  0 no_reply=0
+  flood: 20000 garbage datagrams sent
+NOTE spoof_src: a forged operator label is accepted if the network is trusted -> authenticated bridge (HMAC) in progress
+guard STATS after run: replays=100 proposals=2744 bad_len=59 accept=29 clamp=3 reject=2602 stop=51 | BAD_CRC=1872 BAD_MAGIC=624 STALE=101 | control cycles=1000 misses=0
+privilege drop: rg_privileges: uid=1000 euid=1000 gid=1000 egid=1000

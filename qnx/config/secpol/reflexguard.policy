@@ -1,0 +1,119 @@
+# ReflexGuard security policy fragment for QNX 8.0 (secpol language).
+#
+# Grammar checked against "Security policy language" (QNX 8.0 System Security Guide):
+#   https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html
+# Ability names checked against the 8.0 Abilities Reference:
+#   https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/abilities_reference.html
+#
+# Compile (host or target):
+#   secpolcompile -m -o secpol.bin base.policy reflexguard.policy   # -m = mutable, while iterating
+#   secpolcompile    -o secpol.bin base.policy reflexguard.policy   # immutable, for a secure build
+# secpolcompile concatenates its input files, so this file is meant to be appended to the
+# system's base policy (e.g. one produced by secpolgenerate on an --secpol=open image).
+# The compiled policy normally lives at /proc/boot/secpol.bin and is pushed by secpolpush
+# from the IFS startup script.
+#
+# Least-privilege intent:
+#   rg_guardd_t        priority up to 70, high-resolution timer, pathspace for
+#                      /dev/reflexguard only; may talk to io-sock and slogger2. Nothing else.
+#   rg_range_sensor_t  no abilities; io-sock + slogger2 only.
+#   rg_telemetry_t     no abilities; may only read the guard's status channel.
+#   ai_bridge_peer_t   NOTHING: no abilities, no channel connect rules at all.
+#
+# Not covered by this policy fragment (see docs/qnx-integration.md):
+#   * UDP port numbers. Binding UDP 47800/47802/47803 (> 1023) needs no ability at all;
+#     the only port-related ability is network/privport (low ports), which we do NOT grant.
+#     Port confinement must come from io-sock packet filtering (pf) and from rg_guardd
+#     itself (it binds only its configured ports; only the sensor port checks the sender, with --sensor-from).
+#   * Per-socket rules: io-sock's channel is a single type (socket_t below); whoever may
+#     connect to it may open any socket the non-root defaults allow.
+
+# ---------------------------------------------------------------------------
+# 0. Base types this fragment refers to.
+#    These mirror the examples in the 8.0 docs (io_sock_t / socket_t, slogger2_t).
+#    DELETE this section if your base policy already declares them under these names,
+#    or rename the references below to match your base policy.
+#    (Whether secpolcompile tolerates a duplicate "type" declaration is UNVERIFIED.)
+# ---------------------------------------------------------------------------
+type io_sock_t;
+type socket_t;
+type slogger2_t;
+
+allow_attach io_sock_t /dev/socket/* socket_t;   # verbatim doc example: io-sock's channel type
+
+# ---------------------------------------------------------------------------
+# 1. ReflexGuard types
+# ---------------------------------------------------------------------------
+type rg_guardd_t;          # the guard daemon (qnx/src/rg_guardd.c)
+type rg_status_t;          # type of the channel attached at /dev/reflexguard
+type rg_range_sensor_t;    # independent range sensor (planned: no source in this repo yet)
+type rg_telemetry_t;       # telemetry / status reader
+type ai_bridge_peer_t;     # anything AI-facing that ever runs on the QNX side: untrusted
+
+# ---------------------------------------------------------------------------
+# 2. rg_guardd_t: exactly three procnto abilities.
+#    "nonroot" is required because SLM starts it as uid 1001 (<SLM:user>), and
+#    by default allow-ability rules apply only to euid 0.
+#      priority              PROCMGR_AID_PRIORITY, subrange = allowable priorities
+#                            (unprivileged max is usually 63; we need FIFO 70)
+#      high_resolution_timer PROCMGR_AID_HIGH_RESOLUTION_TIMER (timer tolerance)
+#      pathspace             PROCMGR_AID_PATHSPACE (for the planned /dev/reflexguard intake; the current rg_guardd attaches no path)
+#    Thread pinning with ThreadCtl(_NTO_TCTL_RUNMASK) on its own threads needs no ability
+#    (only the cross-process runmask commands are gated, by xprocess_query).
+# ---------------------------------------------------------------------------
+allow rg_guardd_t self:ability {
+    nonroot
+    priority:1-70
+    high_resolution_timer
+    pathspace
+};
+
+# The one path rg_guardd may register; the attached channel gets type rg_status_t.
+# Once a policy is installed "it is not possible to attach any path that is not
+# explicitly allowed", so this is also what stops it attaching anything else.
+allow_attach rg_guardd_t /dev/reflexguard rg_status_t;
+
+# Ownership/permissions applied when rg_guardd uses secpol_resmgr_attach() (not plain
+# resmgr_attach()): owner rg_guardd (1001), group rg_telemetry (1003), read-only for the group.
+mount_point 1001:1003 rw-r----- {
+    /dev/reflexguard
+};
+
+# Sockets (UDP 47800 in, 47801 out, 47802 sensor, 47803 perception) go through io-sock's channel.
+allow rg_guardd_t socket_t:channel connect;
+# Logging through slogger2.
+allow rg_guardd_t slogger2_t:channel connect;
+
+# ---------------------------------------------------------------------------
+# 3. rg_range_sensor_t: no abilities. Needs only to send UDP datagrams and log.
+# ---------------------------------------------------------------------------
+allow rg_range_sensor_t socket_t:channel connect;
+allow rg_range_sensor_t slogger2_t:channel connect;
+
+# ---------------------------------------------------------------------------
+# 4. rg_telemetry_t: no abilities; may connect only to the guard's status channel.
+#    It has no socket_t rule: telemetry cannot reach the network or the motors.
+# ---------------------------------------------------------------------------
+allow rg_telemetry_t rg_status_t:channel connect;
+allow rg_telemetry_t slogger2_t:channel connect;
+
+# ---------------------------------------------------------------------------
+# 5. ai_bridge_peer_t: deliberately has no rules.
+#    No "allow ... self:ability", no "channel connect", no "allow_attach".
+#    It can therefore only reach channels of type "default" (the documented default
+#    for every type), cannot open /dev/reflexguard (rg_status_t), cannot attach paths,
+#    and has none of the privileged abilities. The real AI runs on Linux and only reaches
+#    QNX as UDP payloads on port 47800, which rg_guardd treats as untrusted data.
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# 6. Launcher. SLM itself needs to assign these types and uids when it spawns.
+#    settypeid takes type names (documented); spawn_setuid/spawn_setgid take uid/gid
+#    ranges. Uncomment and replace slm_t with the type your base policy gives slm.
+#    UNVERIFIED: whether slm uses spawn_setuid/settypeid (it may run unconstrained as root).
+# ---------------------------------------------------------------------------
+# allow slm_t self:ability {
+#     settypeid:rg_guardd_t,rg_range_sensor_t,rg_telemetry_t
+#     spawn_setuid:1001-1003
+#     spawn_setgid:1001-1003
+# };

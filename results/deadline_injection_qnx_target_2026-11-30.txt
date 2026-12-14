@@ -1,0 +1,6 @@
+# rg_guardd --run-as 1000:1000 --inject-decide-delay-us 2000 7 on the QNX 8.0 QEMU target (our own software)
+# Every 7th decision is artificially delayed by 2 ms (> spec monitor_deadline_us = 500).
+# Expected: exactly those decisions become REJECT/DEADLINE (zero motion); all others unchanged.
+smoke: 16/18 as expected (the 2 delayed cases were "planner over its limit" and "stale"; both REJECT/DEADLINE)
+STATS deadline_overrides=2 replays=0 proposals=18 accept=6 clamp=2 reject=9 stop=1 | DEADLINE=2 | control cycles=500 misses=0
+Without injection the same binary passes smoke 18/18.

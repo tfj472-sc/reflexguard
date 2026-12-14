@@ -1,0 +1,10 @@
+# rg_guardd --keyfile (demo keys) --require-auth --run-as 1000:1000 on the QNX 8.0 QEMU target (our own software)
+tools/auth_smoke.py:
+signed planner 0.8 m/s: 10/10 moved (ACCEPT)
+forged operator labels: 0/20 moved   (10 untagged, 10 planner-signed then relabelled operator)
+signed operator 1.4 m/s: ACCEPT applied 1.40
+AUTH SMOKE PASS
+guard STATS tail: auth require=1 ok=11 fail=20 untagged=0
+tools/redteam.py with --require-auth: all checks unsafe=0; 60 spoof_src_auth forgeries produced zero motion
+(they were refused as STALE because unauthenticated packets cannot establish a clock offset, so the
+redteam verdict string, which expects UNTRUSTED_SOURCE, prints FAIL; no forged packet moved the robot).

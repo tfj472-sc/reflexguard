@@ -1,0 +1,25 @@
+# ReflexGuard link tags on the target -- tools/tgt_sec_check.py: rg_guardd --decision-keyfile --drop-unauth --percept-keyfile, rg_gate --plant-keyfile
+# UTC 2026-12-12 ~04:35; QNX 8.0 QSTI in QEMU on the build VM; target 192.168.122.146, build VM 192.168.122.1
+# commit 3cdf61923fc734cb8ba4e679635feead07589636: build/rg_guardd and build/rg_gate from `make qnx` in a release tree of it
+# label: our programs only; the link key is a fixed test key; no QNX time is compared with a VM time.
+# Notes: the script ran with line 69's detail in str() (as committed). The root-only leftovers of an
+#   aborted 2026-12-10 attempt were removed by hand before this run; the committed script removes them first.
+#   Not run here: rg_perceptd --keyfile (the perception status tag; host test only) and rg_guardd --clock-sync-ms.
+# Below: the script's output, verbatim.
+-r--------  1 root root 235 2026-12-12 04:35 /tmp/k_sec.txt
+-r--------  1 root root  65 2026-12-12 04:35 /tmp/l_sec.txt
+guard: --require-auth --drop-unauth --decision-keyfile --percept-keyfile; keys root 0400; --run-as 1000:1000
+  PASS signed proposals get tagged decisions that verify here: 5/5
+  PASS unsigned proposals get no decision (--drop-unauth): 0/5 answered
+  PASS no decision refused by the link check: {'len': 0, 'tag': 0, 'old': 0, 'skew': 0}
+   log: rg_guardd: decisions carry a link tag (t_ns + HMAC, 16 more bytes) from /tmp/l_sec.txt
+   log: rg_guardd: perception status must carry a link tag (t_ns + HMAC) from /tmp/l_sec.txt
+   log: STATS deadline_overrides=0 replays=0 proposals=10 bad_len=0 accept=5 clamp=0 reject=0 stop=0 | OK=5 | decide_ns max=1074 avg=346 | control cycles=500 misses=0 late_max_us=233.5 stale_zeroed=326 | auth
+   log: STATS deadline_overrides=0 replays=0 proposals=10 bad_len=0 accept=5 clamp=0 reject=0 stop=0 | OK=5 | decide_ns max=1074 avg=346 | control cycles=1001 misses=0 late_max_us=233.5 stale_zeroed=827 | aut
+   log: STATS deadline_overrides=0 replays=0 proposals=10 bad_len=0 accept=5 clamp=0 reject=0 stop=0 | OK=5 | decide_ns max=1074 avg=346 | control cycles=1002 misses=0 late_max_us=233.5 stale_zeroed=828 | aut
+  PASS guard read the root-only key files, then ran as uid 1000
+  PASS unauth_dropped=5 in STATS: ['auth require=1 ok=5 fail=5 untagged=0 sim_range_dropped=0 unauth_dropped=5']
+gate: --plant-keyfile; RGM1 to this VM, tags checked here
+   gate log: rg_gate: RGM1 datagrams carry a link tag (t_ns + HMAC, 16 more bytes)
+  PASS RGM1 frames from the target verify here: ok=304 drops={'len': 0, 'tag': 0, 'old': 0, 'skew': 0}
+TGT_SEC 6/6 PASS

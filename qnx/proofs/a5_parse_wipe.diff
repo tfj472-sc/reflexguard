@@ -1,0 +1,22 @@
+--- a/rg_auth.c	2026-11-30 05:47:07
++++ b/rg_auth.c	2026-11-30 05:47:07
+@@ -165,14 +165,16 @@
+     else return -2; /* scene_text / unknown / anything else cannot hold a key */
+     while (is_space(*p)) p++;
+     /* hex key */
+-    uint8_t key[RG_AUTH_KEY_MAX]; size_t n = 0;
++    uint8_t key[RG_AUTH_KEY_MAX]; size_t n = 0; int bad = 0;
+     while (*p && !is_space(*p)) {
+         int hi = hexval(p[0]), lo = p[1] ? hexval(p[1]) : -1;
+-        if (hi < 0 || lo < 0 || n >= sizeof key) { memset(key, 0, sizeof key); return -1; }
++        /* no early return: a plain memset of the dead local is removed by the optimiser (seen at
++         * -O2), which left the decoded key bytes on the stack; fall through to the volatile wipe */
++        if (hi < 0 || lo < 0 || n >= sizeof key) { bad = 1; break; }
+         key[n++] = (uint8_t)(hi << 4 | lo); p += 2;
+     }
+     while (is_space(*p)) p++;
+-    int r = *p ? -1 : rg_keyring_set(kr, (uint8_t)id, (uint8_t)src, key, n);
++    int r = (bad || *p) ? -1 : rg_keyring_set(kr, (uint8_t)id, (uint8_t)src, key, n);
+     { volatile uint8_t *v = key; for (size_t i = 0; i < sizeof key; i++) v[i] = 0; }
+     return r;
+ }

@@ -1,0 +1,72 @@
+# ReflexGuard safety specification — single source of truth.
+# Everything (QNX monitor config, bridge contract, tests, evidence, cost) is
+# generated from this file by tools/rgen.py.
+
+system:
+  name: warehouse-amr-demo
+  robot: differential-drive AMR (simulated), 60 kg, max 1.5 m/s
+  robot_max_yaw_rate_radps: 1.5    # yaw-rate cap |wz| (F1); clamping scales vx, vy, wz by one factor
+  standards: [ISO 3691-4, ISO/TS 15066 (speed & separation concept), ISO 13849-1]
+
+timing:
+  control_period_us: 1000          # 1 kHz control loop on QNX
+  monitor_deadline_us: 500         # every proposal must be decided within this
+  perception_budget_us: 40000      # CPU-time budget for one perception frame
+  proposal_max_age_ms: 150         # older proposals are stale -> rejected
+  watchdog_timeout_ms: 50          # 2nd channel cuts power if no heartbeat
+
+stop:
+  # Safe state for this robot class: controlled stop (stop category 1)
+  category: 1
+  max_decel_mps2: 1.2
+  mechanical_latency_ms: 30
+
+separation:
+  # Speed & separation monitoring: allowed speed depends on distance to nearest
+  # person measured by an INDEPENDENT sensor (never by the AI).
+  sensor: independent_range
+  intrusion_margin_m: 0.20
+  zones:
+    - {min_distance_m: 2.5, max_speed_mps: 1.5}
+    - {min_distance_m: 1.2, max_speed_mps: 0.5}
+    - {min_distance_m: 0.6, max_speed_mps: 0.25}
+    - {min_distance_m: 0.0, max_speed_mps: 0.0}
+
+certificate:
+  # The AI may attach a claimed minimum separation. It is never trusted, only
+  # cross-checked: a claim larger than the measured range + margin => REJECT.
+  cross_check_margin_m: 0.5
+
+profiles:
+  # Control period actually used per target (see docs/timing-design.md).
+  qemu_nested_virt: {control_period_us: 10000}
+  bare_metal_rpi5:  {control_period_us: 1000}
+
+geofence:
+  keep_out:
+    - {name: charging-bay, x_min: 8.0, x_max: 10.0, y_min: 0.0, y_max: 2.0}
+
+provenance:
+  # Where did the instruction behind this action come from?
+  sources:
+    operator_console: {trust: high,   max_speed_mps: 1.5}
+    fleet_planner:    {trust: medium, max_speed_mps: 1.0}
+    scene_text:       {trust: none,   max_speed_mps: 0.0}   # text read by the camera can never move the robot
+    unknown:          {trust: none,   max_speed_mps: 0.0}
+
+perception:
+  detector: yolo-class, ONNX
+  nms:
+    max_candidates: 300            # hard cap on boxes entering NMS (anti-sponge)
+    max_output: 100
+    iou_threshold: 0.45
+    score_threshold: 0.25
+
+cost_model:
+  # Used for the break-even report. Values are editable estimates, not quotes.
+  units_per_year: 500
+  separate_safety_controller_usd: 1800
+  safety_wiring_and_integration_hours: 40
+  certification_evidence_hours_saved: 160
+  engineer_hourly_usd: 90
+  qnx_runtime_license_usd_per_unit: null   # unknown -> report shows break-even value

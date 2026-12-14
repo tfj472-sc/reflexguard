@@ -1,0 +1,5 @@
+rg_guardd: 2 auth key(s) loaded from /tmp/rg_ai_keys_90
+rg_guardd: config from spec sha256=bd6cf8ffcea0
+rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+STATS deadline_overrides=0 replays=0 proposals=12 bad_len=0 accept=6 clamp=4 reject=2 stop=0 | OK=6 UNTRUSTED_SOURCE=2 ZONE_LIMIT=2 SOURCE_LIMIT=2 | decide_ns max=1237 avg=987 | control cycles=496 misses=7 late_max_us=8425.8 stale_zeroed=96 | auth require=1 ok=12 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=12 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)

@@ -1,0 +1,18 @@
+# Yaw-rate cap (F1) checks, 2026-11-30 ~06:50 EAT, commit e77dc65, host macOS arm64
+## fuzz_decode 20000000 20261130 (ASan+UBSan) with the new P8y oracle (|applied wz| <= 1.5 rad/s * (1+1e-5))
+iterations=20000000 decided=19600316 seed=20261130 cpu_seconds=52.6
+  P1 speed bound             PASS (0 violations)
+  P1a finite                 PASS (0 violations)
+  P1b wz sanity              PASS (0 violations)
+  P2 sensor invalid->STOP    PASS (0 violations)
+  P3 untrusted source        PASS (0 violations)
+  P4 stale                   PASS (0 violations)
+  P5 magic/CRC               PASS (0 violations)
+  P6 decode length           PASS (0 violations)
+  P8 codes                   PASS (0 violations)
+  P8y |wz| <= yaw cap 1.5    PASS (0 violations)
+## mutant: yaw cap disabled in rg_decide -> the oracle must fire
+VIOLATION P8y |wz| <= yaw cap 1.5
+  P8y |wz| <= yaw cap 1.5    FAIL (16561 violations)
+## CBMC p8_yaw_cap.c (|wz| <= cap, direction kept): did not finish within 900 s (float division/multiplication query); a 1800 s retry was started
+## CBMC p8_yaw_cap.c retry with a 1800 s limit (06:48-07:18 EAT, CaDiCaL): also stopped unfinished in the propositional reduction; P8 is NOT machine-checked.

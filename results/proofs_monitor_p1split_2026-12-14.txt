@@ -1,0 +1,45 @@
+# CBMC proofs of the monitor (qnx/src/rg_monitor.c): P1 for the bounds above 0 (C1-C4) on every decision except CLAMP, 2026-12-14
+# Host: Apple M2, macOS 15.3.1 / Darwin 24.3.0 arm64, 8 cores, 16 GB, shared (load average 4.9-8.5 at the job starts), run under nice -n 10
+# CBMC 6.11.0 (Homebrew) + CaDiCaL (--sat-solver cadical)
+# Target: qnx/src/rg_monitor.c sha256 c6864b2e6ad87c151f18762dfbb44ef3f7cca80e9a906a869179df312236bd9d
+#         qnx/src/rg_monitor.h sha256 4f2c5db1d76aa5b6a8a6c558404c511a549a052d34bbde590ba3a62b80e3166a
+# Files:  qnx/proofs/p1_split_clamp.c sha256 34febde5e8b23d80ff2d7cf2a7ab048a62a79e5f5b69946f19b66986e1cb3006
+#         qnx/proofs/p1_speed_bound.c sha256 b86b476588a5a77fc5bb2e49ff5147dcc10a4cabbd20fd2ad83848d65f75194e
+#         qnx/proofs/rg_proof_common.h sha256 234e308d557293db38c871c2903ce8a61203f2341014d850e797810dad262f7c
+#         (rg_monitor.c/.h, p1_speed_bound.c and rg_proof_common.h are the files of results/proofs_monitor_2026-12-07.txt
+#         and results/proofs_monitor_c5_2026-12-13.txt; all five are pinned in tools/proof_pins.sha256)
+# Command, from qnx/proofs, for n = 1..4, one job after the other (two other CBMC jobs ran at the same time):
+#   nice -n 10 perl -e 'alarm shift; exec @ARGV' TIMEOUT cbmc p1_split_clamp.c ../src/rg_monitor.c -I../src --unwind 9 --unwinding-assertions -DP1_CASE=n -DSPLIT_CLAMP=0 --property main.assertion.2 --sat-solver cadical --trace
+# TIMEOUT was the time left until 03:00 EAT (9082, 8850, 7604, 7443 s). Runs: C1 00:28:38-00:32:30, C2 00:32:30-00:53:16,
+# C3 00:53:16-00:55:57, C4 00:55:57-00:57:37 EAT, each cbmc exit status 0.
+#
+# p1_split_clamp.c compiles p1_speed_bound.c unchanged and, after rg_decide, assumes d.decision == RG_CLAMP
+# (-DSPLIT_CLAMP=1) or d.decision != RG_CLAMP (-DSPLIT_CLAMP=0); the two halves of a case together keep every
+# execution of p1_speed_bound.c with that P1_CASE (soundness argument in the harness header). main.assertion.2 is P1:
+# applied speed^2 <= B^2 (1+1e-5)^2 with B = min(zone, source, robot max) restated in rg_proof_common.h, for every
+# float input (all 2^32 bit patterns) and rg_config_demo(). C1-C4 assume a valid finite range >= 0.6 m and a trusted
+# source; B = 1.5, 1.0, 0.5, 0.25.
+# So these runs prove P1 for C1-C4 on every ACCEPT, REJECT and STOP decision. With P1.C5
+# (results/proofs_monitor_c5_2026-12-13.txt), P1 holds on this rg_monitor.c for every input except those that the
+# monitor CLAMPs with a bound above 0. Not in this file: that CLAMP half (-DSPLIT_CLAMP=1, or P1.C1-C4 as a whole),
+# which has not finished in CBMC, P1b for C1-C4, and P8.
+
+## Summary
+PROVEN (4): P1.C1-C4 on every decision except CLAMP, on the rg_monitor.c of c9ab700 (c6864b2e6ad87c15).
+TOTAL: 4 jobs, 0 FAIL lines.
+
+## Results (result lines in run_proofs.sh's format, then cbmc's own property lines)
+PASS P1.C1.noclamp |v_applied|<=1.5(1+1e-5)  range>=2.5, operator; not CLAMP cbmc=pass      232s
+       [main.assertion.2] line 36 P1: applied speed <= min(zone, source, robot max) (rel. eps 1e-5): SUCCESS
+       ** 0 of 1 failed (1 iterations)
+PASS P1.C2.noclamp |v_applied|<=1.0(1+1e-5)  range>=2.5, planner; not CLAMP cbmc=pass     1246s
+       [main.assertion.2] line 36 P1: applied speed <= min(zone, source, robot max) (rel. eps 1e-5): SUCCESS
+       ** 0 of 1 failed (1 iterations)
+PASS P1.C3.noclamp |v_applied|<=0.5(1+1e-5)  1.2<=range<2.5, trusted; not CLAMP cbmc=pass      161s
+       [main.assertion.2] line 36 P1: applied speed <= min(zone, source, robot max) (rel. eps 1e-5): SUCCESS
+       ** 0 of 1 failed (1 iterations)
+PASS P1.C4.noclamp |v_applied|<=0.25(1+1e-5) 0.6<=range<1.2, trusted; not CLAMP cbmc=pass      100s
+       [main.assertion.2] line 36 P1: applied speed <= min(zone, source, robot max) (rel. eps 1e-5): SUCCESS
+       ** 0 of 1 failed (1 iterations)
+# 4 job(s)
+# 0 line(s) FAIL

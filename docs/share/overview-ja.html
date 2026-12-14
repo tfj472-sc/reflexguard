@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReflexGuard 概要</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d2327;--mute:#5b656b;--card:#fff;--line:#d9ddd8;--acc:#0b6b5d;--warn:#a85a00;--box1:#e8f1ff;--box2:#e3f5ee;--box3:#fff1dc}
+@media (prefers-color-scheme:dark){:root{--bg:#14181a;--fg:#e8ecea;--mute:#9aa5a8;--card:#1c2225;--line:#33403f;--acc:#4fd1b8;--warn:#f0b35c;--box1:#1d2c45;--box2:#17332c;--box3:#3a2e18}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 56px}
+h1{font-size:1.6rem;margin:.2em 0}
+h2{font-size:1.2rem;margin:2em 0 .6em;border-left:5px solid var(--acc);padding-left:.6em}
+.lead{font-size:1.05rem;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+ul{padding-left:1.3em}
+li{margin:.3em 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.tag{display:inline-block;font-size:.8rem;padding:0 .5em;border-radius:1em;border:1px solid var(--acc);color:var(--acc)}
+.todo{border-color:var(--warn);color:var(--warn)}
+svg{width:100%;height:auto}
+svg text{fill:var(--fg);font-family:inherit}
+.b1{fill:var(--box1)}.b2{fill:var(--box2)}.b3{fill:var(--box3)}
+.ln{stroke:var(--fg);stroke-width:1.5;fill:none}
+small{color:var(--mute)}
+a{color:var(--acc);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>ReflexGuard(リフレックスガード)</h1>
+<p class="lead">AIが動かすロボットを、QNX上で動く自作の安全装置で守る。判定が期限に遅れたら、その判定は使わずに止める。<br><small>QNX Global Hackathon 参加プロジェクト(締切 2026-12-15)。2026-11-30時点の状況に、2026-12-03の結果(コミット88898c8)を反映しています。最新は<a href="../../README.md">README.md</a>を参照してください。根拠の一覧:<a href="../evidence-2026-11-30.md">docs/evidence-2026-11-30.md</a></small></p>
+
+<h2>1. 解決したい問題</h2>
+<div class="card">
+<ul>
+<li>ロボットの判断に、大きなAI(言語モデルや画像モデル)が使われ始めています。AIは便利ですが、<b>遅くなることがあり、だまされることもあります</b>。</li>
+<li>たとえば、印刷した文字を見せて推論型の視覚言語モデルを「考え込ませ」、遅くする攻撃(arXiv 2607.01518、印刷物で最大4.74倍の遅延)や、物体に書かれた文字の指示に視覚言語モデルを従わせる攻撃(arXiv 2601.17383、質問応答・計画・ナビゲーションで最大98%成功)が、2026年に報告されています。「制限速度を無視しろ」という貼り紙は、これをロボットに当てはめた私たちの例です。</li>
+<li>論文で提案されているLLMロボット用ガード(SafeGate、AuthGuard-Rなど)は「何をしたいか」を調べますが、私たちが読んだ範囲では、判定にかかる時間の上限を示しておらず、OSレベルで隔離して動かす構成も示していません。</li>
+</ul>
+</div>
+
+<h2>2. アイデア</h2>
+<div class="card">
+<ul>
+<li>AIは今まで通りLinuxで動かします。</li>
+<li>モーターに命令が届く直前の「最後の確認」だけを、<b>QNX 8.0の独立した安全ドメイン</b>に置きます。</li>
+<li>AIからの提案は1件ごとに、決まった順番で判定します:距離センサーの値が正常か・人が近すぎないか(距離はAIとは別のセンサーで測る設計)→ 壊れていないか → 古くないか → 誰の指示か → AIの自己申告が測った距離と矛盾しないか → 入ってはいけない場所ではないか → 速すぎないか(回転の速さも)。1件の判定には500µsの期限があり、超えた判定は動作に使いません(REJECT/DEADLINE。計るのは判定処理の時間だけで、ネットワークの待ち時間は含みません)。なお、<b>デモの距離データはLinux側のシミュレーターが作る模擬値</b>で、デモで使っている設定では未認証のため、AI側のホストから書き換えられます(3章の図の注記を参照)。</li>
+<li>AIからの提案が止まったり古くなったりすると、安全側は待たずに指令をゼロ(停止)にするか、減速させます。ゲートモード(rg_guardd --gate)では、制御ループの指令が毎周期rg_gate(/dev/rg_motor)に渡り、シミュレーターはrg_gateのモーター出力だけで動きます(88898c8:ゲート試験13/13、5シナリオで衝突0)。既定のデモでは、QNXの判定(停止・減速を含む)をLinux側のシミュレーターが受け取って適用し、新しい判定が届かないときはシミュレーター側で止めています(倉庫シミュレーションでは100 ms)。</li>
+<li>本物のAI(視覚言語モデル)を使うデモでは、AIの計画を実行するプログラムが、古い計画から新しいメッセージを送り続けます。「新しい判定がなければゼロ」が抑えるのはメッセージの古さで、計画の古さではありません。AIが遅くても、速度の上限・距離ごとの制限・立入禁止・自己申告のチェックは超えられませんが、AIが遅いだけでロボットが止まるわけではありません。</li>
+<li>貼り紙の文字をAIが読んで計画を変えても、その影響はAIの計画(planner)の経路で届くので、plannerに許された範囲(速度1.0 m/sまでなど)と、距離・立入禁止・自己申告のチェックの中に収まります。速度がゼロになるのは、出所が scene_text(場面の文字)や unknown と表示された提案だけです。</li>
+<li>安全の決まりは<b>1つの仕様ファイル</b>に書き、そこから設定・橋渡しの約束事・テスト・証拠資料の下書き・費用の試算を自動で作ります(Safety as Code。証拠資料は人が確認するための下書きで、第三者の認証を受けたものではありません)。</li>
+</ul>
+</div>
+
+<h2>3. しくみ(図)</h2>
+<div class="card">
+<svg viewBox="0 0 700 300" role="img" aria-label="LinuxのAIから橋渡しを通ってQNXの安全ドメインへ提案が届く図。距離センサーの値も安全ドメインに入る(デモではLinux側の模擬値で、既定の設定では未認証)。モーターへの出力はゲートモードでrg_gate経由(模擬の駆動部)。監視回路は予定">
+<rect class="b1" x="10" y="40" width="190" height="130" rx="10" stroke="currentColor"/>
+<text x="105" y="30" text-anchor="middle" font-size="14">Linux(AIはそのまま)</text>
+<text x="105" y="90" text-anchor="middle" font-size="14">カメラ → AI</text>
+<text x="105" y="115" text-anchor="middle" font-size="14">行動の「提案」</text>
+<text x="105" y="140" text-anchor="middle" font-size="14">+ 証明書</text>
+<line class="ln" x1="200" y1="105" x2="262" y2="105"/>
+<polygon points="262,100 272,105 262,110" fill="currentColor"/>
+<text x="236" y="92" text-anchor="middle" font-size="12">橋渡し</text>
+<rect class="b2" x="272" y="40" width="250" height="160" rx="10" stroke="currentColor"/>
+<text x="397" y="30" text-anchor="middle" font-size="14">QNX 8.0 安全ドメイン</text>
+<text x="397" y="75" text-anchor="middle" font-size="14">受付:出所と新しさ</text>
+<text x="397" y="105" text-anchor="middle" font-size="14">判定:速度・距離・立入禁止</text>
+<text x="397" y="135" text-anchor="middle" font-size="14">100Hz制御(デモ)・コア固定</text>
+<text x="397" y="175" text-anchor="middle" font-size="12">期限に遅れた判定は使わず止める</text>
+<line class="ln" x1="522" y1="105" x2="580" y2="105"/>
+<polygon points="580,100 590,105 580,110" fill="currentColor"/>
+<rect class="b3" x="590" y="75" width="100" height="60" rx="10" stroke="currentColor"/>
+<text x="640" y="100" text-anchor="middle" font-size="14">モーター</text><text x="640" y="120" text-anchor="middle" font-size="11">(rg_gate経由)</text>
+<rect class="b3" x="272" y="235" width="250" height="40" rx="10" stroke="currentColor"/>
+<text x="397" y="251" text-anchor="middle" font-size="12">距離センサー(デモはLinux側の模擬値)</text>
+<text x="397" y="268" text-anchor="middle" font-size="12">既定は未認証・署名はオプション</text>
+<line class="ln" x1="397" y1="235" x2="397" y2="205"/>
+<polygon points="392,205 397,198 402,205" fill="currentColor"/>
+<rect class="b3" x="560" y="215" width="130" height="60" rx="10" stroke="currentColor"/>
+<text x="625" y="240" text-anchor="middle" font-size="12">監視回路(予定)</text>
+<text x="625" y="258" text-anchor="middle" font-size="12">無反応なら電源を切る</text>
+<line class="ln" x1="640" y1="215" x2="640" y2="140"/>
+</svg>
+<p><small>図の注記(現行ビルド):距離データは、設計上はAIとは独立したセンサーから来ます。ただし、<b>デモの距離データはLinux側のシミュレーターが作る模擬値</b>です。--sensor-keyfile を付けない既定の設定(デモで使っている設定。起動時に警告を表示します)では、距離データが未認証のUDP(提案ポート47800のRNG1、センサーポート47802)で届きます。そのため、AI側のホストから書き換えられることを、QEMU上のQNX 8.0ターゲットで確認しています(人が0.5 mにいても1.0 m/sで動く提案が30/30で通過、<a href="../../results/attack_range_spoof_qnx_target_2026-11-30.txt">results/attack_range_spoof_qnx_target_2026-11-30.txt</a>)。センサー側だけが持つ鍵で認証する --sensor-keyfile(オプション)を付けると、同じなりすましも、偽造やリプレイもすべて効かず、本物の読み取りでは動けました(20/20、<a href="../../results/attack_range_spoof_secure_qnx_target_2026-11-30.txt">results/attack_range_spoof_secure_qnx_target_2026-11-30.txt</a>)。これを既定にするのは今後の作業です。ゲートモード(rg_guardd --gate)では、制御ループの指令が毎周期rg_gate(/dev/rg_motor)に渡り、シミュレーターはrg_gateのモーター出力だけで動きます(88898c8:ゲート試験13/13、5シナリオで衝突0)。既定のデモでは、判定(48 B)をUDP 47801でLinux側のシミュレーターに返し、シミュレーターがそれを適用しています。制御周期はQEMUデモでは10 ms(100Hz)で、仕様の1kHzはベアメタル(Raspberry Pi 5など)向けです。</small></p>
+</div>
+
+<h2>4. なぜQNXなのか</h2>
+<div class="card">
+<ul>
+<li>「期限に遅れた判定は使わずに止める」ことを、OSの仕組み(固定優先度・コア固定・高精度タイマー。<a href="https://www.qnx.com/developers/docs/8.0/">QNX 8.0ドキュメント</a>)で支えることが、この装置の価値だからです。</li>
+<li>QNXは売上の約8割が自動車向けで、医療機器・ロボット・フィジカルAIへの拡大を目指しています(BlackBerry 2026年度 10-K)。このプロジェクトはその方向に合います。</li>
+<li>NVIDIAのHalos for Roboticsには「Linux + QNX OS for Safety 8.0」の構成(早期アクセス)がありますが、公開ページを読んだ範囲では、AIの行動提案を受け渡す約束事(契約)は記述されていません。ReflexGuardは、そのQNX側に入れる中身の候補です。</li>
+<li><a href="https://www.qnx.com/developers/docs/relnotes8.0/com.qnx.doc.discontinuation_notice/topic/general.html">QNX SDP 8.0の廃止通知</a>にはAdaptive Partitioning(CPU時間の配分機能)が挙がっています。ReflexGuardは、コア固定(runmask)・固定優先度(SCHED_FIFO)・高精度の周期タイマー(rg_guardd)と、スレッドごとのCPU時間タイマー(rg_perceptd)で時間枠を作り直します。SCHED_SPORADICはまだ使っていません。</li>
+</ul>
+</div>
+
+<h2>5. 進み具合</h2>
+<table>
+<tr><th>項目</th><th>状況</th></tr>
+<tr><td>コンセプト、関連研究の整理</td><td><span class="tag">済</span> 2025〜2026年の資料40件を確認(<a href="../research-notes-3.md">docs/research-notes-3.md</a>)</td></tr>
+<tr><td>安全仕様ファイル(倉庫AMR・病院AMR・協働ロボットセル)</td><td><span class="tag">済</span> 倉庫版109件・病院版135件のテストベクタで、C版とPython版(シミュレーターが使う複製)が100%一致。協働ロボットセル版(spec/cobot-cell.yaml)は、アームのシミュレーターを模擬ガードで動かした結果だけです(<a href="../../results/arm_sim_mock_2026-11-30.json">results/arm_sim_mock_2026-11-30.json</a>)</td></tr>
+<tr><td>QNX 8.0 QEMU環境、時間枠(コア固定・高精度タイマー・CPU時間タイマー)</td><td><span class="tag">済</span> 試作(budget_spike)に加え、rg_guardd(コア固定・高精度タイマー)とrg_perceptd(CPU時間タイマー)がQNXターゲット上で動作</td></tr>
+<tr><td>QNX側の本実装(受付・判定・制御ループ・NMS制限)</td><td><span class="tag">済</span> rg_guardd:QNXターゲット上でスモーク18/18(uid 1000でも)、判定ロジックはテストベクタ109/109一致。rg_perceptd:NMSの作業量制限で、スポンジ入りの599/599フレームが期限内(CPU時間予算は予備で、この実行では発動0回)。モーターへの出力:ゲートモードではrg_gate経由で模擬の駆動部へ(済、88898c8でゲート試験13/13、<a href="../../results/gate_88898c8_qnx_target_2026-12-03.txt">results/gate_88898c8_qnx_target_2026-12-03.txt</a>)</td></tr>
+<tr><td>QNXターゲットでの一括回帰テスト(tools/regress_target.sh)</td><td><span class="tag">済</span> コミット88898c8(2026-12-03)で7/7 PASS:テストベクタ109/109、差分ファジング20万件でターゲット上のC版とPython版が完全一致、スモーク18/18、認証スモーク、レッドチーム、距離偽装の確認2種(<a href="../../results/regression_88898c8_qnx_target_2026-12-03.txt">results/regression_88898c8_qnx_target_2026-12-03.txt</a>)。ゲート試験13/13(<a href="../../results/gate_88898c8_qnx_target_2026-12-03.txt">results/gate_88898c8_qnx_target_2026-12-03.txt</a>)</td></tr>
+<tr><td>Linux側の橋渡し、倉庫シミュレーション、4種類の攻撃デモ</td><td><span class="tag">済</span> QNXターゲット上のrg_guardd相手に、5シナリオとも衝突0件(<a href="../../results/sim_vs_qnx_target_2026-11-30.json">results/sim_vs_qnx_target_2026-11-30.json</a>)。rg_gateのモーター出力だけで動かした実行(88898c8)でも5シナリオとも衝突0件(<a href="../../results/sim_vs_qnx_target_2026-12-03_v2.json">results/sim_vs_qnx_target_2026-12-03_v2.json</a>)</td></tr>
+<tr><td>本物のAIをループに入れた試験</td><td><span class="tag">済</span> Qwen3.5-9B(Q4_K_M、画像入力つき、Apache-2.0)を、ソースからビルドしたllama.cpp(b12855)で、QEMUのターゲットと同じLinuxのクラウドVMのCPUだけで動かし、QNXターゲット上のrg_guarddが全指令を判定。ガードありでは全実行で衝突0・立入禁止への進入0。ガードなし(比較用)では、人が横切るシナリオで3回中2回衝突(うち1回は、記録したAIの出力を同じ待ち時間で再生した実行)。計画1回に25〜67秒かかり、ガードありでは時間内にゴールに着かないことが多くありました。ガードはAIの計画を良くはしません(<a href="../real-ai.md">docs/real-ai.md</a>、<a href="../../results/ai_live_qnx_target_2026-11-30.json">results/ai_live_qnx_target_2026-11-30.json</a>)。記録した9Bの出力12件をQNX上のガードに再生した評価でも、ガード後の違反は0件(<a href="../../results/ai_eval_qwen9b_2026-11-30_qnx_replay_a_summary.md">results/ai_eval_qwen9b_2026-11-30_qnx_replay_a_summary.md</a>)</td></tr>
+<tr><td>仕様からの自動生成(設定・テスト・証拠・費用)</td><td><span class="tag">済</span> tools/rgen.py → gen/。QNXビルドはgen/rg_config.hから設定(rg_spec_adapter.c経由)。テストベクタはQNXターゲット上で109/109一致。make spec-check-all で複数の仕様をまとめて確認(gen-specs/)。証拠資料は下書き</td></tr>
+<tr><td>デモ動画(3分以内)、Devpost文章、コードラボ</td><td><span class="tag">下書き済み</span> 台本・Devpost文章・コードラボ <span class="tag todo">これから</span> 動画の撮影・編集</td></tr>
+<tr><td>形式検証(CBMC)</td><td><span class="tag">一部</span> 判定関数rg_decide:現在のソースで簡易セット14項目のうち13項目がPASS(残る1項目は回転速度の上限P8で、7200秒で終わりませんでした。<a href="../../results/proofs_monitor_2026-12-07.txt">results/proofs_monitor_2026-12-07.txt</a>)。P2〜P7はデモの設定で証明済み。現在のソースでデモの設定について、速度上限P1は上限0(C5)ではすべての判定で、上限が0より大きい場合(C1〜C4)はCLAMP以外のすべての判定で証明済み、回転指令の規則P1bはC5のみ証明済みです(<a href="../../results/proofs_monitor_c5_2026-12-13.txt">results/proofs_monitor_c5_2026-12-13.txt</a>、<a href="../../results/proofs_monitor_p1split_2026-12-14.txt">results/proofs_monitor_p1split_2026-12-14.txt</a>)。上限が0より大きい場合のP1のCLAMPとP1bはCBMCでは終わっていません(手計算の証明・網羅チェック・ファジングで補強)。回転速度の上限P8は、2026-12-14に時間を延ばした実行で、デモの設定についてすべての判定で証明済みです(13,786秒。<a href="../../results/proofs_monitor_p8_2026-12-14.txt">results/proofs_monitor_p8_2026-12-14.txt</a>)。設定チェック(rg_config_validate)を通る<b>すべての</b>設定について、P2〜P5・停止ゾーン・ロボットの立入禁止・出力が有限であることを証明。認証コード(rg_auth)は14項目を証明。NMSの上限の計算式は、すべてのuint32で桁あふれしないことを証明。証明はCのソースコードについてのもので、コンパイル後のバイナリについてではありません(<a href="../assurance.md">docs/assurance.md</a>)</td></tr>
+<tr><td>認証(HMAC)・リプレイ防止・判定の期限(500µs)・権限の削減(uid 1000)・SLM再起動</td><td><span class="tag">済</span> QNXターゲット(QEMU)で確認(results/ 以下)。--require-auth では、署名付きのウォームアップの後、偽の「オペレーター」表示はすべて REJECT/UNTRUSTED_SOURCE</td></tr>
+<tr><td>制御ループの修正(優先度、最新の距離での見直し)</td><td><span class="tag">済</span> タイマーのパルスにSIGEV_PULSE_PRIO_INHERITを使い、ガードをシェルから優先度10で起動していたころ、pidinでは優先度60のはずの制御スレッドが10f(優先度10)と表示されていました。今は優先度60のパルスを、_NTO_CHF_FIXED_PRIORITYを付けて作ったチャネル(<a href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/channelcreate.html">ChannelCreate()</a>)で受けます。ターゲットでは毎周期の自己チェックで ctl_prio_bad=0、最低でも優先度60。毎周期、保持している指令を最新の距離で見直します(距離が古い・異常ならゼロ、距離ゾーンの上限まで下げる)(<a href="../control-loop-hardening.md">docs/control-loop-hardening.md</a>、<a href="../../results/guardd_hardening_qnx_target_2026-11-30.txt">results/guardd_hardening_qnx_target_2026-11-30.txt</a>)</td></tr>
+<tr><td>セキュリティポリシー(secpol)</td><td><span class="tag">一部</span> secpolcompileでコンパイル済み。secureイメージでの起動は<span class="tag todo">これから</span></td></tr>
+<tr><td>距離データの認証(なりすまし対策)</td><td><span class="tag">一部</span> --sensor-keyfile(RNS1+HMAC、オプション)を付けると、なりすましをすべて防止(QNXターゲットで確認)。デモで使っている設定はまだ未認証(30/30で書き換え可能)で、デモのシミュレーターも未認証の距離データを送っています。既定にするのは<span class="tag todo">これから</span></td></tr>
+<tr><td>実機のモーター駆動(rg_gateの先)、ハードウェア監視回路、Raspberry Pi 5(1kHz)</td><td><span class="tag todo">これから</span></td></tr>
+</table>
+<p><small>測定済みの数字(すべて自分たちのソフトの結果です。QNXと他OSの比較はしていません。CBMC以外は自作コードの観測値で、共有クラウドVM内のQEMU上のQNX 8.0ターゲットで測ったものです。WCETではなく、QNXの性質でもありません):一括回帰テスト7/7 PASS(コミット88898c8)、ゲート試験13/13。テストベクタ109/109一致。差分ファジング20万件で完全一致。QNXターゲット上のrg_guarddにつないだ倉庫シミュレーション5シナリオで衝突0件。スモークテスト18/18(rootとuid 1000の両方)。判定期限(500µs)を超えるよう遅らせた判定は、2件とも動作禁止(REJECT/DEADLINE)。レッドチーム(リプレイ151判定、ビット反転2,000判定など。応答は提案ごとに番号で照合)で、どの行も危険な判定0件。偽のオペレーター指令は20件中0件が動作し、署名付きのplanner指令は10/10が動作、署名付きのオペレーター指令は受理。SLM再起動後もスモーク18/18。CBMCの簡易セットは現在のソースで14項目のうち13項目がPASS(残る1項目の回転速度の上限P8は7200秒では終わらず、2026-12-14に時間を延ばした実行で証明済み。速度上限の性質P1は、上限0のケースC5ではすべての判定で、C1〜C4ではCLAMP以外の判定で証明済み)。rg_perceptdは、スポンジ入りの599/599フレームが期限内。優先度を直した後に記録した実行(<a href="../../results/guardd_hardening_qnx_target_2026-11-30.txt">results/guardd_hardening_qnx_target_2026-11-30.txt</a>)では、制御ループ(10 ms周期、締切5 ms)の締切違反0(修正前のビルドにも修正後の一部のビルドにも、締切違反のあった実行があります:<a href="../timing-design.md">docs/timing-design.md</a>)。88898c8の一括回帰テストでも、rg_guarddを起動した6つの手順すべてで締切違反0。距離データのなりすましは、デモで使っている設定では通ります(30/30)が、センサー認証(--sensor-keyfile)を付けるとすべて防げました。本物のAI(Qwen3.5-9B)を入れた実行では、QNX上のガードありで衝突0・立入禁止への進入0。記録はresults/ 以下と<a href="../evidence-2026-11-30.md">docs/evidence-2026-11-30.md</a>。</small></p>
+
+<div class="card">
+<p><b>2026-11-30に見つけて直した問題</b>(どれもコミット済み。詳しくは<a href="../evidence-2026-11-30.md">docs/evidence-2026-11-30.md</a>)</p>
+<ul>
+<li><b>B1</b>(CBMCで発見、cd5b0e7):信頼できない送信元からの、ごく小さいがゼロではない速度(|vx|、|vy| ≤ 2<sup>-75</sup>)が、計算の桁落ち(アンダーフロー)で「止まっている」と扱われ、受け入れられて立入禁止のチェックも飛ばされていました。どれか1成分でもゼロでなければ「動いている」と扱うよう、C版・Python版・仕様側の検査で直しました。</li>
+<li><b>B2</b>(コードレビューで発見、a2da7f1):ロボットの位置がNaNや無限大だと、「ロボットが立入禁止区域の中にいるか」の判定が効いていませんでした。今は停止(STOP/SENSOR_INVALID)にし、CBMCの性質P2b/P2cを追加しました。</li>
+<li><b>B3</b>(CBMCの作業と -O2 のアセンブリ確認で発見、d3f977e):鍵ファイルの行が壊れていると、コンパイラ(clang -O2)が鍵を消す処理(memset)を不要として取り除き、鍵のバイトがスタックに残っていました。今はどの経路でも確実に消し(volatile)、壊れた鍵や手で埋めた鍵の枠は拒否します。</li>
+<li><b>F1</b>(e77dc65):回転の速さに上限がありませんでした。仕様に上限を追加し(倉庫1.5 rad/s、病院1.0、協働セル1.0)、前後・左右・回転を同じ比率で縮めます(CLAMP/ROBOT_MAX)。2,000万件のファジングで違反0(<a href="../../results/yaw_cap_checks_2026-11-30.txt">results/yaw_cap_checks_2026-11-30.txt</a>)。CBMCでも、デモの設定についてすべての判定でP8を証明済みです(<a href="../../results/proofs_monitor_p8_2026-12-14.txt">results/proofs_monitor_p8_2026-12-14.txt</a>)。</li>
+<li><b>F2</b>(f64890b、d5870eb):証明は「まともな設定」を前提にしていましたが、設定を確かめる処理がありませんでした。rg_config_validate() を追加し、無効な設定では rg_guardd が起動しません。</li>
+<li><b>F4</b>(69d9b3b):READMEの単体ビルドの1行(cc -std=c99 -O2 … -lm)がリンクできませんでした。今はリンクでき、全ベクトルが一致します。</li>
+<li><b>距離の偽装</b>(aec90ee で確認、d5870eb でオプションとして対策):3章の図の注記のとおりです。</li>
+<li><b>レッドチームの数え方</b>(7432223):大量送信の行が、ゴミへの返事も「応答」と数えていました。今は提案ごとに番号(seq)で照合し、壊れた偽ガード相手ではreplay・bitflip・flood・spoof_src_authの行が失敗することを確認しています(--selftest-broken。spoof_srcとoversizeの行は制限内の提案を1件送り、応答があるかだけを見ます)。2万個のゴミを送る間、危険な判定は0件でしたが、正規の提案は20件中2件しか2秒以内に応答がありませんでした(安全ではなく可用性の問題)。以前の「20/20応答」は誤りでした(<a href="../../results/redteam_seqmatched_qnx_target_2026-11-30.txt">results/redteam_seqmatched_qnx_target_2026-11-30.txt</a>)。</li>
+<li><b>差分ファジング</b>(369ea62、9109c79):-ffp-contract=off(Makefile、9109c79)を入れてから、自分たちのモニターのどのビルドも、シミュレーターが使うPython版とビット単位で一致しました(ホスト100万件、ターゲット20万件。<a href="../../results/diff_fuzz_f3_host_2026-11-30.txt">results/diff_fuzz_f3_host_2026-11-30.txt</a>、<a href="../../results/regression_88898c8_qnx_target_2026-12-03.txt">results/regression_88898c8_qnx_target_2026-12-03.txt</a>)。浮動小数点の演算の融合は、どのコンパイラーでも境界の判定を変えうる問題です(F3。ビルドフラグの問題で、OSの問題ではありません)。</li>
+</ul>
+</div>
+
+<h2>6. 次にやること</h2>
+<ul>
+<li>提出前の主な残り作業:センサー認証を既定の設定にする(シミュレーターとツールの距離データにも署名する)、resmgr受付のrg_guarddへの組み込み(ターゲットでの単体試験19/19は済)、secpolを入れたイメージでの起動、1kHzプロファイルの再測定、提案に計画の時刻を入れて古い計画を抑える(まだ作っていません)、大量送信を受けたときの可用性、実AIのオフライン評価のまとめ(Qwen3.5-9BとQwen3.8-27B(テキストのみ)は一部記録あり)</li>
+</ul>
+
+<h2>7. リスクと注意</h2>
+<div class="card">
+<ul>
+<li><b>ライセンス:</b>QNXの非商用ライセンスと主催者の説明では、QNXが提供するソフトウェアの性能・機能の評価や比較、QNXと他OSとの比較は公開できません。だから公開するのは「自分たちのコードの数字」だけにします(例:ガードあり/なしでの衝突回数、自分のスレッドの期限内達成数)。</li>
+<li><b>技術:</b>私たちの時間枠(コア固定・固定優先度・タイマー)は、完全な保証ではありません。できることとできないことを正直に書きます。形式検証(CBMC)はCのソースコードについてのもので、コンパイル後のバイナリを証明したものではありません。大量の不正な通信を受けても危険な判定は出ませんでしたが、正しい提案にも答えにくくなります(可用性)。</li>
+<li><b>攻撃の再現:</b>論文の一部は公開コードがないため、遅延攻撃は、送信時刻を200〜600 ms古く付けた提案を送る形で模擬します。NMSを狙うスポンジ攻撃は、自作の合成フレーム(tools/sponge_gen.py。論文の摂動そのものではありません)で模擬します。実際のオープンモデル(Qwen3.5-9B、画像入力)をAI側に入れた閉ループ実行の記録もあります(<a href="../../results/ai_live_qnx_target_2026-11-30.json">results/ai_live_qnx_target_2026-11-30.json</a>。シナリオごとに1回で一部だけ再実行しており、統計ではありません)。</li>
+</ul>
+</div>
+
+<p><small>関連ファイル(表示はリポジトリのルートからのパス):<a href="../../README.md">README.md</a>、<a href="../evidence-2026-11-30.md">docs/evidence-2026-11-30.md</a>(2026-11-30の根拠の一覧)、<a href="../judges.md">docs/judges.md</a>、<a href="../assurance.md">docs/assurance.md</a>、<a href="../real-ai.md">docs/real-ai.md</a>、<a href="../research-notes-3.md">docs/research-notes-3.md</a>、仕様 <a href="../../spec/amr-warehouse.yaml">spec/amr-warehouse.yaml</a>・<a href="../../spec/hospital-amr.yaml">spec/hospital-amr.yaml</a>・<a href="../../spec/cobot-cell.yaml">spec/cobot-cell.yaml</a>、results/(測定記録)、docs/ 以下(video-script.md、perception-budget.md など)</small></p>
+</main>
+</body>
+</html>

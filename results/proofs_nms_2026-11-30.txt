@@ -1,0 +1,114 @@
+# CBMC proofs for qnx/src/rg_nms.c (work-budgeted NMS) -- 2026-11-30, 05:13-06:40 EAT
+# host: macOS 15.3.1 arm64, 8 cores, SHARED: load average 11-26 during the runs (other
+#       CBMC jobs); our cbmc processes got roughly 15-40 % of one core each.
+# CBMC 6.11.0 (cbmc-6.11.0), --sat-solver cadical (CaDiCaL 3.0.0); native: Apple clang 17.0.0
+# target: qnx/src/rg_nms.c sha256 664995fce99505a4..., qnx/src/rg_nms.h sha256 67307ff8efa4c4e9...
+#         (no source file was edited; no git)
+# harnesses (all new): qnx/proofs/n1_memsafe.c n2_work_bound.c n3_output_order.c
+#   n4_equiv_reference.c n5_bound_formulas.c n6_anytime_prefix.c n7_topk_exact.c
+#   n8_nms_greedy.c n9_filter_stats.c;  runner: qnx/proofs/run_proofs_nms.sh
+# checks on every CBMC line unless noted: --no-standard-checks --bounds-check --pointer-check
+#   --signed-overflow-check --unsigned-overflow-check --undefined-shift-check --conversion-check
+#   --unwinding-assertions (so a PASS covers ALL executions for the stated n, no cut-off).
+# Inputs: every float field is built from a nondeterministic 32-bit pattern (all NaN payloads,
+#   +-inf, subnormals, +-0); every cfg field ranges over its whole type (K, M any uint32 incl. 0
+#   and UINT32_MAX, any work_budget, any thresholds incl. NaN) unless noted.
+# Every line was run as a single cbmc process under  perl -e 'alarm N; exec @ARGV' cbmc ...
+# (N = 600-900 s), at most 3 of ours at a time.
+# Redacted 2026-12-07: line 3 names the other load on the Mac in plain words; nothing else changed.
+## RESULTS
+PROVEN  N5   rg_nms_iou_bound / rg_nms_heap_bound: no unsigned wrap-around, no overflow, no bad
+             shift, rg_floor_log2 loop <= 10 iterations, for ALL 2^32 x 2^32 (x 2^32 for n)
+             inputs; iou bound == 0 iff min(M, min(K,1024)) < 2.                     cbmc 6 s
+             cbmc n5_bound_formulas.c ../src/rg_nms.c -I../src --unwind 12 <checks>
+PROVEN  N5x  (native, exhaustive -- not CBMC) for every K, M in [0,1100] u {2^31, 2^32-2, 2^32-1}:
+             rg_nms_iou_bound(K,M) == (Mc-1)(2Kc-Mc)/2 == sum_{t=0}^{Mc-2}(Kc-1-t)  (Kc=min(K,1024),
+             Mc=min(M,Kc)), <= 523776, monotone in K and M; rg_nms_heap_bound(n,K) ==
+             n(1+2L)+2*Kc*L (L=floor(log2 Kc)) in 128-bit arithmetic for every K in [0,1100] and
+             n in [0,4096] u [2^32-4097, 2^32-1], <= (2^32-1)*21+20480.
+             24,182,016 checks, 0 failed, 0.9 s.   cc -DN5_NATIVE n5_bound_formulas.c rg_nms.c
+             [K, M > 1100 other than the 3 large values: covered by the clamp, which N5x checks
+             only by those samples -- the CBMC query for the clamp/identity was stopped, below]
+PROVEN  N9r  rg_nms_reference(): n_in == n, n_after_threshold == #(score >= thr && valid),
+             n_invalid == #(score >= thr && !valid), rc >= 0, plus memory safety and
+             --memory-leak-check, for n <= 2, all floats, any cfg.                    cbmc 71 s
+             cbmc n9_filter_stats.c ../src/rg_nms.c -I../src -DN9_REF -DN9_NMAX=2 --unwind 3 <checks> --memory-leak-check
+FOUND   N9h  (expected violation, documentation gap D1 below) the header's validity rule without
+             "finite w*h" is NOT what the code does.                                   cbmc 50 s
+             counterexample (n = 1): cx = cy = -1.9999999 (0xBFFFFFFF), w = 1.9999999 (0x3FFFFFFF),
+             h = 3.4028235e38 (FLT_MAX, 0x7F7FFFFF), score = score_thresh = -1.9999999:
+             corners finite, w > 0, h > 0, but w*h = +inf, so the code counts it in n_invalid and
+             drops it, while the header text calls it a valid candidate.
+             cbmc n9_filter_stats.c ../src/rg_nms.c -I../src -DN9_REF -DSPEC_HEADER_ONLY -DN9_NMAX=1 --unwind 2 --unwinding-assertions
+             (that run also had CBMC 6's default --malloc-may-fail on, so it additionally showed the
+             documented "-1 on out of memory" path of the reference; run_proofs_nms.sh now runs N9h
+             with --no-standard-checks --property main.assertion.3)
+
+## REDUCED MODEL: rg_nms.c unchanged, compiled against a TEMPORARY COPY of rg_nms.h with
+## RG_NMS_MAX_K = 16 instead of 1024 (the constant only sizes rg_nms_ws and clamps K; K, M are
+## still any uint32, so K = 0, 1, 2, > n and the clamp are all covered). run_proofs_nms.sh --small-k
+## Tight unwinding: --unwind 3 --unwindset rg_nms_bounded.2:2,rg_nms_bounded.4:2,sift_up.0:2,
+##   sift_down.0:2[,rg_floor_log2.0:11] --unwinding-assertions
+PROVEN  N2   (K16 model) n <= 2: iou_ops <= rg_nms_iou_bound(K,M) and <= (M-1)(2K-M)/2; sharper
+             iou_ops <= (M'-1)(2S-M')/2 with S = n_kept_topk; budget > 0 => iou_ops <= budget;
+             truncated => budget > 0 && iou_ops == budget; rc == n_out <= M; n_kept_topk ==
+             min(n_after_threshold, K); capped == (n_after_threshold > K); heap_ops <= heap bound.
+                                                                                      cbmc 95 s
+             (a first run failed ONLY on the unwinding assertion of rg_floor_log2 -- my --unwind 3
+             was too small for that 10-iteration loop called from rg_nms_heap_bound in the
+             harness; with rg_floor_log2.0:11 it passes. Harness configuration, not a code bug.)
+PROVEN  N3   (K16 model) n <= 2: every out[t] is an index < n of a candidate (score >= thr, valid);
+             out[t-1] ranks strictly above out[t] (no duplicates, scores non-increasing); every
+             emitted box has fewer than K candidates above it (top-K); if any candidate exists and
+             M >= 1 then rc >= 1 and out[0] is the best candidate, for ANY budget.   cbmc 128 s
+PROVEN  N7   (K16 model) n <= 2, class_i = i: rc == min(M, #candidates) and out[t] is the candidate
+             of rank exactly t (heap insert / replace-root / heap sort exact).      cbmc 49 s
+PROVEN  N9   (K16 model) n <= 2: rg_nms_bounded stats n_in == n, n_after_threshold ==
+             #(score >= thr && valid), n_invalid == #(score >= thr && !valid), rc >= 0.  cbmc 88 s
+TIMEOUT N1   (K16 model) n <= 2, malloc'd workspace/in/out of exact size, NULL args   stopped at 290 s
+TIMEOUT N4   (K16 model) n <= 2, bounded == reference                                 stopped at 290 s
+
+## NOT FINISHED (no proof, no counterexample) -- rg_nms_bounded() with the real RG_NMS_MAX_K=1024
+TIMEOUT N1   memory safety + argument contract, n <= 1, tight unwinding     stopped at 900 s
+TIMEOUT N2   work bound (iou_ops <= rg_nms_iou_bound, <= budget, n_out <= M, kept == min(n_after,K),
+             capped, heap_ops <= heap bound), n <= 2, tight unwinding       stopped at 900 s
+TIMEOUT N2t  tightness witness (bound reached with K=3 < n=4, M=3; expected to FAIL)  stopped at 600 s
+STOPPED      N1 n <= 1 / N2 n <= 2 with looser unwinding (killed at 295 s, superseded by the above);
+             N1 n <= 3 and n <= 6 with CBMC's default checks (killed after ~10 min);
+             N1 n <= 2 three encodings (malloc'd / global workspace / --arrays-uf-always): > 150 s each.
+NOT RUN      with the real constant: N3, N4, N6, N7, N8, N9 (each contains the rg_nms_bounded()
+             call that did not finish even at n <= 1). N6 (anytime prefix) and N8 (no same-class
+             overlap > thr + maximality) were not run at all, not even on the K16 model: harnesses
+             written and syntax-checked only.
+TIMEOUT N1r  rg_nms_reference memory safety with --malloc-may-fail --malloc-fail-null
+             --memory-leak-check, exact out_idx of min(max_output, n), n <= 3     stopped at 660 s
+TIMEOUT      N5 polynomial identities in CBMC ((M-1)(K-1)-(M-1)(M-2)/2 == (M-1)(2K-M)/2, step
+             identity, <= 523776): stopped at 600 s (multiplier-equivalence query); replaced by N5x.
+
+Why rg_nms_bounded is expensive here: rg_nms_ws holds three 1024-entry arrays that the heap code
+indexes with data-dependent positions; even with constant box geometry and RG_NMS_MAX_K reduced
+to 16 in a temporary header copy, n <= 1 gave 887,249 variables / 3,981,351 clauses (17-35 s);
+with the real 1024 and nondeterministic floats nothing finished in 15 min under this load.
+The same filter/sort/suppression semantics on the malloc'd reference path (N9r, N1r) are cheap.
+
+## FINDINGS
+- No counterexample to any stated property of rg_nms.c was found; every failure seen was either
+  an expected one (N9h) or a harness configuration error (the rg_floor_log2 unwind bound, fixed).
+  No real bug, so no patch (.diff) was written.
+- D1 (documentation gap, CBMC counterexample N9h): rg_nms.h says a box is valid iff "all
+  coordinates finite, w > 0, h > 0, finite corners"; rg_box_valid() also requires w*h finite.
+  Boxes such as w = 2, h = FLT_MAX (finite corners, area +inf) are dropped as invalid. Harmless
+  for safety, but the header text should say "finite area" too.
+- O1 (by inspection, not machine-checked): rg_iou() returns 0 when a->w*a->h + b->w*b->h
+  overflows (> 3.4e38 px^2), so two identical huge boxes are not suppressed. Reference and
+  bounded behave the same; outputs are still capped by M, so the work bound is unaffected.
+- Tooling: CBMC 6.11 has no body for qsort (reported as a failing "no-body" property), so
+  harnesses that call rg_nms_reference() supply an insertion-sort qsort model; and CBMC 6's
+  default --malloc-may-fail makes rg_nms_reference() return -1 (documented OOM path), so those
+  runs use --no-standard-checks plus the explicit checks listed above.
+- Baseline unit tests: qnx/tests/nms_test.c -> PASSED: 1862 checks, 0 failed (host, this run).
+
+## HOW TO REPRODUCE
+  qnx/proofs/run_proofs_nms.sh                 # real constant (most bounded-path lines time out here)
+  qnx/proofs/run_proofs_nms.sh --small-k       # reduced model RG_NMS_MAX_K = 16
+  NMAX=3 PROOF_TIMEOUT=7200 qnx/proofs/run_proofs_nms.sh   # larger n on an idle machine

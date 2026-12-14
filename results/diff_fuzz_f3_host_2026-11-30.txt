@@ -1,0 +1,5 @@
+# diff_fuzz host macOS arm64 clang, Makefile CFLAGS (now -ffp-contract=off) n=1000000 seed=20261130 cmd=build/diff_cli (48 s)
+reasons (Python side): UNTRUSTED_SOURCE 197862, ZONE_LIMIT 189623, STALE 177946, SENSOR_INVALID 174877, NAN 120222, OK 36650, ROBOT_MAX 32955, BAD_MAGIC 19842, BAD_CRC 19369, SOURCE_LIMIT 16303, GEOFENCE 14351
+decision/reason mismatches: 0
+applied-value bit mismatches (decision equal): 0
+DIFF_FUZZ PASS

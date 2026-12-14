@@ -1,0 +1,2 @@
+998cc5ddcf79aa3eabe1c18e989dffe31293d60705ec3c708d883da59f61251b
+# DEMO sensor key for rg_guardd --sensor-keyfile (line 1 only). Not secret: replace on real hardware, keep it off the AI host.

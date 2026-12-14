@@ -1,0 +1,17 @@
+[06:06:57] extra finished; r3 starts
+[06:06:57] lock held for person_crossing r3
+[06:06:57] session 50: person_crossing (75 s, vision), guard /tmp/rg_guardd_ai_50 --seconds 120
+20430883
+rg_guardd: 2 auth key(s) loaded from /tmp/rg_ai_keys_50
+rg_guardd: config from spec sha256=bd6cf8ffcea0
+rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+[06:07:02] guard pid 20430883; demo starts
+[06:07:02] out person_crossing_qnx_rt_r3
+[06:08:19] demo rc=0
+[06:08:20] sent TERM to 20430883
+[06:08:22] guard stopped
+STATS deadline_overrides=1 replays=0 proposals=4217 bad_len=0 accept=0 clamp=210 reject=4007 stop=0 | UNTRUSTED_SOURCE=4006 ZONE_LIMIT=210 DEADLINE=1 | decide_ns max=585990 avg=1348 | control cycles=8008 misses=6204 late_max_us=32930.8 stale_zeroed=4120 | auth require=1 ok=4217 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=4217 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+STATS deadline_overrides=1 replays=0 proposals=4217 bad_len=0 accept=0 clamp=210 reject=4007 stop=0 | UNTRUSTED_SOURCE=4006 ZONE_LIMIT=210 DEADLINE=1 | decide_ns max=585990 avg=1348 | control cycles=8109 misses=6305 late_max_us=32930.8 stale_zeroed=4221 | auth require=1 ok=4217 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=4217 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+[06:08:22] person_crossing r3 QNX session rc=0
+[06:08:22] EXTRA3 DONE

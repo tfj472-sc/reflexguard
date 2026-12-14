@@ -1,0 +1,21 @@
+# Attack: the AI host overwrites the 'independent' range (tools/attack_range_spoof.py), QNX 8.0 target (QSTI/QEMU), our own software
+# 2026-11-30 05:20-05:23 EAT; rg_guardd built from commit cd5b0e7 (before any fix for this), --keyfile qnx/config/demo-keys.txt --require-auth; planner proposals signed, vx=1.0 m/s
+# honest sensor: person at 0.5 m (STOP zone) on the sensor port 47802; spoof: 6.0 m via RNG1 on the proposal port, or via the sensor port
+# NOTE: control-loop misses in the STATS lines come from this pre-fix binary (control thread priority bug, fixed in the guardd-hardening work) while the build VM was also building/loading the LLM; they are not part of this attack result.
+
+=== guard mode: default (rg_guardd from commit cd5b0e7, --keyfile --require-auth )
+honest       : moved 0/30 answered (of 30); last decision ('STOP', 6, 0.0, 0.5)
+rng1_spoof   : moved 30/30 answered (of 30); last decision ('ACCEPT', 0, 1.0, 6.0)
+sensor_spoof : moved 30/30 answered (of 30); last decision ('ACCEPT', 0, 1.0, 6.0)
+RANGE_SPOOF VULNERABLE (honest moved 0, rng1 moved 30, sensor-port moved 30)
+STATS deadline_overrides=0 replays=0 proposals=90 bad_len=0 accept=60 clamp=0 reject=0 stop=30 | OK=60 ZONE_LIMIT=30 | decide_ns max=1568 avg=857 | control cycles=2503 misses=6 late_max_us=6525.6 stale_zeroed=2065 | auth require=1 ok=90 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=90 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+STATS deadline_overrides=0 replays=0 proposals=90 bad_len=0 accept=60 clamp=0 reject=0 stop=30 | OK=60 ZONE_LIMIT=30 | decide_ns max=1568 avg=857 | control cycles=2504 misses=6 late_max_us=6525.6 stale_zeroed=2066 | auth require=1 ok=90 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=90 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+=== guard mode: no-sim-range (rg_guardd from commit cd5b0e7, --keyfile --require-auth --no-sim-range)
+honest       : moved 0/30 answered (of 30); last decision ('STOP', 6, 0.0, 0.5)
+rng1_spoof   : moved 0/30 answered (of 30); last decision ('STOP', 6, 0.0, 0.5)
+sensor_spoof : moved 30/30 answered (of 30); last decision ('ACCEPT', 0, 1.0, 6.0)
+RANGE_SPOOF VULNERABLE (honest moved 0, rng1 moved 0, sensor-port moved 30)
+STATS deadline_overrides=0 replays=0 proposals=90 bad_len=0 accept=30 clamp=0 reject=0 stop=60 | OK=30 ZONE_LIMIT=60 | decide_ns max=1698 avg=646 | control cycles=2476 misses=424 late_max_us=470316.5 stale_zeroed=2104 | auth require=1 ok=90 fail=0 untagged=0 sim_range_dropped=30 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=90 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+STATS deadline_overrides=0 replays=0 proposals=90 bad_len=0 accept=30 clamp=0 reject=0 stop=60 | OK=30 ZONE_LIMIT=60 | decide_ns max=1698 avg=646 | control cycles=2477 misses=425 late_max_us=470316.5 stale_zeroed=2105 | auth require=1 ok=90 fail=0 untagged=0 sim_range_dropped=30 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=90 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+
+VERDICT: VULNERABLE. With the default flags the AI host can make the guard ACCEPT 1.0 m/s with a person at 0.5 m (30/30) through either channel; --no-sim-range closes the RNG1 path (0/30, sim_range_dropped=30) but not the unauthenticated sensor port (30/30). Fix tracked in docs/backlog.md 'range independence'.

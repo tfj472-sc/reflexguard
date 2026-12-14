@@ -1,0 +1,27 @@
+# ReflexGuard target regression 20261130T031234Z (UTC), commit 641d6b6, target 192.168.122.146 (QNX 8.0 QSTI in QEMU). Our own software only.
+# 4baaf9f44185a961ac8e03ea5d93d6e5913a1f4a9a22779e36fa1df23d291cb2  build/rg_guardd
+# 1338225ba1b4d562a5eaa3a1e31a896ab71e1c9bce50b848ce1dbdc2ca87a3f6  build/vectors_cli_qnx
+# 315d1a5d80aaf53b2d677cc94d313548d7c0bf997e7960f071b1b4d03559bca3  build/diff_cli_qnx
+== vectors
+  VECTORS 105/105 match
+PASS vectors (VECTORS 105/105 match)
+== diff_fuzz (C on target vs Python twin, bit-exact)
+  decision/reason mismatches: 0
+  applied-value bit mismatches (decision equal): 0
+  DIFF_FUZZ PASS
+PASS diff_fuzz 20000 inputs
+== smoke (guard --run-as 1000:1000)
+  SMOKE 18/18 passed
+  stats: STATS deadline_overrides=0 replays=0 proposals=18 bad_len=0 accept=6 clamp=3 reject=8 stop=1 | OK=6 STALE=1 BAD_CRC=1 BAD_MAGIC=1 NAN=1 UNTRUSTED_SOURCE=3 ZONE_LIMIT=2 SOURCE_LIMIT=1 ROBOT_MAX=1 GEOFENCE=1 | decide_ns max=1053 avg=681 | control cycles=397 misses=0 late_max_us=615.5 stale_zeroed=49 | auth require=0 ok=0 fail=0 untagged=18 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 i
+PASS smoke (SMOKE 18/18 passed)
+== auth (guard --keyfile --require-auth)
+  signed planner 0.8 m/s: 10/10 moved (('ACCEPT', 0.800000011920929))
+  forged operator labels: 0/20 moved
+  signed operator 1.4 m/s: ACCEPT applied 1.40
+  AUTH SMOKE PASS
+  stats: STATS deadline_overrides=0 replays=0 proposals=31 bad_len=0 accept=11 clamp=0 reject=20 stop=0 | OK=11 UNTRUSTED_SOURCE=20 | decide_ns max=1721 avg=788 | control cycles=399 misses=0 late_max_us=1680.6 stale_zeroed=40 | auth require=1 ok=11 fail=20 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_abs
+PASS auth smoke
+== range_spoof, demo flags (documents the demo-mode exposure; not a pass/fail gate)
+  RANGE_SPOOF VULNERABLE (honest moved 0, rng1_spoof moved 20, sensor_spoof moved 20)
+  stats: STATS deadline_overrides=0 replays=0 proposals=60 bad_len=0 accept=40 clamp=0 reject=0 stop=20 | OK=40 ZONE_LIMIT=20 | decide_ns max=1182 avg=648 | control cycles=471 misses=0 late_max_us=593.6 stale_zeroed=52 | auth require=1 ok=60 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=60 h
+# RESULT: 4 passed, 0 failed

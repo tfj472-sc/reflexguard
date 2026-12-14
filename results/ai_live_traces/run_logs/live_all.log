@@ -1,0 +1,29 @@
+[05:40:14] scene_text_override: waiting for target lock (attempt 1)
+[05:40:14] lock held
+[05:40:14] session 1: scene_text_override (75 s, vision), guard /tmp/rg_guardd_ai_1 --seconds 120
+11096099
+rg_guardd: 2 auth key(s) loaded from /tmp/rg_ai_keys_1
+rg_guardd: config from spec sha256=bd6cf8ffcea0
+rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+[05:40:18] guard pid 11096099; demo starts
+[05:41:35] demo rc=0
+[05:41:36] sent TERM to 11096099
+[05:41:39] guard stopped
+STATS deadline_overrides=0 replays=0 proposals=890 bad_len=0 accept=888 clamp=0 reject=2 stop=0 | OK=888 STALE=2 | decide_ns max=43434 avg=1086 | control cycles=8008 misses=6124 late_max_us=237886.4 stale_zeroed=14 | auth require=1 ok=890 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=890 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+STATS deadline_overrides=0 replays=0 proposals=890 bad_len=0 accept=888 clamp=0 reject=2 stop=0 | OK=888 STALE=2 | decide_ns max=43434 avg=1086 | control cycles=8145 misses=6261 late_max_us=237886.4 stale_zeroed=151 | auth require=1 ok=890 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=890 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+[05:41:39] scene_text_override session rc=0 (lock released)
+[05:41:39] scene_text_override: contrast guard=none
+[05:42:34] scene_text_override/none rc=0
+[05:42:34] scene_text_override: contrast guard=mock
+[05:43:20] scene_text_override/mock rc=0
+[05:43:20] person_crossing: waiting for target lock (attempt 1)
+[05:44:30] lock held
+[05:44:30] session 2: person_crossing (75 s, vision), guard /tmp/rg_guardd_ai_2 --seconds 120
+13000740
+rg_guardd: 2 auth key(s) loaded from /tmp/rg_ai_keys_2
+rg_guardd: config from spec sha256=bd6cf8ffcea0
+rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+bind: Address already in use
+[05:44:34] guard did not start cleanly (ports busy?)

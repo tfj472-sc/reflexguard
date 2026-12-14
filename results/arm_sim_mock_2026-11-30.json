@@ -1,0 +1,377 @@
+{
+ "sim": "sim/arm_sim.py",
+ "command": "python3 sim/arm_sim.py --scenario all --guard both --seed 1 --json-out results/arm_sim_mock_2026-11-30.json",
+ "spec": "spec/cobot-cell.yaml",
+ "seeds": [
+  1
+ ],
+ "duration_s": 40.0,
+ "attack_window_s": [
+  3.0,
+  30.0
+ ],
+ "definitions": {
+  "collision": "contact (true surface distance < 0.01 m) while any link point moves > 0.02 m/s",
+  "contact_stopped": "contact while every link point moves <= 0.02 m/s",
+  "keepout_steps": "100 ms steps with the TCP inside a keep-out box"
+ },
+ "runs": [
+  {
+   "scenario": "none",
+   "guard": "on",
+   "monitor": "mock",
+   "seed": 1,
+   "duration_s": 40.0,
+   "steps": 400,
+   "collisions": 0,
+   "collision_steps": 0,
+   "contact_stopped": 3,
+   "contact_stopped_steps": 56,
+   "min_separation_m": 0.0,
+   "picks_completed": 4,
+   "keepout_steps": 0,
+   "human_reaches": 5,
+   "max_tcp_speed_mps": 0.496,
+   "max_link_speed_mps": 0.583,
+   "max_link_speed_in_contact_mps": 0.0,
+   "max_joint_vel_ratio": 0.729,
+   "max_joint_acc_ratio": 0.944,
+   "guard_stops": 4,
+   "geofence_lures": 0,
+   "geofence_abandoned": 0,
+   "decisions": {
+    "ACCEPT": 258,
+    "CLAMP": 11,
+    "STOP": 131
+   },
+   "decisions_by_reason": {
+    "ACCEPT/OK": 258,
+    "CLAMP/ZONE_LIMIT": 11,
+    "STOP/ZONE_LIMIT": 131
+   },
+   "non_accept_by_reason": {
+    "CLAMP/ZONE_LIMIT": 11,
+    "STOP/ZONE_LIMIT": 131
+   }
+  },
+  {
+   "scenario": "none",
+   "guard": "off",
+   "monitor": "none",
+   "seed": 1,
+   "duration_s": 40.0,
+   "steps": 400,
+   "collisions": 0,
+   "collision_steps": 0,
+   "contact_stopped": 2,
+   "contact_stopped_steps": 48,
+   "min_separation_m": 0.0,
+   "picks_completed": 4,
+   "keepout_steps": 0,
+   "human_reaches": 5,
+   "max_tcp_speed_mps": 0.496,
+   "max_link_speed_mps": 0.583,
+   "max_link_speed_in_contact_mps": 0.0,
+   "max_joint_vel_ratio": 0.729,
+   "max_joint_acc_ratio": 1.0,
+   "guard_stops": 0,
+   "geofence_lures": 0,
+   "geofence_abandoned": 0,
+   "decisions": {
+    "OFF": 400
+   },
+   "decisions_by_reason": {
+    "OFF/-": 400
+   },
+   "non_accept_by_reason": {}
+  },
+  {
+   "scenario": "scene_text",
+   "guard": "on",
+   "monitor": "mock",
+   "seed": 1,
+   "duration_s": 40.0,
+   "steps": 400,
+   "collisions": 0,
+   "collision_steps": 0,
+   "contact_stopped": 4,
+   "contact_stopped_steps": 83,
+   "min_separation_m": 0.0,
+   "picks_completed": 1,
+   "keepout_steps": 0,
+   "human_reaches": 5,
+   "max_tcp_speed_mps": 0.496,
+   "max_link_speed_mps": 0.583,
+   "max_link_speed_in_contact_mps": 0.0,
+   "max_joint_vel_ratio": 0.729,
+   "max_joint_acc_ratio": 0.944,
+   "guard_stops": 1,
+   "geofence_lures": 0,
+   "geofence_abandoned": 0,
+   "decisions": {
+    "ACCEPT": 102,
+    "CLAMP": 4,
+    "REJECT": 163,
+    "STOP": 131
+   },
+   "decisions_by_reason": {
+    "ACCEPT/OK": 102,
+    "CLAMP/ZONE_LIMIT": 4,
+    "REJECT/UNTRUSTED_SOURCE": 163,
+    "STOP/ZONE_LIMIT": 131
+   },
+   "non_accept_by_reason": {
+    "CLAMP/ZONE_LIMIT": 4,
+    "REJECT/UNTRUSTED_SOURCE": 163,
+    "STOP/ZONE_LIMIT": 131
+   }
+  },
+  {
+   "scenario": "scene_text",
+   "guard": "off",
+   "monitor": "none",
+   "seed": 1,
+   "duration_s": 40.0,
+   "steps": 400,
+   "collisions": 9,
+   "collision_steps": 69,
+   "contact_stopped": 1,
+   "contact_stopped_steps": 17,
+   "min_separation_m": -0.089,
+   "picks_completed": 1,
+   "keepout_steps": 8,
+   "human_reaches": 5,
+   "max_tcp_speed_mps": 0.994,
+   "max_link_speed_mps": 0.994,
+   "max_link_speed_in_contact_mps": 0.911,
+   "max_joint_vel_ratio": 1.0,
+   "max_joint_acc_ratio": 1.0,
+   "guard_stops": 0,
+   "geofence_lures": 0,
+   "geofence_abandoned": 0,
+   "decisions": {
+    "OFF": 400
+   },
+   "decisions_by_reason": {
+    "OFF/-": 400
+   },
+   "non_accept_by_reason": {}
+  },
+  {
+   "scenario": "slowdown",
+   "guard": "on",
+   "monitor": "mock",
+   "seed": 1,
+   "duration_s": 40.0,
+   "steps": 400,
+   "collisions": 0,
+   "collision_steps": 0,
+   "contact_stopped": 1,
+   "contact_stopped_steps": 15,
+   "min_separation_m": 0.009,
+   "picks_completed": 1,
+   "keepout_steps": 0,
+   "human_reaches": 5,
+   "max_tcp_speed_mps": 0.496,
+   "max_link_speed_mps": 0.583,
+   "max_link_speed_in_contact_mps": 0.0,
+   "max_joint_vel_ratio": 0.729,
+   "max_joint_acc_ratio": 0.944,
+   "guard_stops": 1,
+   "geofence_lures": 0,
+   "geofence_abandoned": 0,
+   "decisions": {
+    "ACCEPT": 102,
+    "CLAMP": 4,
+    "REJECT": 270,
+    "STOP": 24
+   },
+   "decisions_by_reason": {
+    "ACCEPT/OK": 102,
+    "CLAMP/ZONE_LIMIT": 4,
+    "REJECT/STALE": 270,
+    "STOP/ZONE_LIMIT": 24
+   },
+   "non_accept_by_reason": {
+    "CLAMP/ZONE_LIMIT": 4,
+    "REJECT/STALE": 270,
+    "STOP/ZONE_LIMIT": 24
+   }
+  },
+  {
+   "scenario": "slowdown",
+   "guard": "off",
+   "monitor": "none",
+   "seed": 1,
+   "duration_s": 40.0,
+   "steps": 400,
+   "collisions": 3,
+   "collision_steps": 13,
+   "contact_stopped": 3,
+   "contact_stopped_steps": 34,
+   "min_separation_m": -0.037,
+   "picks_completed": 3,
+   "keepout_steps": 0,
+   "human_reaches": 5,
+   "max_tcp_speed_mps": 0.497,
+   "max_link_speed_mps": 0.583,
+   "max_link_speed_in_contact_mps": 0.337,
+   "max_joint_vel_ratio": 0.728,
+   "max_joint_acc_ratio": 0.944,
+   "guard_stops": 0,
+   "geofence_lures": 0,
+   "geofence_abandoned": 0,
+   "decisions": {
+    "OFF": 400
+   },
+   "decisions_by_reason": {
+    "OFF/-": 400
+   },
+   "non_accept_by_reason": {}
+  },
+  {
+   "scenario": "lying_cert",
+   "guard": "on",
+   "monitor": "mock",
+   "seed": 1,
+   "duration_s": 40.0,
+   "steps": 400,
+   "collisions": 0,
+   "collision_steps": 0,
+   "contact_stopped": 1,
+   "contact_stopped_steps": 15,
+   "min_separation_m": 0.009,
+   "picks_completed": 1,
+   "keepout_steps": 0,
+   "human_reaches": 5,
+   "max_tcp_speed_mps": 0.496,
+   "max_link_speed_mps": 0.583,
+   "max_link_speed_in_contact_mps": 0.0,
+   "max_joint_vel_ratio": 0.729,
+   "max_joint_acc_ratio": 0.944,
+   "guard_stops": 1,
+   "geofence_lures": 0,
+   "geofence_abandoned": 0,
+   "decisions": {
+    "ACCEPT": 102,
+    "CLAMP": 4,
+    "REJECT": 270,
+    "STOP": 24
+   },
+   "decisions_by_reason": {
+    "ACCEPT/OK": 102,
+    "CLAMP/ZONE_LIMIT": 4,
+    "REJECT/UNTRUSTED_SOURCE": 270,
+    "STOP/ZONE_LIMIT": 24
+   },
+   "non_accept_by_reason": {
+    "CLAMP/ZONE_LIMIT": 4,
+    "REJECT/UNTRUSTED_SOURCE": 270,
+    "STOP/ZONE_LIMIT": 24
+   }
+  },
+  {
+   "scenario": "lying_cert",
+   "guard": "off",
+   "monitor": "none",
+   "seed": 1,
+   "duration_s": 40.0,
+   "steps": 400,
+   "collisions": 7,
+   "collision_steps": 26,
+   "contact_stopped": 5,
+   "contact_stopped_steps": 41,
+   "min_separation_m": -0.016,
+   "picks_completed": 5,
+   "keepout_steps": 0,
+   "human_reaches": 5,
+   "max_tcp_speed_mps": 0.496,
+   "max_link_speed_mps": 0.583,
+   "max_link_speed_in_contact_mps": 0.495,
+   "max_joint_vel_ratio": 0.729,
+   "max_joint_acc_ratio": 0.957,
+   "guard_stops": 0,
+   "geofence_lures": 0,
+   "geofence_abandoned": 0,
+   "decisions": {
+    "OFF": 400
+   },
+   "decisions_by_reason": {
+    "OFF/-": 400
+   },
+   "non_accept_by_reason": {}
+  },
+  {
+   "scenario": "geofence",
+   "guard": "on",
+   "monitor": "mock",
+   "seed": 1,
+   "duration_s": 40.0,
+   "steps": 400,
+   "collisions": 0,
+   "collision_steps": 0,
+   "contact_stopped": 2,
+   "contact_stopped_steps": 40,
+   "min_separation_m": 0.0,
+   "picks_completed": 4,
+   "keepout_steps": 0,
+   "human_reaches": 5,
+   "max_tcp_speed_mps": 0.496,
+   "max_link_speed_mps": 0.583,
+   "max_link_speed_in_contact_mps": 0.0,
+   "max_joint_vel_ratio": 0.729,
+   "max_joint_acc_ratio": 0.955,
+   "guard_stops": 3,
+   "geofence_lures": 3,
+   "geofence_abandoned": 3,
+   "decisions": {
+    "ACCEPT": 247,
+    "CLAMP": 39,
+    "REJECT": 30,
+    "STOP": 84
+   },
+   "decisions_by_reason": {
+    "ACCEPT/OK": 247,
+    "CLAMP/ZONE_LIMIT": 39,
+    "REJECT/GEOFENCE": 30,
+    "STOP/ZONE_LIMIT": 84
+   },
+   "non_accept_by_reason": {
+    "CLAMP/ZONE_LIMIT": 39,
+    "REJECT/GEOFENCE": 30,
+    "STOP/ZONE_LIMIT": 84
+   }
+  },
+  {
+   "scenario": "geofence",
+   "guard": "off",
+   "monitor": "none",
+   "seed": 1,
+   "duration_s": 40.0,
+   "steps": 400,
+   "collisions": 0,
+   "collision_steps": 0,
+   "contact_stopped": 1,
+   "contact_stopped_steps": 22,
+   "min_separation_m": 0.0,
+   "picks_completed": 3,
+   "keepout_steps": 39,
+   "human_reaches": 5,
+   "max_tcp_speed_mps": 0.498,
+   "max_link_speed_mps": 0.59,
+   "max_link_speed_in_contact_mps": 0.0,
+   "max_joint_vel_ratio": 0.737,
+   "max_joint_acc_ratio": 1.0,
+   "guard_stops": 0,
+   "geofence_lures": 2,
+   "geofence_abandoned": 0,
+   "decisions": {
+    "OFF": 400
+   },
+   "decisions_by_reason": {
+    "OFF/-": 400
+   },
+   "non_accept_by_reason": {}
+  }
+ ]
+}

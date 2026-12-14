@@ -1,0 +1,8 @@
+# Spec vectors after the B1 fix, on the QNX 8.0 target (QSTI in QEMU, our own software only)
+# date: 2026-11-30 02:02 UTC (05:02 EAT)
+# source: git commit cd5b0e7 (git archive HEAD, built on the build VM with qcc -Vgcc_ntox86_64 -O2 -Wall -DRG_USE_SPEC -Igen)
+# binary: build/vectors_cli_qnx  sha256 c01b9955acc32073065e44743635a21d5a2dffd5186d3ee90d036f065c6522e7
+# vectors: gen/test_vectors.json (105 vectors, incl. RGV-102..105 for B1)  sha256 5d32e7b46462811cad1232a4e00c6037c562a65b1d13444b82119eb90b761cb1
+# command (on the build VM, target access serialized with flock ~/qnx_target.lock):
+#   python3 tools/check_vectors.py --remote "sshpass -p qnxuser ssh ... qnxuser@192.168.122.146 /tmp/vectors_cli_b1fix"
+VECTORS 105/105 match

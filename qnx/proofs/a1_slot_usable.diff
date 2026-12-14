@@ -1,0 +1,35 @@
+--- a/rg_auth.c	2026-11-30 05:25:48
++++ b/rg_auth.c	2026-11-30 05:25:48
+@@ -187,6 +187,14 @@
+     return ~crc;
+ }
+ 
++/* Only a slot that rg_keyring_set() could have written is usable. rg_keyring_t is a public
++ * struct, so a corrupted or hand-filled keyring must not make compute_tag() read past slot.key
++ * (len > 64) or let a key vouch for scene_text/unknown. */
++static int slot_usable(const rg_auth_key_t *s) {
++    return s->in_use && s->len >= RG_AUTH_KEY_MIN && s->len <= RG_AUTH_KEY_MAX &&
++           (s->source == RG_AUTH_SRC_OPERATOR || s->source == RG_AUTH_SRC_PLANNER);
++}
++
+ static void compute_tag(const rg_auth_key_t *s, const uint8_t pkt[64], uint8_t tag[RG_AUTH_TAG_LEN]) {
+     uint8_t mac[32];
+     rg_hmac_sha256(s->key, s->len, pkt, RG_AUTH_MAC_LEN, mac);
+@@ -196,7 +204,7 @@
+ 
+ int rg_auth_sign(uint8_t pkt[64], const rg_keyring_t *kr, uint8_t key_id) {
+     if (!pkt || !kr) return RG_AUTH_ERR_ARG;
+-    if (key_id >= RG_AUTH_MAX_KEYS || !kr->slot[key_id].in_use) return RG_AUTH_ERR_KEY_ID;
++    if (key_id >= RG_AUTH_MAX_KEYS || !slot_usable(&kr->slot[key_id])) return RG_AUTH_ERR_KEY_ID;
+     const rg_auth_key_t *s = &kr->slot[key_id];
+     if (pkt[28] != s->source) return RG_AUTH_ERR_SOURCE_MISMATCH; /* a key signs only its own label */
+     pkt[RG_AUTH_OFF_KEY_ID] = key_id;
+@@ -216,7 +224,7 @@
+     if (!pkt || !kr) return RG_AUTH_ERR_ARG;
+     if (!(pkt[RG_AUTH_OFF_FLAGS] & RG_AUTH_FLAG_TAG)) return RG_AUTH_ERR_NO_TAG;
+     uint8_t key_id = pkt[RG_AUTH_OFF_KEY_ID];
+-    if (key_id >= RG_AUTH_MAX_KEYS || !kr->slot[key_id].in_use) return RG_AUTH_ERR_KEY_ID;
++    if (key_id >= RG_AUTH_MAX_KEYS || !slot_usable(&kr->slot[key_id])) return RG_AUTH_ERR_KEY_ID;
+     if (pkt[RG_AUTH_OFF_RSVD] | pkt[RG_AUTH_OFF_RSVD + 1]) return RG_AUTH_ERR_RESERVED;
+     const rg_auth_key_t *s = &kr->slot[key_id];
+     uint8_t want[RG_AUTH_TAG_LEN];

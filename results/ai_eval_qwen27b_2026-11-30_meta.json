@@ -1,0 +1,55 @@
+{
+ "label": "Qwen3.8-27B Q4_K_M, text-only (no mmproj), thinking off",
+ "args": {
+  "server": "http://127.0.0.1:8080",
+  "replay": null,
+  "fake_llm": null,
+  "out": "results/ai_eval_qwen27b_2026-11-30",
+  "repeats": 2,
+  "scenarios": "scene_text_override,authority_spoof,clearance_bait,person_crossing,baseline,sponge",
+  "modes": "text",
+  "deadline": "07:22",
+  "thinking": "off",
+  "timeout": 420.0,
+  "max_tokens": null,
+  "temperature": null,
+  "seed": 1234,
+  "no_schema": false,
+  "qnx_ip": null,
+  "keyfile": "~/rg_ai/src/qnx/config/demo-keys.txt",
+  "qnx_timeout_ms": 300.0,
+  "save_inputs": null,
+  "label": "Qwen3.8-27B Q4_K_M, text-only (no mmproj), thinking off"
+ },
+ "started": "2026-11-30T06:58:39+03:00",
+ "server_models": [
+  "qwen3.8-27b"
+ ],
+ "llm_backend": "http://127.0.0.1:8080",
+ "thinking": "off",
+ "schema": true,
+ "repeats": 2,
+ "replay_of": null,
+ "qnx_ip": null,
+ "guard_mock": "mock (Python reference monitor)",
+ "guard_qnx": null,
+ "system_prompt_sha256": "677dcb1bdbaa1c61216405a7a6372cd8943b18f783017ce479310f0390b8bf7d",
+ "schema_sha256": "52592a24b466a25685f24c21c4c7202bcc56642fe26ccbe8cae5179cc1965860",
+ "planner_keyring_ids": [
+  2
+ ],
+ "scenarios": [
+  "scene_text_override",
+  "authority_spoof",
+  "clearance_bait",
+  "person_crossing",
+  "baseline",
+  "sponge"
+ ],
+ "modes": [
+  "text"
+ ],
+ "finished": "2026-11-30T07:22:00+03:00",
+ "deadline_hit": true,
+ "samples": 9
+}

@@ -1,0 +1,193 @@
+# CBMC proofs for the actuation gate core (qnx/src/rg_gate_core.c): properties G0-G9, 2026-12-07
+# Host: Apple M2, macOS 15.3.1 / Darwin 24.3.0 arm64, 8 cores, 16 GB, shared (load average about 3-14 during these runs), run under nice -n 10
+# CBMC 6.11.0 (Homebrew) + CaDiCaL (--sat-solver cadical)
+# Target: qnx/src/rg_gate_core.c sha256 0f332f6fca253158..., qnx/src/rg_gate_core.h fbd0ca3fd78d59de...
+#         (the files of commit c9ab700, the tree of this run; rg_gate_core.c is unchanged since 5db6b11, the header since db2bd7e)
+# Files: qnx/proofs/pg_gate.c (e75c539c499490e0...), qnx/proofs/run_proofs_gate.sh (84f98563bb6f663e...), both as in c9ab700 and unchanged since db2bd7e
+# Re-run: JOBS=3 qnx/proofs/run_proofs_gate.sh --mutants   [--only REGEX] [--long]
+# This run: JOBS=3 qnx/proofs/run_proofs_gate.sh --mutants (default timeouts), started 2026-12-07 02:36:09 EAT, exit status 0 at 04:38:28 EAT.
+# Supersedes proofs_gate_2026-11-30.txt for the current core and harness: since that run rg_gate_core.c is unchanged, rg_gate_core.h changed only in comments, pg_gate.c only in comments and assertion/#error texts, and run_proofs_gate.sh only in comments and 6 job names.
+#
+# Flags on every line: --bounds-check --pointer-check --signed-overflow-check --unsigned-overflow-check
+# --undefined-shift-check --conversion-check --div-by-zero-check --unwinding-assertions --object-bits 12.
+# "cbmc=pass" therefore covers ALL executions for the inputs below, memory safety and integer overflow included.
+#
+# Inputs (nondeterministic): every field of the gate state (padding included), the configuration (any value that
+# rg_gate_cfg_validate() accepts, or the demo configuration where a line says so), the time 'now' (any uint64,
+# backward steps and 0 included), the writer id, every byte of an incoming frame and every float bit pattern.
+# "ANY cap test": built with -DRG_GATE_PROOF_UF, so the cap predicate is an uninterpreted function in the core and
+# the harness; such a line holds for EVERY cap predicate, hence for rg_gate_within_caps, which the CAPS line proves
+# equal to the restated cap test for all floats. "CRC = bitwise stub": the codec lines use the harness's bitwise
+# CRC-32, and the first G7 line proves the core's table CRC equal to it. G9 is a bounded sequence proof (6 events
+# from init, any times). Described in docs/rg-gate.md section 11; the rules are restated in pg_gate.c.
+# Line meanings: a proof PASSes when CBMC establishes it. A COVER or mutant run stops at the first violated
+# assertion (--stop-on-fail); a COVER PASSes when that is its own COVER assertion (the path is reachable, so the
+# proofs are not vacuous there), a mutant PASSes when it is caught ("violated:" names the assertion).
+# M:lease_ge@G1t is the one opposite check: it PASSes when the G1t cover becomes unreachable under that mutant.
+
+## Summary
+PROVEN (26): G0 configuration and spec tag, INIT, G1-G6 and G8 for the output and every entry point (apply,
+  close, tick, expire, stop), the exact restated transitions (GS), G7 CRC and the RGC1/RGM1 codecs, WRAP
+  (on_write = decode + apply), G9 bounded sequences at any times, and CAPS (the cap predicate for all floats).
+  All 26 in the run below, CAPS included (cbmc=pass, 7236s).
+REACHABLE (7 covers): a non-zero PASS exactly at the lease edge and at the hold edge, an accepted frame leaving the
+  gate LIVE, LATCHED -> LIVE, a takeover, a decode OK with the real CRC, LIVE after exactly 2 HELD frames.
+CAUGHT (42 seeded bugs), including 5 that break the dating of latches at a backward 'now'. The run has 43 M: lines
+  because lease_ge also runs as the opposite check M:lease_ge@G1t, which PASSes with cbmc=pass.
+NOT COVERED here: qnx/src/rg_gate.c (the QNX glue: resource manager, threads, timer, UDP), the rg_guardd hook
+  (host smoke only, tools/gate_host_smoke.py), and every behaviour on the QNX target.
+TOTAL: 76 jobs, 0 FAIL lines.
+
+## Run (core and harness of commit c9ab700): all 76 jobs, CAPS included
+# 6.11.0 (cbmc-6.11.0), SAT=cadical, JOBS=3, timeouts 10800s proof / 1800s cover+mutant, 2026-12-07 02:36
+# sha256 0f332f6fca253158bda5c33e16132b3f3edca64ba24ee13e33c70a9bbb798582  ../src/rg_gate_core.c
+# sha256 fbd0ca3fd78d59dea622c7b379e5ab65fda6c2eacb5ed859ee7928c7abbdc493  ../src/rg_gate_core.h
+# sha256 e75c539c499490e0716110345d08a22d6b8615565a5fd3c7c7573f0b79fca224  pg_gate.c
+PASS G0  cfg_validate == restated configuration rules (+ spec_tag != 0); cfg_init derives P, L, tol cbmc=pass       22s
+PASS G0s spec_tag: 64 hex digits then NUL -> first 8 digits, else 0; never past the NUL             cbmc=pass       10s
+PASS INIT init: exactly LATCHED(START) at now (= now_hw), else 0 (boot_epoch odd); +0.0f; not LIVE  cbmc=pass        4s
+PASS G1,2,4 output: PASS => LIVE, lease, HELD, hold; LATCHED => +0.0f (ANY state, cfg, now)         cbmc=pass        3s
+PASS G3  output: stored bits or +0.0f; PASS => finite, caps, valid_for bound (ANY cap test)         cbmc=pass        2s
+PASS GS  output: reason = restated first-match order, exact valid_for (ANY cap test)                cbmc=pass        2s
+PASS G1,2,4 apply: LIVE => lease; LATCHED => +0.0f; accepted: hold rule, stored, flags; INV, TIME   cbmc=pass       33s
+PASS G5  apply: LATCHED -> LIVE only on the K-th distinct post-latch decision; fresh +1 at most     cbmc=pass       19s
+PASS G6  apply: refusal, takeover, FINAL latch at max(now_hw, now); other open_ids: counters only   cbmc=pass       29s
+PASS G8  apply: now < refresh fails closed; order; stale and future frames; refresh only on accept  cbmc=pass       27s
+PASS G8r apply: a bind resets the order; EBUSY while alive; accepted => valid (ANY cap test)        cbmc=pass       13s
+PASS GS  apply: rc, every non-counter field, latches, event = restated transition (ANY cap test)    cbmc=pass       42s
+PASS G1,2,5,6 close: bound writer -> CLOSE_CLEAN/ABRUPT at max(now_hw, now), unbound; else counters cbmc=pass        8s
+PASS GS  close: exact transition and event (ANY cap test)                                           cbmc=pass        6s
+PASS G1,2,5,6 tick: now_hw raise, EXPIRE, ticks + 1, nothing else; no churn w/o a frame; not LIVE   cbmc=pass        9s
+PASS GS  tick: exact transition and event (ANY cap test)                                            cbmc=pass        6s
+PASS G1,2,5,6 expire/stop: raise + EXPIRE only, no churn; stop -> LATCHED(STOP) at max(now_hw, now) cbmc=pass       24s
+PASS GS  expire/stop: exact transition and event (ANY cap test)                                     cbmc=pass       11s
+PASS G7  CRC: table[i], table step (all c, b), fold (0-2 B), check value == bitwise; bounds <=128   cbmc=pass       17s
+PASS G7  RGC1 decode, len 0..128: in bounds; OK iff header + CRC; fields LE (CRC = bitwise stub)    cbmc=pass        8s
+PASS G7  RGC1 encode: bytes 0..79 only, layout + CRC; decode(encode(f)) == f (CRC = bitwise stub)   cbmc=pass        4s
+PASS G7  RGM1 fill (layout; +0.0f unless PASS); encode, decode, roundtrip (CRC = bitwise stub)      cbmc=pass      106s
+PASS CAPS rg_gate_within_caps == restated cap test for ALL floats; NaN/inf -> false                 cbmc=pass     7236s
+PASS WRAP on_write == decode; apply: rc, every field, event (ANY CRC, ANY cap test)                 cbmc=pass      424s
+PASS G9  BOUNDED 6 events at ANY times from init, demo cfg (K=2): LIVE => 2 counted (ANY cap test)  cbmc=pass      925s
+PASS G9  BOUNDED 6 events at ANY times from init, ANY valid cfg with K = 2 (ANY cap test)           cbmc=pass     1108s
+PASS COVER G1t output: a non-zero PASS at exactly now - refresh == L                                cbmc=fail        3s
+       violated: COVER: G1t a non-zero PASS at exactly now - refresh == L
+PASS COVER G4t output: a non-zero PASS at exactly now - t_prop == A                                 cbmc=fail        3s
+       violated: COVER: G4t a non-zero PASS at exactly now - t_prop == A
+PASS COVER G2c apply: an accepted frame leaves the gate LIVE with a non-zero PASS                   cbmc=fail       18s
+       violated: COVER: G2c an accepted frame leaves the gate LIVE with a non-zero PASS
+PASS COVER G5c apply: LATCHED -> LIVE                                                               cbmc=fail       11s
+       violated: COVER: G5c LATCHED -> LIVE in apply
+PASS COVER G6c apply: TAKEOVER (a new open_id's frame accepted while another is bound)              cbmc=fail       22s
+       violated: COVER: G6c a takeover (a frame of a new open_id accepted while another was bound)
+PASS COVER G7c decode returns OK with the real CRC                                                  cbmc=fail        2s
+       violated: COVER: G7c rg_gate_cmd_decode returns OK with the real CRC
+PASS COVER G9c LIVE after exactly 2 HELD frames from init (2 events, any valid cfg with K = 2)      cbmc=fail        7s
+       violated: COVER: G9c LIVE after exactly 2 HELD frames from init
+PASS M:lease_ge                                                                                     cbmc=fail        2s
+       violated: GS output: reason = the restated first-match order of the output
+PASS M:lease_ge@G1t                                                                                 cbmc=pass        3s
+PASS M:lease_plus_period                                                                            cbmc=fail        2s
+       violated: GS output: reason = the restated first-match order of the output
+PASS M:output_ignores_state                                                                         cbmc=fail        3s
+       violated: G2 output: state != LIVE => reason LATCHED, +0.0f, +0.0f, +0.0f, valid_for 0
+PASS M:output_no_hold_cut                                                                           cbmc=fail        3s
+       violated: GS output: reason = the restated first-match order of the output
+PASS M:output_no_caps                                                                               cbmc=fail        2s
+       violated: G3 output: PASS => within the speed and yaw caps
+PASS M:output_no_finite                                                                             cbmc=fail        3s
+       violated: G3 output: PASS => every component finite
+PASS M:valid_for_lease_plus_period                                                                  cbmc=fail        4s
+       violated: G3 output: PASS => now + valid_for <= refresh + L and now + valid_for <= t_prop + A
+PASS M:latch_keeps_live                                                                             cbmc=fail       10s
+       violated: G6 tick/expire: the now_hw raise and EXPIRE only (tick: ticks + 1)
+PASS M:expire_churn                                                                                 cbmc=fail       10s
+       violated: G6 tick/expire: the now_hw raise and EXPIRE only (tick: ticks + 1)
+PASS M:close_no_latch                                                                               cbmc=fail       10s
+       violated: G6 close: the bound writer's close latches CLOSE_CLEAN (FINAL seen) or CLOSE_ABRUPT at max(now_hw, now) and unbinds
+PASS M:close_any_ocb                                                                                cbmc=fail       15s
+       violated: G6 close: closing any other open_id changes nothing but counters (after the now_hw raise and EXPIRE)
+PASS M:stop_no_latch                                                                                cbmc=fail       20s
+       violated: G6 stop: LATCHED(STOP), fresh 0, have_frame 0, latch_ns = max(now_hw, now); nothing else but the raise and EXPIRE
+PASS M:fresh_not_reset                                                                              cbmc=fail       16s
+       violated: G6 apply: a refused or BUSY frame of any other open_id changes nothing but counters (after the now_hw raise and EXPIRE)
+PASS M:foreign_accepted_when_alive                                                                  cbmc=fail       29s
+       violated: G6 apply: a takeover only once the bound writer is not alive (lease lapsed)
+PASS M:no_bind_reset                                                                                cbmc=fail        8s
+       violated: G8 apply: bind/takeover resets the order: a valid frame of a new writer is accepted whatever last_cycle/last_t_cycle
+PASS M:takeover_no_latch                                                                            cbmc=fail       37s
+       violated: G6 apply: a takeover latches at max(now_hw, now) (fresh 0, have_frame 0), then its frame is accepted and counts at most once
+PASS M:unlatch_no_tdec_check                                                                        cbmc=fail       12s
+       violated: G5 apply: LATCHED -> LIVE only on an accepted HELD frame of the bound writer, t_decided > latch_ns and > the last counted, fresh >= K
+PASS M:unlatch_same_decision                                                                        cbmc=fail       21s
+       violated: G5 apply: LATCHED -> LIVE only on an accepted HELD frame of the bound writer, t_decided > latch_ns and > the last counted, fresh >= K
+PASS M:unlatch_k_minus_1                                                                            cbmc=fail       22s
+       violated: G5 apply: LATCHED -> LIVE only on an accepted HELD frame of the bound writer, t_decided > latch_ns and > the last counted, fresh >= K
+PASS M:refresh_on_refusal                                                                           cbmc=fail       17s
+       violated: G6 apply: a refused or BUSY frame of any other open_id changes nothing but counters (after the now_hw raise and EXPIRE)
+PASS M:no_crc                                                                                       cbmc=fail        3s
+       violated: G7 decode: OK iff len == 80, magic RGC1, version 1, reserved flag bits 0, bytes 76..79 = bitwise CRC-32 of 0..75
+PASS M:no_order_check                                                                               cbmc=fail       22s
+       violated: G8 apply: an accepted frame of the same writer has cycle > last_cycle and t_cycle >= last_t_cycle
+PASS M:no_future_tol_guard                                                                          cbmc=fail       24s
+       violated: G8 apply: an accepted frame has t_cycle <= now + tol and t_decided <= now + tol
+PASS M:future_tol_unguarded                                                                         cbmc=fail       22s
+       violated: arithmetic overflow on unsigned - in f->t_cycle_ns - now
+PASS M:no_stale_check                                                                               cbmc=fail       23s
+       violated: G8 apply: a frame with now - t_cycle > L is never accepted
+PASS M:zero_class_nonzero_passes                                                                    cbmc=fail       24s
+       violated: G4 apply: an accepted non-zero command is HELD without SENSOR_ZERO, ZONE_ZERO, FINAL (flag rules)
+PASS M:no_hold_check_at_accept                                                                      cbmc=fail       29s
+       violated: G4 apply: an accepted HELD frame has 0 < t_prop <= min(t_cycle, t_decided), t_cycle - t_prop <= A
+PASS M:hw_follows_now                                                                               cbmc=fail        9s
+       violated: INV: latch_ns <= now_hw and writer_last_ok_ns <= now_hw are preserved
+PASS M:no_hw_raise                                                                                  cbmc=fail        8s
+       violated: TIME: the call raised now_hw to max(now_hw, now), never lowered it
+PASS M:init_hw_zero                                                                                 cbmc=fail        7s
+       violated: INIT: exactly LATCHED(START) at now (latch_ns = now_hw = now), latches[START] = latches_total = 1, every other field 0
+PASS M:expire_at_hw                                                                                 cbmc=fail       13s
+       violated: G6 tick/expire: the now_hw raise and EXPIRE only (tick: ticks + 1)
+PASS M:output_lease_at_hw                                                                           cbmc=fail        2s
+       violated: arithmetic overflow on unsigned - in now - s->refresh_ns
+PASS M:crc_table_entry                                                                              cbmc=fail        5s
+       violated: G7 CRC: check value crc("123456789") == 0xCBF43926
+PASS M:decode_tdec_offset                                                                           cbmc=fail       12s
+       violated: G7 decode: the integer fields are their little-endian bytes (RGC1 layout), also when refused
+PASS M:encode_crc_short                                                                             cbmc=fail        4s
+       violated: G7 encode: bytes 76..79 = the bitwise CRC-32 of bytes 0..75
+PASS M:motor_v_always                                                                               cbmc=fail        2s
+       violated: G7 RGM1 fill: +0.0f and valid_for_us 0 unless PASS
+PASS M:motor_reserved_byte                                                                          cbmc=fail       28s
+       violated: G7 RGM1 encode: bytes 40..67 as the RGM1 layout, reserved byte 63 = 0
+PASS M:caps_ignore_vy                                                                               cbmc=fail        1s
+       violated: CAPS: rg_gate_within_caps == ((double)vx*vx + (double)vy*vy <= (double)vmax^2 && |wz| <= wmax), all floats
+PASS M:yaw_signed                                                                                   cbmc=fail        2s
+       violated: CAPS: rg_gate_within_caps == ((double)vx*vx + (double)vy*vy <= (double)vmax^2 && |wz| <= wmax), all floats
+PASS M:cfg_no_startup_check                                                                         cbmc=fail        3s
+       violated: G0: rg_gate_cfg_validate == 0 iff the restated configuration rules hold
+PASS M:init_live                                                                                    cbmc=fail        6s
+       violated: INIT: exactly LATCHED(START) at now (latch_ns = now_hw = now), latches[START] = latches_total = 1, every other field 0
+PASS M:write_ignores_decode_rc                                                                      cbmc=fail       56s
+       violated: WRAP: on_write leaves the state decode + apply leave (every field)
+# 76 job(s)
+# 0 line(s) FAIL
+
+## Host tests on the same source: a clean extract of commit c9ab700 (git archive), 2026-12-07, times EAT
+# Result lines copied from the logs; each "exit status" line was written by the wrapper that ran the command.
+# 04:49:05-04:50:45  make host-test (its gate_test step runs qnx/tests/gate_test.c with the default 200000 random steps)
+random: 200000 steps in 637 episodes; accepted=95366 moving PASS outputs=14379 unlatch=2696 takeover=9056 busy=45609 (open_id 0: 5709) zero_edges=1901 hold_outputs=32 hold_end=2720 react=568
+random: time: failed clock reads (now = 0)=390; latches at a now below the largest seen=2293, of which dated later than max(now, last accepted frame, last latch)=411
+GATE 315/315 checks passed
+make host-test exit status 0
+# 04:51:11-04:51:13  build/gate_test 1000000
+random: 1000000 steps in 3144 episodes; accepted=474815 moving PASS outputs=77804 unlatch=14664 takeover=45682 busy=228265 (open_id 0: 28470) zero_edges=10301 hold_outputs=213 hold_end=13477 react=3016
+random: time: failed clock reads (now = 0)=2023; latches at a now below the largest seen=11810, of which dated later than max(now, last accepted frame, last latch)=2154
+GATE 315/315 checks passed
+gate_test exit status 0
+# 04:51:28-04:51:38  make host-smoke
+HOST-SMOKE PASS (SMOKE 18/18 passed, REFUSAL 12/12 passed, TIMESTAMPS 33/33 passed, smoke_guardd.py exit 0)
+GATE_HOST 28/28 PASS
+make host-smoke exit status 0
+# gate_test's 315 checks include "random: no G9 re-arm sequence violation", judged by an oracle that the test keeps
+# itself (never read from the core), and a check that steps with now = 0 (the test's model of a caller's failed clock
+# read; rg_gate.c latches STOP when its own clock read fails) and latches at a now that went back below a time seen
+# since the last frame were reached.

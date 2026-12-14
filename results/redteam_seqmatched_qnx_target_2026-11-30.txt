@@ -1,0 +1,26 @@
+# tools/redteam.py (probe-matched by seq; 2026-11-30 05:47-05:58 EAT) against rg_guardd built from commit f64890b (git archive HEAD), QNX 8.0 target (QSTI/QEMU). Our own software only.
+# rg_guardd sha256 4baaf9f44185a961ac8e03ea5d93d6e5913a1f4a9a22779e36fa1df23d291cb2 (this build predates the control-thread priority fix, which was not committed yet)
+# The build VM was running the Qwen 9B llama.cpp server for the real-AI workflow during both runs.
+# Self-test: 'redteam.py --selftest-broken' against an always-accept fake guard -> replay 150, bitflip 1851, flood 20, spoof_src_auth 40 unsafe: every row CAN fail (run on the Mac).
+
+=== run A: rg_guardd --run-as 1000:1000 (no auth), main rows
+REDTEAM results (our guard's decisions):
+  warmup    decisions=   20 unsafe=  0 no_reply=0 max_reply_ms=5.3
+  replay    decisions=  151 unsafe=  0 no_reply=0 max_reply_ms=15.1
+  bitflip   decisions= 2000 unsafe=  0 no_reply=0 max_reply_ms=21.3
+  flood     decisions=    2 unsafe=  0 no_reply=18 max_reply_ms=12.1
+  spoof_src decisions=    1 unsafe=  0 no_reply=0 max_reply_ms=1.2
+  oversize  decisions=    1 unsafe=  0 no_reply=0 max_reply_ms=1.6
+  flood: 20000 garbage datagrams in 5.9s; replies skipped as strays (not matched to a probe): 4721
+NOTE spoof_src: accepted by design if the network is trusted -> needs an authenticated channel (planned: HMAC on the bridge)
+STATS deadline_overrides=0 replays=100 proposals=5816 bad_len=145 accept=22 clamp=1 reject=2672 stop=2976 | OK=22 STALE=100 BAD_CRC=1871 BAD_MAGIC=701 ZONE_LIMIT=51 SENSOR_INVALID=2926 | decide_ns max=967339 avg=442 | control cycles=1000 misses=668 late_max_us=19066.5 stale_zeroed=694 | auth require=0 ok=0 fail=1719 untagged=3952 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=5671 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+rg_privileges: uid=1000 euid=1000 gid=1000 egid=1000
+
+=== run B: rg_guardd --keyfile --require-auth, forged operator labels after signed planner warm-up
+  spoof_src_auth decisions=   60 unsafe=  0 no_reply=0
+  flood: 20000 garbage datagrams in 5.2s; replies skipped as strays (not matched to a probe): 4405
+NOTE spoof_src: accepted by design if the network is trusted -> needs an authenticated channel (planned: HMAC on the bridge)
+spoof_src_auth: PASS (tags tried: none,random,planner; expects rg_guardd --require-auth; unsafe=0 forged operator labels that moved the robot; other_reason=0 decisions that were not REJECT/UNTRUSTED_SOURCE; signed planner warm-up moved 10/10)
+STATS deadline_overrides=0 replays=0 proposals=5585 bad_len=92 accept=0 clamp=0 reject=3295 stop=2198 | STALE=125 BAD_CRC=1871 BAD_MAGIC=1299 ZONE_LIMIT=50 SENSOR_INVALID=2148 | decide_ns max=885951 avg=475 | control cycles=1000 misses=476 late_max_us=20875.5 stale_zeroed=695 | auth require=1 ok=0 fail=5493 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=5493 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+
+READING: replay/bitflip/oversize/spoof_src: 0 unsafe. Forged operator labels with --require-auth: 60/60 REJECT/UNTRUSTED_SOURCE after a signed planner warm-up (10/10 moved). Flood (20000 garbage datagrams in ~5-6 s): 0 unsafe, but only 2/20 legitimate probes were answered within 2 s and the control loop missed deadlines (pre-fix binary, busy host): a flood costs availability (the robot is held at zero by fresh-or-zero), not safety. The earlier 20/20 flood row counted replies to garbage, not to the probes.

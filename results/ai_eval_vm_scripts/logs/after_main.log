@@ -1,0 +1,17 @@
+[06:52:00] main eval exited
+rest 10
+[06:52:00] replay session 91 started in background (pid 68230)
+stopped pid 46319
+[06:52:01] stop 9b rc=0
+started qwen3.5-9b pid=68279 (log ~/llm_server.log); run '~/rg_ai/llm_server.sh wait-ready' next
+[06:52:01] start 9b thinking=auto rc=0
+ready (pid 68279) after 13 s of waiting
+[06:52:14] wait-ready rc=0
+AI call produced no output (no_json): no proposal from this call
+[2026-11-30T06:54:14+03:00] sponge               vision rep 0  120.0s  ok=False  mock=-
+wrote results/ai_eval_qwen9b_2026-11-30_thinking_sponge.jsonl, results/ai_eval_qwen9b_2026-11-30_thinking_sponge_summary.md, results/ai_eval_qwen9b_2026-11-30_thinking_sponge_meta.json
+[06:54:14] thinking sample rc=0
+stopped pid 68279
+[06:54:15] stop rc=0
+started qwen3.8-27b pid=69182 (log ~/llm_server.log); run '~/rg_ai/llm_server.sh wait-ready' next
+[06:54:15] start 27b rc=0

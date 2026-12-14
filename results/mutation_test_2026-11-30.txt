@@ -1,0 +1,18 @@
+# mutation test of the host checks against qnx/src/rg_monitor.c (tools/mutation_test.py)
+# killers: vectors = spec vectors via vectors_cli; unit = qnx/tests/monitor_test.c; twin = diff_fuzz 30k vs the Python twin
+KILLED robot_in_keepout_dropped   unit(335/339 checks passed) twin(214 decision diffs)
+KILLED dead_band_above_limit      vectors(107/109 match) twin(43 decision diffs)
+KILLED clamp_overshoot            vectors(90/109 match) unit(334/339 checks passed) twin(3 decision diffs)
+KILLED B1_old_moving_test         vectors(106/109 match) unit(330/339 checks passed) twin(79 decision diffs)
+KILLED B2_pose_check_dropped      unit(333/339 checks passed) twin(1181 decision diffs)
+KILLED stale_check_off            vectors(103/109 match) unit(334/339 checks passed) twin(5328 decision diffs)
+KILLED untrusted_source_off       vectors(98/109 match) unit(317/339 checks passed) twin(4559 decision diffs)
+KILLED lying_cert_off             vectors(107/109 match) unit(337/339 checks passed) twin(644 decision diffs)
+KILLED nan_vx_unchecked           vectors(106/109 match) unit(330/339 checks passed) twin(566 decision diffs)
+KILLED zone_boundary_strict       vectors(106/109 match) unit(335/339 checks passed) twin(785 decision diffs)
+KILLED yaw_cap_off                vectors(106/109 match) unit(330/339 checks passed) twin(590 decision diffs)
+KILLED crc_check_off              vectors(105/109 match) unit(333/339 checks passed) twin(577 decision diffs)
+KILLED negative_range_valid       vectors(108/109 match) unit(338/339 checks passed) twin(1014 decision diffs)
+KILLED stop_zone_ignored          vectors(102/109 match) unit(335/339 checks passed) twin(4726 decision diffs)
+# RESULT: 14/14 mutants killed
+# NOTE: the spec vectors alone miss robot_in_keepout_dropped and B2_pose_check_dropped (vectors_cli uses one fixed robot position outside every box); qnx/tests/monitor_test.c and the twin fuzz kill both. monitor_test and this script are not yet part of 'make host-test'.

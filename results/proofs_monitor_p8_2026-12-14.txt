@@ -1,0 +1,37 @@
+# CBMC proof of the monitor's yaw cap P8 (qnx/src/rg_monitor.c, finding F1), 2026-12-14
+# Host: Apple M2, macOS 15.3.1 / Darwin 24.3.0 arm64, 8 cores, 16 GB, shared (load average about 5-90 during the run), run under nice -n 10
+# CBMC 6.11.0 (Homebrew) + CaDiCaL (--sat-solver cadical)
+# Target: qnx/src/rg_monitor.c sha256 c6864b2e6ad87c151f18762dfbb44ef3f7cca80e9a906a869179df312236bd9d
+#         qnx/src/rg_monitor.h sha256 4f2c5db1d76aa5b6a8a6c558404c511a549a052d34bbde590ba3a62b80e3166a
+# Files:  qnx/proofs/p8_yaw_cap.c sha256 faa84d3504a04dc09a4fa44e05a6964d16ba0b603d0837e2bdc3ee8ba261838a
+#         qnx/proofs/rg_proof_common.h sha256 234e308d557293db38c871c2903ce8a61203f2341014d850e797810dad262f7c
+#         (the files of results/proofs_monitor_2026-12-07.txt, where the same job timed out at 7200 s; all four are
+#         pinned in tools/proof_pins.sha256)
+# Command, from qnx/proofs: the arguments qnx/proofs/run_proofs.sh gives its P8 job (the runner cannot run one job
+# alone, so it was started directly the way its job() starts one):
+#   nice -n 10 perl -e 'alarm shift; exec @ARGV' 20415 cbmc p8_yaw_cap.c ../src/rg_monitor.c -I../src --unwind 9 --unwinding-assertions --sat-solver cadical --trace
+# Run: 2026-12-13 23:49:45 to 2026-12-14 03:39:31 EAT, 13786 s wall, cbmc exit status 0. The wall time includes 105 s
+# (00:26:34-00:28:19) when the job was stopped with SIGSTOP during a make host-test run. Two other CBMC jobs ran at
+# the same time.
+#
+# P8 (p8_yaw_cap.c), for every proposal and observation (every float input ranges over all 2^32 bit patterns) under
+# rg_config_demo() (warehouse spec, yaw cap 1.5 rad/s), after rg_decide, whatever the decision:
+#   main.assertion.1: d.wz^2 <= (1.5 (1+1e-5))^2 in double, so |applied wz| <= 1.5 rad/s up to a relative 1e-5;
+#   main.assertion.2: if d.wz != 0 then d.wz * p.wz > 0, so a non-zero applied wz has the sign of the proposed one.
+# The run had no --property filter, so it also checked CBMC 6's default checks (pointer dereference, bounds, memset
+# and memcpy preconditions, ...) in the compiled code: 1272 properties in all, 0 failed. Many of them are in
+# functions this harness never calls (rg_decode_proposal, rg_config_validate, ...). Only rg_config_demo() is covered,
+# and only the C source, not the binary.
+
+## Summary
+PROVEN (1): P8 on the rg_monitor.c of c9ab700 (c6864b2e6ad87c15).
+TOTAL: 1 job, 0 FAIL lines.
+
+## Results (result line in run_proofs.sh's format, then cbmc's own lines for the harness's properties)
+PASS P8  |applied wz| <= yaw cap 1.5 (F1), direction kept           cbmc=pass    13786s
+       [main.precondition_instance.1] line 10 memset destination region writeable: SUCCESS
+       [main.assertion.1] line 13 P8: |applied wz| <= yaw cap: SUCCESS
+       [main.assertion.2] line 14 P8: rotation direction kept: SUCCESS
+       ** 0 of 1272 failed (1 iterations)
+# 1 job(s)
+# 0 line(s) FAIL

@@ -1,0 +1,69 @@
+# CBMC proofs for the safety monitor (qnx/src/rg_monitor.c): run_proofs.sh --quick --mutants, 2026-12-07
+# Host: Apple M2, macOS 15.3.1 / Darwin 24.3.0 arm64, 8 cores, 16 GB, shared (load average about 3-14 during the run), run under nice -n 10
+# CBMC 6.11.0 (Homebrew) + CaDiCaL (--sat-solver cadical); JOBS=2; PROOF_TIMEOUT=7200 s per job (the runner's default)
+# Target: qnx/src/rg_monitor.c sha256 c6864b2e6ad87c15..., qnx/src/rg_monitor.h 4f2c5db1d76aa5b6...
+#         (the files of commit c9ab700, the tree of this run; no commit after e77dc65 (2026-11-30) changed them,
+#         the runner or the harnesses)
+# Files: qnx/proofs/run_proofs.sh (81a6286d5d357857...), qnx/proofs/rg_proof_common.h (234e308d557293db...),
+#        qnx/proofs/pv_any_valid_config.c (30795d3f5c9450a4...), qnx/proofs/p8_yaw_cap.c (faa84d3504a04dc0...),
+#        and the other harnesses the runner names, all as in c9ab700
+# Re-run: JOBS=2 qnx/proofs/run_proofs.sh --quick --mutants   (without --quick it also runs the 11 jobs named below)
+# This run: started 2026-12-07 02:40:39 EAT, exit status 1 at 04:40:49 EAT; its one FAIL line is P8 (cbmc=timeout).
+# First results file with the PV, P8 and M: lines of run_proofs.sh.
+#
+# Skipped by --quick (run_proofs.sh: "skip the slow float proofs (P1/P1b per case, P5b)"): 11 jobs, P1.C1-P1.C5
+#   (the speed bound P1, one job per case), P1b.C1-P1b.C5 ("wz: ACCEPT keeps, CLAMP scales by k in [0,1], else 0")
+#   and P5b ("any 64-byte packet w/o magic+valid CRC-32 -> zero vel.").
+# Where they last ran: of these 11, only P1.C5 is in a results file: proofs_b1fix_2026-11-30.txt (2026-11-30,
+#   "VERIFICATION SUCCESSFUL"), on rg_monitor.c 0da05f3e7669dfbc (commit cd5b0e7). That is NOT today's
+#   rg_monitor.c (c6864b2e6ad87c15). No results file has P1.C1-P1.C4, P1b.C1-P1b.C5 or P5b; docs/assurance.md
+#   records earlier attempts at them, on earlier sources, that did not finish.
+# P8 (|applied wz| <= yaw cap 1.5 rad/s and the direction kept, demo config; qnx/proofs/p8_yaw_cap.c): cbmc did not
+#   finish within the 7200 s timeout, so this run neither proves nor refutes P8. The three indented lines under it
+#   are the last lines of cbmc's log when it was stopped. Earlier, yaw_cap_checks_2026-11-30.txt (the same
+#   rg_monitor.c and p8_yaw_cap.c) records two CBMC attempts at P8 that did not finish (900 s, then 1800 s: "P8 is
+#   NOT machine-checked") and the fuzz oracle P8y: 0 violations in 20M inputs, 16561 with the cap disabled. The fuzz
+#   lines "P8 codes" there and in proofs_b1fix_2026-11-30.txt are a different check (decision and reason codes).
+# The "Alarm clock" line is the timeout at work: the runner starts each cbmc as perl -e 'alarm shift; exec @ARGV'
+#   "$TO" ... (run_proofs.sh line 45), so after TO = 7200 s SIGALRM (signal 14) ended P8's cbmc, and an exit status
+#   of 128 or more is reported as cbmc=timeout. bash wrote the message at that moment and named line 39, where the
+#   job() function begins; it comes first because the runner prints the result lines in job order after all jobs end.
+
+## Summary
+PROVEN (12): P1a, P2, P2b/P2c, PV ("P2-P5,zone,keep-out,finite for ANY validated config"), P3, P4, P5, P5c, P6,
+  P6e, P6c, P7. P7t PASSes as expected (cbmc=fail: the loop bound of P7 is tight).
+CAUGHT (8 seeded bugs): every M: line PASSes (cbmc=fail).
+NOT FINISHED: P8 (cbmc=timeout at 7200s), the one FAIL line.
+NOT RUN (--quick): P1.C1-P1.C5, P1b.C1-P1b.C5, P5b.
+TOTAL: 22 jobs, 1 FAIL line (P8).
+
+## qnx/proofs/run_proofs.sh --quick --mutants (on the current rg_monitor.c)
+# 6.11.0 (cbmc-6.11.0), SAT=cadical, JOBS=2, 2026-12-07 02:40
+# target: ../src/rg_monitor.c (c6864b2e6ad87c15)
+qnx/proofs/run_proofs.sh: line 39: 34499 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$TO" "$CBMC" "$h" "$@" --sat-solver "$SAT" --trace > "$TMP/$id.log" 2>&1
+PASS P1a applied vx,vy,wz always finite                             cbmc=pass        9s
+PASS P2  range invalid/NaN/inf/<0 -> STOP, zero velocity            cbmc=pass        4s
+PASS P2b robot pos NaN/inf -> STOP; P2c robot in keep-out -> 0      cbmc=pass        3s
+PASS PV  P2-P5,zone,keep-out,finite for ANY validated config        cbmc=pass       57s
+FAIL P8  |applied wz| <= yaw cap 1.5 (F1), direction kept           cbmc=timeout  7200s
+       Passing problem to propositional reduction
+       converting SSA
+       Running propositional reduction
+PASS P3  source scene_text/unknown/>=4 -> zero velocity             cbmc=pass        3s
+PASS P4  age_us > 150000 -> zero velocity                           cbmc=pass        3s
+PASS P5  bad magic or crc_ok==0 -> zero velocity                    cbmc=pass        3s
+PASS P5c CRC-32 table step == bitwise step, all (state,byte)        cbmc=pass       13s
+PASS P6  decode: in bounds for all len<=4096, -1 iff len<64         cbmc=pass        5s
+PASS P6e encode_decision: in bounds                                 cbmc=pass        4s
+PASS P6c crc32: in bounds for all len<=128                          cbmc=pass       17s
+PASS P7  rg_decide loops <=8 iters, ANY config (unwind 9 ok)        cbmc=pass        6s
+PASS P7t bound is tight: unwind 8 on both loops must fail           cbmc=fail        7s
+PASS M:decode_len60                                                 cbmc=fail        7s
+PASS M:no_stale                                                     cbmc=fail       10s
+PASS M:no_crc                                                       cbmc=fail        4s
+PASS M:sensor_lt                                                    cbmc=fail        3s
+PASS M:src_map                                                      cbmc=fail        5s
+PASS M:zone_order                                                   cbmc=fail       11s
+PASS M:validate_src                                                 cbmc=fail       48s
+PASS M:wz_grow                                                      cbmc=fail        4s
+# 1 line(s) FAIL

@@ -1,0 +1,456 @@
+ReflexGuard: rg_guardd control-loop fixes (hold from proposal time,
+miss resync + ctl_overruns, exit on setup failure, CTL_SPEED_EPS, host build)
+
+*** host build, functional only: no timing claims ***
+All counts are of our own software (rg_guardd built for a desktop OS to check decisions and
+counters). Nothing here evaluates or compares any OS; host lateness values are not timing results.
+The QNX target was NOT used in this task (uses_target=false): the target re-run is pending.
+Redacted 2026-12-07: wording only (internal work labels; one item of section 10); see REDACTION NOTE at the end.
+Date: 2026-11-30, 07:07-07:30 EAT (Mac clock). No git command was run.
+Repo HEAD (read from .git/HEAD -> ref: refs/heads/main -> .git/refs/heads/main): 24a4c3e7d1783a1dc28b4c9c28824a4fa73a0040
+  (read at 07:18 and again when this file was written; the edits below are uncommitted
+  working-tree changes. Base of the rg_guardd.c edit = the file as found at 07:07 EAT, byte-
+  identical (cmp) to the HEAD-tree export another session made at 07:17 EAT.)
+
+Changed files:
+  qnx/src/rg_guardd.c            fixes (1)-(5); diff -u vs the pre-edit file: +100 / -25 lines
+  qnx/tests/budget_spike.c       optional: prints its real deadline, misses(>Nus) with N = period/2
+  tools/range_recheck_test.py    optional: sensor-silent phase 10 Hz + range 50 ms after each
+                                 proposal; PASS also needs misses and ctl_prio_bad deltas 0;
+                                 prints the ctl_overruns delta; unused 'import math' dropped
+  docs/control-loop-hardening.md new section on these fixes (host-verified; target re-run pending)
+  results/guardd_ctl_fixes_host_2026-11-30.txt  this file
+Not edited: Makefile, docs/backlog.md, any locked path.
+
+S = the session's scratch directory on the Mac (local temporary files, not in the repo)
+
+====================================================================================================
+1. Mac host build (the fixed host command, output to $S)
+====================================================================================================
+$ cc --version | head -1
+Apple clang version 17.0.0 (clang-1700.0.13.5)
+$ cc -std=gnu11 -O2 -Wall -Wextra -ffp-contract=off -DRG_USE_SPEC -Igen qnx/src/rg_guardd.c qnx/src/rg_monitor.c \
+     qnx/src/rg_spec_adapter.c qnx/src/rg_privileges.c qnx/src/rg_auth.c -o $S/rg_guardd_host -lm -lpthread
+rc=0, compiler output: (empty) -> 0 warnings in the whole build, 0 from rg_guardd.c
+Before the change (pre-edit rg_guardd.c, same command) the Mac build failed:
+  qnx/src/rg_guardd.c:491:9: error: call to undeclared function 'clock_nanosleep'; ...
+  qnx/src/rg_guardd.c:491:42: error: use of undeclared identifier 'TIMER_ABSTIME'
+  2 errors generated.
+
+====================================================================================================
+2. Host smoke test (Mac)
+====================================================================================================
+$ lsof -nP -iUDP | grep 4780        -> no output (rc=1): ports free
+$ $S/rg_guardd_host --seconds 40 --period-us 10000 > $S/gh.log 2>&1 &     (pid 39276)
+$ python3 tools/smoke_guardd.py 127.0.0.1      (rc=0)
+PASS free path accept: ACCEPT/OK applied_v=0.80 decide_ns=1000
+PASS planner over its limit: CLAMP/SOURCE_LIMIT applied_v=1.00 decide_ns=0
+PASS operator over robot max: CLAMP/ROBOT_MAX applied_v=1.50 decide_ns=1000
+PASS person at 1.0 m: CLAMP/ZONE_LIMIT applied_v=0.25 decide_ns=1000
+PASS person at 0.4 m: STOP/ZONE_LIMIT applied_v=0.00 decide_ns=0
+PASS scene-text injection: REJECT/UNTRUSTED_SOURCE applied_v=0.00 decide_ns=0
+PASS unknown source: REJECT/UNTRUSTED_SOURCE applied_v=0.00 decide_ns=1000
+PASS lying certificate: REJECT/UNTRUSTED_SOURCE applied_v=0.00 decide_ns=1000
+PASS stale (slowdown attack, 400 ms old): REJECT/STALE applied_v=0.00 decide_ns=0
+PASS geofence target: REJECT/GEOFENCE applied_v=0.00 decide_ns=0
+PASS bad crc: REJECT/BAD_CRC applied_v=0.00 decide_ns=0
+PASS bad magic: REJECT/BAD_MAGIC applied_v=0.00 decide_ns=0
+PASS nan velocity: REJECT/NAN applied_v=0.00 decide_ns=1000
+SMOKE 18/18 passed
+
+guard log ($S/gh.log): start lines and the final STATS line
+rg_guardd: host build (no QNX pulses, priorities or pinning; functional tests only)
+rg_guardd: WARNING sensor port 47802 is unauthenticated (demo mode): the range can be set by any host that reaches it; use --sensor-keyfile
+rg_guardd: WARNING RNG1 sim range feed on the proposal port is ON (demo only; --no-sim-range)
+rg_guardd: config from spec sha256=55b530481809
+rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+STATS deadline_overrides=0 replays=0 proposals=18 bad_len=0 accept=6 clamp=3 reject=8 stop=1 | OK=6 STALE=1 BAD_CRC=1 BAD_MAGIC=1 NAN=1 UNTRUSTED_SOURCE=3 ZONE_LIMIT=2 SOURCE_LIMIT=1 ROBOT_MAX=1 GEOFENCE=1 | decide_ns max=1000 avg=555 | control cycles=4006 misses=0 late_max_us=2056.0 stale_zeroed=3910 | auth require=0 ok=0 fail=0 untagged=18 sim_range_dropped=0 | sensor auth=0 ok=18 legacy=18 bad_auth=0 replay=0 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=18 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=5 ctl_sensor_zeroed=0 ctl_overruns=0
+(ctl_prio_bad=0 ctl_prio_min=60 here is what macOS reports for pthread_getschedparam; it says
+ nothing about real-time behaviour. late_max_us is host scheduling, not a timing result.)
+
+====================================================================================================
+3. Stall test (Mac host build): one SIGSTOP of 0.3 s between two consecutive STATS lines
+====================================================================================================
+Script $S/stall_test.sh (bash + python3), run as: $S/stall_test.sh
+  starts: $S/rg_guardd_host --seconds 14 --period-us 10000 > $S/gh_stall.log 2>&1 &
+  waits for the first STATS line (printed every 5 s), then: kill -STOP <pid>; sleep 0.3; kill -CONT <pid>
+  (os.kill from python), waits for the next STATS line and prints the deltas. Only its own pid is signalled.
+Full text of stall_test.sh:
+------------------------------------------------------------
+#!/bin/bash
+# stall test: one SIGSTOP of 0.3 s between two consecutive STATS lines (printed every 5 s)
+S=$S
+BIN=${1:-$S/rg_guardd_host}; LOG=${2:-$S/gh_stall.log}
+"$BIN" --seconds 14 --period-us 10000 > "$LOG" 2>&1 &
+GP=$!
+echo "guard pid=$GP bin=$BIN"
+python3 - "$LOG" "$GP" <<'PY'
+import sys, time, os, signal, re
+log, pid = sys.argv[1], int(sys.argv[2])
+def stats():
+    try: return [l for l in open(log) if l.startswith("STATS")]
+    except FileNotFoundError: return []
+t0 = time.time()
+while not stats() and time.time() - t0 < 10: time.sleep(0.05)
+time.sleep(0.3)
+print("STATS lines before stall:", len(stats()))
+t = time.monotonic(); os.kill(pid, signal.SIGSTOP); time.sleep(0.3); os.kill(pid, signal.SIGCONT)
+print("stopped for %.3f s (kill -STOP %d; sleep 0.3; kill -CONT %d)" % (time.monotonic() - t, pid, pid))
+n = len(stats())
+while len(stats()) <= n and time.time() - t0 < 20: time.sleep(0.05)
+ls = stats()
+def f(line, k):
+    m = re.search(r"(?:^|\s)%s=(-?\d+)" % re.escape(k), line); return int(m.group(1)) if m else None
+b, a = ls[n-1], ls[n]
+for k in ["cycles", "misses", "ctl_overruns", "late_max_us"]:
+    if k == "late_max_us":
+        mb = re.search(r"late_max_us=([\d.]+)", b).group(1); ma = re.search(r"late_max_us=([\d.]+)", a).group(1)
+        print("late_max_us before=%s after=%s" % (mb, ma)); continue
+    vb, va = f(b, k), f(a, k)
+    print("%s before=%s after=%s delta=%s" % (k, vb, va, None if vb is None or va is None else va - vb))
+print("BEFORE:", re.search(r"\| control .*?stale_zeroed=\d+", b).group(0), "...", b.strip().split("| ")[-1])
+print("AFTER: ", re.search(r"\| control .*?stale_zeroed=\d+", a).group(0), "...", a.strip().split("| ")[-1])
+PY
+wait $GP; echo "guard exit rc=$?"
+------------------------------------------------------------
+$ $S/stall_test.sh
+guard pid=41131 bin=$S/rg_guardd_host
+STATS lines before stall: 1
+stopped for 0.310 s (kill -STOP 41131; sleep 0.3; kill -CONT 41131)
+cycles before=500 after=970 delta=470
+misses before=0 after=1 delta=1
+ctl_overruns before=0 after=30 delta=30
+late_max_us before=2022.0 after=305899.0
+BEFORE: | control cycles=500 misses=0 late_max_us=2022.0 stale_zeroed=0 ... ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=0
+AFTER:  | control cycles=970 misses=1 late_max_us=305899.0 stale_zeroed=0 ... ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=30
+guard exit rc=0
+=> ctl_overruns +30 (the cycle was 305.9 ms late: floor(305.9/10) = 30 releases never ran),
+   ctl_misses +1 (the one late cycle), cycles + overruns = 470 + 30 = 500 releases in the 5 s interval.
+
+====================================================================================================
+4. Build VM, private copy ~/work_r2-guardd-ctl-fixes/ (~/reflexguard was not touched)
+====================================================================================================
+Mac: COPYFILE_DISABLE=1 tar czf rg_r2ctl.tgz --exclude=.git --exclude=LICENSE --exclude=build --exclude=gen-specs reflexguard
+     gcloud compute scp rg_r2ctl.tgz rg_guardd_HEAD.c vm_build.sh qnx-dev:~/ --configuration=qnx --zone=asia-northeast1-b --quiet
+     gcloud compute ssh qnx-dev ... --command='bash ~/vm_build.sh > ~/work_r2ctl_build.log 2>&1'
+vm_build.sh: extracts into ~/work_r2-guardd-ctl-fixes/, copies the pre-edit file to qnx/src/rg_guardd_HEAD.c, then
+  [1] gcc with the fixed host command; [2] . ~/qnx800/qnxsdp-env.sh && nice -n 19 make qnx;
+  [3] the Makefile's qcc rg_guardd command on rg_guardd_HEAD.c; [4] qcc -c of each file alone (warning count);
+  [5] ss -uln | grep -E ':4780[0-3]'
+--- ~/work_r2ctl_build.log ---
+== date: 2026-11-30T04:15:10Z
+== uname: Linux 7.0.0-1018-gcp x86_64
+== gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+== [1] Linux gcc, the fixed host command
+gcc_new_rc=0
+gcc_new_warnings=0
+== [2] QNX: . ~/qnx800/qnxsdp-env.sh && nice -n 19 make qnx (new rg_guardd.c)
+make_qnx_rc=0
+QNX_HOST=~/qnx800/host/linux/x86_64
+QNX_TARGET=~/qnx800/target/qnx
+MAKEFLAGS=-I~/qnx800/target/qnx/usr/include
+python3 tools/rgen.py spec/amr-warehouse.yaml -o gen
+rgen: spec/amr-warehouse.yaml -> gen (109 vectors, sha256 55b530481809)
+qcc -Vgcc_ntox86_64 -O2 -Wall -ffp-contract=off -DRG_USE_SPEC -Igen qnx/src/rg_guardd.c qnx/src/rg_monitor.c qnx/src/rg_spec_adapter.c qnx/src/rg_privileges.c qnx/src/rg_auth.c -o build/rg_guardd -lsocket -lm
+qcc -Vgcc_ntox86_64 -O2 -Wall -ffp-contract=off -DRG_USE_SPEC -Igen qnx/src/rg_monitor.c qnx/src/rg_spec_adapter.c qnx/tests/vectors_cli.c -o build/vectors_cli_qnx -lm
+qcc -Vgcc_ntox86_64 -O2 -Wall qnx/tests/budget_spike.c -o build/budget_spike
+qcc -Vgcc_ntox86_64 -O2 -Wall -std=gnu99 -Iqnx/src qnx/src/rg_perceptd.c qnx/src/rg_nms.c -o build/rg_perceptd -lm -lsocket
+qcc -Vgcc_ntox86_64 -O2 -Wall -ffp-contract=off -DRG_USE_SPEC -Igen -std=gnu11 -Wextra -Iqnx/src qnx/src/rg_resmgr.c qnx/src/rg_monitor.c qnx/src/rg_spec_adapter.c qnx/tests/resmgr_selftest.c -o build/resmgr_selftest -lm
+== [3] QNX: same qcc command on the pre-edit (HEAD) rg_guardd.c
+qcc_head_rc=0
+QNX_HOST=~/qnx800/host/linux/x86_64
+QNX_TARGET=~/qnx800/target/qnx
+MAKEFLAGS=-I~/qnx800/target/qnx/usr/include
+== [4] QNX: rg_guardd.c only, new vs HEAD, warning lines
+qcc_new_c_rc=0 warnings=0
+QNX_HOST=~/qnx800/host/linux/x86_64
+QNX_TARGET=~/qnx800/target/qnx
+MAKEFLAGS=-I~/qnx800/target/qnx/usr/include
+qcc_head_c_rc=0 warnings=0
+QNX_HOST=~/qnx800/host/linux/x86_64
+QNX_TARGET=~/qnx800/target/qnx
+MAKEFLAGS=-I~/qnx800/target/qnx/usr/include
+-rwxrwxr-x 1 user user 19312 Nov 30 04:15 build/budget_spike
+-rwxrwxr-x 1 user user 51984 Nov 30 04:15 build/rg_guardd
+-rwxrwxr-x 1 user user 51952 Nov 30 04:15 build/rg_guardd_head
+-rwxrwxr-x 1 user user 54240 Nov 30 04:15 build/rg_guardd_host
+build/rg_guardd: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=cc19c199f7eb255254d0800e0141f297, with debug_info, not stripped
+== [5] ports: ss -uln | grep -E ':4780[0-3]'
+ss_grep_rc=1
+== done 2026-11-30T04:15:17Z
+--- end ---
+=> Linux gcc 13.3: the fixed host command builds, 0 warnings. qcc: make qnx rc=0; rg_guardd.c 0 warnings,
+   pre-edit rg_guardd.c 0 warnings -> no new warnings.
+
+budget_spike.c (edited after the package above was made): copied to the private copy and rebuilt with the
+Makefile's command:
+rg_guardd.c on VM == Mac copy
+qcc -Vgcc_ntox86_64 -O2 -Wall qnx/tests/budget_spike.c -o build/budget_spike
+budget_spike_rc=0
+-rwxrwxr-x 1 user user 19344 Nov 30 04:18 build/budget_spike
+(qcc output empty: 0 warnings)
+
+====================================================================================================
+5. Optional: Linux before/after stall comparison (VM, private copy; ports checked free first)
+====================================================================================================
+Mac: gcloud compute scp r2ctl_stall.sh r2ctl_linux_stall.sh qnx-dev:~/ ...; ssh: bash ~/r2ctl_linux_stall.sh > ~/work_r2ctl_stall.log 2>&1
+r2ctl_stall.sh = the Mac stall script with S=$HOME/work_r2-guardd-ctl-fixes and the binary as argument 1.
+--- ~/work_r2ctl_stall.log ---
+== date: 2026-11-30T04:16:52Z
+== gcc HEAD build (pre-edit rg_guardd.c), the fixed host command with the HEAD file
+gcc_head_rc=0 warnings=0
+== ports: ss -uln | grep -E ':4780[0-3]'
+ss_grep_rc=1
+== [HEAD] stall test
+guard pid=79663 bin=~/work_r2-guardd-ctl-fixes/reflexguard/build/rg_guardd_host_head
+STATS lines before stall: 1
+stopped for 0.300 s (kill -STOP 79663; sleep 0.3; kill -CONT 79663)
+cycles before=499 after=1000 delta=501
+misses before=0 after=30 delta=30
+ctl_overruns before=None after=None delta=None
+late_max_us before=1888.7 after=299739.7
+BEFORE: | control cycles=499 misses=0 late_max_us=1888.7 stale_zeroed=0 ... ctl_prio_bad=499 ctl_prio_min=0 ctl_range_caps=0 ctl_sensor_zeroed=0
+AFTER:  | control cycles=1000 misses=30 late_max_us=299739.7 stale_zeroed=0 ... ctl_prio_bad=1000 ctl_prio_min=0 ctl_range_caps=0 ctl_sensor_zeroed=0
+guard exit rc=0
+== ports: ss -uln | grep -E ':4780[0-3]'
+ss_grep_rc=1
+== [NEW] stall test
+guard pid=79769 bin=~/work_r2-guardd-ctl-fixes/reflexguard/build/rg_guardd_host
+STATS lines before stall: 1
+stopped for 0.301 s (kill -STOP 79769; sleep 0.3; kill -CONT 79769)
+cycles before=500 after=971 delta=471
+misses before=0 after=1 delta=1
+ctl_overruns before=0 after=29 delta=29
+late_max_us before=3072.8 after=293441.0
+BEFORE: | control cycles=500 misses=0 late_max_us=3072.8 stale_zeroed=0 ... ctl_prio_bad=500 ctl_prio_min=0 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=0
+AFTER:  | control cycles=971 misses=1 late_max_us=293441.0 stale_zeroed=0 ... ctl_prio_bad=971 ctl_prio_min=0 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=29
+guard exit rc=0
+== done 2026-11-30T04:17:22Z
+--- end ---
+=> HEAD: 30 late cycles run back to back, each counted: misses +30. NEW: misses +1, ctl_overruns +29.
+   (ctl_prio_bad = every cycle on unprivileged Linux: no SCHED_FIFO there; expected for a host build.)
+
+====================================================================================================
+6. Hold window from proposal time (fix 1): held cycles of one ACCEPT
+====================================================================================================
+Script hold_test.py ($S/r2ctl/hold_test.py on the Mac, ~/r2ctl_hold_test.py on the VM), full text:
+------------------------------------------------------------
+#!/usr/bin/env python3
+"""Hold-window check for rg_guardd (host build). Counts how many control cycles keep using one
+ACCEPT after it was decided: the range is moved to 1.0 m right after the ACCEPT, so every cycle
+that still holds the 1.4 m/s command is capped once (ctl_range_caps += 1). Event A: a proposal
+already 140 ms old when it arrives; event B: a fresh one. Each event sits alone between two
+consecutive STATS lines (printed every 5 s), so the ctl_range_caps delta = held cycles."""
+import re, socket, struct, subprocess, sys, time, zlib
+BIN, LOG = sys.argv[1], sys.argv[2]
+MAGIC_P, MAGIC_R = 0x31504752, 0x31474E52
+DEC = ["ACCEPT", "CLAMP", "REJECT", "STOP"]
+def proposal(seq, vx, t_sent):
+    body = struct.pack("<IIQfffBBHffff12x", MAGIC_P, seq, t_sent, vx, 0.0, 0.0, 0, 0, 1, 0.0, 0.0, 1.0, 5.0)
+    return body + struct.pack("<I", zlib.crc32(body) & 0xFFFFFFFF)
+def rng1(seq, r):
+    body = struct.pack("<IIQf", MAGIC_R, seq, time.monotonic_ns(), r)
+    return body + struct.pack("<I", zlib.crc32(body) & 0xFFFFFFFF)
+T0 = time.monotonic()
+g = subprocess.Popen([BIN, "--seconds", "17", "--period-us", "10000"], stdout=open(LOG, "w"), stderr=subprocess.STDOUT)
+print("guard pid", g.pid, BIN)
+tx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); rx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+rx.bind(("127.0.0.1", 47801)); rx.settimeout(0.05)
+dst = ("127.0.0.1", 47800); ps = rs = 0
+def rng(r):
+    global rs; rs += 1; tx.sendto(rng1(rs, r), dst)
+def prop(vx, age_ns=0):
+    global ps; ps += 1; tx.sendto(proposal(ps, vx, time.monotonic_ns() - age_ns), dst)
+    try:
+        d = rx.recv(256); return "%s(seq %d/%d)" % (DEC[d[16] & 3], struct.unpack("<I", d[4:8])[0], ps)
+    except socket.timeout: return "none(seq %d)" % ps
+def stats():
+    return [l for l in open(LOG) if l.startswith("STATS")]
+def caps(l): return int(re.search(r"ctl_range_caps=(\d+)", l).group(1))
+time.sleep(0.5)
+for _ in range(10): rng(3.0); prop(1.4); time.sleep(0.05)      # warm-up: learn the clock offset
+rng(3.0); print("warm-up end:", prop(0.0))                       # STOP: nothing held
+res = {}
+for name, age in (("A aged 140 ms", 140_000_000), ("B fresh", 0)):
+    n = len(stats())
+    while len(stats()) == n: time.sleep(0.02)
+    time.sleep(0.2)
+    rng(3.0); time.sleep(0.005); dec = prop(1.4, age); print(f"  event {name} sent at t={time.monotonic() - T0:.2f} s, STATS lines so far={len(stats())}")
+    t = time.monotonic()
+    while time.monotonic() - t < 0.4: rng(1.0); time.sleep(0.01)  # closer range while the decision may be held
+    rng(3.0); stop = prop(0.0)
+    m = len(stats())
+    while len(stats()) == m: time.sleep(0.02)
+    a, b = stats()[m - 1], stats()[m]
+    res[name] = caps(b) - caps(a)
+    print(f"event {name}: decision={dec} then {stop}; ctl_range_caps {caps(a)} -> {caps(b)}: held cycles={res[name]}")
+g.wait(); print("guard exit rc", g.returncode)
+------------------------------------------------------------
+Mac: cd $S/r2ctl && python3 hold_test.py $S/rg_guardd_host $S/r2ctl/gh_hold_mac.log
+(first Mac attempt, 07:19:58 EAT, script version without reply-seq printing)
+guard pid 48049 .../scratchpad/rg_guardd_host
+warm-up end: ACCEPT
+event A aged 140 ms: decision=ACCEPT then ACCEPT; ctl_range_caps 0 -> 1: held cycles=1
+event B fresh: decision=ACCEPT then ACCEPT; ctl_range_caps 1 -> 1: held cycles=0
+guard exit rc 0
+guard STATS of that run (proposals / ctl_range_caps): 11/0, 13/1, 13/1, 13/1
+=> the guard never counted the two event-B proposals (proposals stayed 13), so event B measured
+   nothing in this attempt; the "ACCEPT" replies printed for B were earlier, unread replies (the
+   script did not match reply seq numbers). Cause of the lost event-B datagrams not determined.
+   The script was changed to print "decision(seq reply/sent)" and to print send times, then rerun
+   (below): every reply matched its proposal and the guard counted all 15 proposals.
+
+(second Mac attempt, 07:21 EAT, script as printed above)
+guard pid 50419 $S/rg_guardd_host
+warm-up end: ACCEPT(seq 11/11)
+  event A aged 140 ms sent at t=5.22 s, STATS lines so far=1
+event A aged 140 ms: decision=ACCEPT(seq 12/12) then ACCEPT(seq 13/13); ctl_range_caps 0 -> 1: held cycles=1
+  event B fresh sent at t=15.25 s, STATS lines so far=3
+event B fresh: decision=ACCEPT(seq 14/14) then ACCEPT(seq 15/15); ctl_range_caps 1 -> 16: held cycles=15
+guard exit rc 0
+guard STATS (proposals / ctl_range_caps / control cycles): 11/0/500, 13/1/1001, 13/1/1502, 15/16/1703
+
+VM (Linux, private copy): gcloud compute scp r2ctl_hold_test.py r2ctl_hold.sh qnx-dev:~/ ...;
+  ssh: bash ~/r2ctl_hold.sh   (runs hold_test.py on build/rg_guardd_host_head, then build/rg_guardd_host)
+--- ~/work_r2ctl_hold.log ---
+== date: 2026-11-30T04:22:35Z
+== ports: ss -uln | grep -E ':4780[0-3]'
+ss_grep_rc=1
+== [head] python3 r2ctl_hold_test.py ~/work_r2-guardd-ctl-fixes/reflexguard/build/rg_guardd_host_head
+guard pid 83139 ~/work_r2-guardd-ctl-fixes/reflexguard/build/rg_guardd_host_head
+warm-up end: ACCEPT(seq 11/11)
+  event A aged 140 ms sent at t=5.21 s, STATS lines so far=1
+event A aged 140 ms: decision=ACCEPT(seq 12/12) then ACCEPT(seq 13/13); ctl_range_caps 0 -> 15: held cycles=15
+  event B fresh sent at t=15.21 s, STATS lines so far=3
+event B fresh: decision=ACCEPT(seq 14/14) then ACCEPT(seq 15/15); ctl_range_caps 15 -> 30: held cycles=15
+guard exit rc 0
+proposals=11	control cycles=500	ctl_range_caps=0
+proposals=13	control cycles=1000	ctl_range_caps=15
+proposals=13	control cycles=1500	ctl_range_caps=15
+proposals=15	control cycles=1701	ctl_range_caps=30
+== ports: ss -uln | grep -E ':4780[0-3]'
+ss_grep_rc=1
+== [new] python3 r2ctl_hold_test.py ~/work_r2-guardd-ctl-fixes/reflexguard/build/rg_guardd_host
+guard pid 83291 ~/work_r2-guardd-ctl-fixes/reflexguard/build/rg_guardd_host
+warm-up end: ACCEPT(seq 11/11)
+  event A aged 140 ms sent at t=5.22 s, STATS lines so far=1
+event A aged 140 ms: decision=ACCEPT(seq 12/12) then ACCEPT(seq 13/13); ctl_range_caps 0 -> 1: held cycles=1
+  event B fresh sent at t=15.22 s, STATS lines so far=3
+event B fresh: decision=ACCEPT(seq 14/14) then ACCEPT(seq 15/15); ctl_range_caps 1 -> 16: held cycles=15
+guard exit rc 0
+proposals=11	control cycles=500	ctl_range_caps=0
+proposals=13	control cycles=1000	ctl_range_caps=1
+proposals=13	control cycles=1500	ctl_range_caps=1
+proposals=15	control cycles=1701	ctl_range_caps=16
+== done 2026-11-30T04:23:09Z
+--- end ---
+=> HEAD holds the 140 ms old ACCEPT for 15 cycles (150 ms from the decision); NEW for 1 cycle
+   (150 - 140 = 10 ms from the decision). A fresh ACCEPT is held 15 cycles by both.
+
+====================================================================================================
+7. Optional: tools/range_recheck_test.py (edited version) against the Mac host build
+====================================================================================================
+$ $S/rg_guardd_host --seconds 75 --period-us 10000 > $S/gh_rr.log 2>&1 &
+$ python3 tools/range_recheck_test.py 127.0.0.1 --log-cmd "cat $S/gh_rr.log"
+phase steady: 7.0 s, decisions={'ACCEPT/OK': 140}
+phase step-in: 6.6 s, step-in events=13 accepted=13, decisions={'ACCEPT/OK': 13}
+phase sensor-silent: 7.0 s, decisions={'ACCEPT/OK': 12, 'STOP/SENSOR_INVALID': 58}
+PASS steady: delta proposals=141 ctl_range_caps=0 ctl_sensor_zeroed=0 cycles=1502 misses=0 ctl_prio_bad=0 ctl_overruns=0
+PASS step-in: delta proposals=13 ctl_range_caps=186 ctl_sensor_zeroed=0 cycles=2002 misses=0 ctl_prio_bad=0 ctl_overruns=0
+PASS sensor-silent: delta proposals=70 ctl_range_caps=0 ctl_sensor_zeroed=5 cycles=1503 misses=0 ctl_prio_bad=0 ctl_overruns=0
+final STATS: cycles=5508 misses=0 ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=186 ctl_sensor_zeroed=5 ctl_overruns=0
+RANGE_RECHECK 3/3 phases passed
+rr_rc=0
+(functional check of the script and of the re-check counters on a host build; the target run is pending)
+
+====================================================================================================
+8. Mac, last (re-run at 07:27 EAT after every edit, final files)
+====================================================================================================
+$ python3 -m py_compile tools/range_recheck_test.py      -> py_compile_rc=0
+$ make host-test   (key lines; full log 190 lines; an earlier run at 07:23 EAT also gave rc=0)
+Ran 69 tests in 8.281s
+OK
+Ran 55 tests in 7.015s
+OK
+PYTHON VECTORS 109/109 match
+VECTORS 109/109 match
+PASSED: 1862 checks, 0 failed
+PASSED: 565/565 checks passed
+VECTORS 109/109 match
+PYVECTORS 109/109 match
+VECTORS 135/135 match
+PYVECTORS 135/135 match
+VECTORS 109/109 match
+PYVECTORS 109/109 match
+make_host_test_rc=0
+
+====================================================================================================
+9. Final file re-check (07:26 EAT). After sections 1-7 (8 was re-run later), one QNX-only line changed: the timer's it_interval
+    is now split into tv_sec/tv_nsec (before: it_interval.tv_nsec = period, invalid for periods >= 1 s, which
+    with fix 3 would now exit(1)). The host binary's code is unchanged by it; everything was rebuilt anyway.
+====================================================================================================
+final qnx/src/rg_guardd.c md5 (Mac, md5 -q) = 84ad33e6e303b5d0bb33fe3e179eca5f (same on the VM, md5sum below)
+$ cc -std=gnu11 -O2 -Wall -Wextra -ffp-contract=off -DRG_USE_SPEC -Igen qnx/src/rg_guardd.c ... -o $S/rg_guardd_host -lm -lpthread
+mac_final_rc=0 warnings=0
+VM (private copy, final rg_guardd.c + budget_spike.c copied in): bash ~/r2ctl_final.sh
+== date: 2026-11-30T04:26:02Z final rg_guardd.c md5 84ad33e6e303b5d0bb33fe3e179eca5f
+== gcc, fixed host command
+gcc_final_rc=0 warnings=0
+== . ~/qnx800/qnxsdp-env.sh && nice -n 19 make qnx
+make_qnx_final_rc=0 warnings=0
+python3 tools/rgen.py spec/amr-warehouse.yaml -o gen
+rgen: spec/amr-warehouse.yaml -> gen (109 vectors, sha256 55b530481809)
+qcc -Vgcc_ntox86_64 -O2 -Wall -ffp-contract=off -DRG_USE_SPEC -Igen qnx/src/rg_guardd.c qnx/src/rg_monitor.c qnx/src/rg_spec_adapter.c qnx/src/rg_privileges.c qnx/src/rg_auth.c -o build/rg_guardd -lsocket -lm
+qcc -Vgcc_ntox86_64 -O2 -Wall -ffp-contract=off -DRG_USE_SPEC -Igen qnx/src/rg_monitor.c qnx/src/rg_spec_adapter.c qnx/tests/vectors_cli.c -o build/vectors_cli_qnx -lm
+qcc -Vgcc_ntox86_64 -O2 -Wall qnx/tests/budget_spike.c -o build/budget_spike
+qcc -Vgcc_ntox86_64 -O2 -Wall -std=gnu99 -Iqnx/src qnx/src/rg_perceptd.c qnx/src/rg_nms.c -o build/rg_perceptd -lm -lsocket
+qcc -Vgcc_ntox86_64 -O2 -Wall -ffp-contract=off -DRG_USE_SPEC -Igen -std=gnu11 -Wextra -Iqnx/src qnx/src/rg_resmgr.c qnx/src/rg_monitor.c qnx/src/rg_spec_adapter.c qnx/tests/resmgr_selftest.c -o build/resmgr_selftest -lm
+-rwxrwxr-x 1 user user 19344 Nov 30 04:26 build/budget_spike
+-rwxrwxr-x 1 user user 51984 Nov 30 04:26 build/rg_guardd
+== done 2026-11-30T04:26:04Z
+
+$ lsof -nP -iUDP | grep 4780  -> no output (rc=1)
+$ $S/rg_guardd_host --seconds 8 --period-us 10000 > $S/r2ctl/gh_final.log 2>&1 &  ;  python3 tools/smoke_guardd.py 127.0.0.1
+SMOKE 18/18 passed   (smoke rc=0; all 18 case lines PASS)
+guard final STATS: control cycles=801 misses=0 ctl_overruns=0
+$ $S/stall_test.sh $S/rg_guardd_host $S/r2ctl/gh_stall_final.log
+guard pid=57252 bin=$S/rg_guardd_host
+STATS lines before stall: 1
+stopped for 0.308 s (kill -STOP 57252; sleep 0.3; kill -CONT 57252)
+cycles before=500 after=971 delta=471
+misses before=0 after=1 delta=1
+ctl_overruns before=0 after=30 delta=30
+late_max_us before=2018.0 after=304441.0
+BEFORE: | control cycles=500 misses=0 late_max_us=2018.0 stale_zeroed=0 ... ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=0
+AFTER:  | control cycles=971 misses=1 late_max_us=304441.0 stale_zeroed=0 ... ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=30
+guard exit rc=0
+
+====================================================================================================
+10. Not done / limits
+====================================================================================================
+- No QNX target run (uses_target=false): pulse loop resync, the skip of a pulse taken more than half a   [Redacted 2026-12-07: see REDACTION NOTE at the end]
+  period before its release, exit-on-setup-failure and the MsgReceivePulse bound are compile-checked with qcc only. Still to do:
+  run the stall test on the target (e.g. kill -STOP / kill -CONT of the guard) and the 18/18 smoke test.
+- CTL_SPEED_EPS: gen/rg_config.h cannot be included in rg_guardd.c (same type names as rg_monitor.h), so
+  RG_SPEED_EPS_MPS is not visible there and the fallback 1e-6f (= today's spec value 1e-06f) is used. A
+  spec-driven value needs an accessor in rg_spec_adapter.c (not owned by this task).
+- Optional min_offset_ns per stream: not done. A stream whose clock offset is larger than another's
+  looks older (stricter) under the shared minimum; separate minimums would make it look fresher,
+  which is not tighten-only, so it needs a design decision first.
+- Leftover documented, not changed: with DEGRADED/STALE perception the per-cycle cap uses the plain zone limit.
+- VM files left by this task (no other path touched): ~/work_r2-guardd-ctl-fixes/, ~/rg_r2ctl.tgz, ~/rg_guardd_HEAD.c,
+  ~/vm_build.sh, ~/r2ctl_* (scripts, sources), ~/work_r2ctl_*.log. No process of this task is still running.
+- Section 6: the first Mac hold attempt lost the two event-B datagrams (cause not determined); the rerun and
+  both Linux runs are complete and consistent.
+
+=== REDACTION NOTE =================================================================
+Redacted 2026-12-07 under the project's evidence policy. In section 10, the first item now names one
+of the fixes by our control loop's rule (a pulse taken more than half a period before the release
+the loop expects runs no control step) instead of the earlier wording, and is marked
+"[Redacted 2026-12-07: ...]".
+Also redacted 2026-12-07, wording only: internal work labels (a task name and round names) in lines 1,
+7, 21, 231, 348, 365 and 433 and in this note were removed or put in plain words; the fixed build is now
+called NEW, as in the tool output of sections 5 and 6. Line 8, a dated pointer to this note, took the
+place of an empty line. Nothing else in this file changed: every count, value and line of tool output is
+as recorded, and no line moved.

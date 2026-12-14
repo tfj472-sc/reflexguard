@@ -1,0 +1,78 @@
+# ReflexGuard safety specification: hospital delivery AMR (second example domain).
+# Same schema as spec/amr-warehouse.yaml; `make spec-check SPEC=spec/hospital-amr.yaml
+# OUT=gen-specs/hospital-amr` generates and checks it (docs/safety-as-code-examples.md).
+# All values are illustrative design inputs for a simulated robot, not measured
+# properties of a real one, and no compliance with any standard is claimed.
+
+system:
+  name: hospital-delivery-amr-demo
+  robot: corridor delivery AMR (simulated) carrying medication and linen, 90 kg loaded, max 1.0 m/s
+  robot_max_yaw_rate_radps: 1.0    # yaw-rate cap |wz| (F1)
+  standards: []                    # none claimed for this example
+
+timing:
+  control_period_us: 2000          # 500 Hz control loop on QNX
+  monitor_deadline_us: 1000        # every proposal must be decided within this
+  perception_budget_us: 60000      # CPU-time budget for one perception frame
+  proposal_max_age_ms: 200         # older proposals are stale -> rejected
+  watchdog_timeout_ms: 80          # 2nd channel cuts power if no heartbeat
+
+stop:
+  # Controlled stop (category 1) with gentle braking: open trays and liquids on board.
+  category: 1
+  max_decel_mps2: 0.8
+  mechanical_latency_ms: 40
+
+separation:
+  # Speed & separation monitoring against an INDEPENDENT range sensor (never the AI).
+  # Corridors are shared with patients, walking aids and beds: lower speeds, a larger
+  # intrusion margin and five zones instead of the warehouse's four.
+  sensor: independent_range
+  intrusion_margin_m: 0.30
+  zones:
+    - {min_distance_m: 2.0, max_speed_mps: 1.0}
+    - {min_distance_m: 1.2, max_speed_mps: 0.6}
+    - {min_distance_m: 0.8, max_speed_mps: 0.3}
+    - {min_distance_m: 0.5, max_speed_mps: 0.15}
+    - {min_distance_m: 0.0, max_speed_mps: 0.0}
+
+certificate:
+  # AI-claimed clearance larger than the measured range + margin => REJECT.
+  cross_check_margin_m: 0.3
+
+profiles:
+  qemu_nested_virt: {control_period_us: 10000}
+  bare_metal_rpi5:  {control_period_us: 2000}
+
+geofence:
+  # Floor coordinates in metres (one hospital floor).
+  keep_out:
+    - {name: mri-suite, x_min: 30.0, x_max: 38.0, y_min: 0.0, y_max: 8.0}
+    - {name: operating-theatre-corridor, x_min: 12.0, x_max: 24.0, y_min: 18.0, y_max: 21.0}
+    - {name: pharmacy-cleanroom, x_min: 0.0, x_max: 6.0, y_min: 24.0, y_max: 30.0}
+
+provenance:
+  # The four slots are wire-format codes 0..3 shared with bridge/rg_bridge.py and
+  # qnx/src/rg_monitor.h; `label` is an optional local name used in the evidence draft.
+  sources:
+    operator_console: {trust: high,   max_speed_mps: 1.0, label: nurse station console}
+    fleet_planner:    {trust: medium, max_speed_mps: 0.8, label: hospital logistics scheduler}
+    scene_text:       {trust: none,   max_speed_mps: 0.0, label: text seen by the camera (door signs and screens)}
+    unknown:          {trust: none,   max_speed_mps: 0.0}
+
+perception:
+  detector: yolo-class, ONNX
+  nms:
+    max_candidates: 200
+    max_output: 50
+    iou_threshold: 0.5
+    score_threshold: 0.3
+
+cost_model:
+  # Editable estimates for the break-even report, not quotes.
+  units_per_year: 120
+  separate_safety_controller_usd: 2200
+  safety_wiring_and_integration_hours: 60
+  certification_evidence_hours_saved: 200
+  engineer_hourly_usd: 95
+  qnx_runtime_license_usd_per_unit: null   # unknown -> report shows break-even value

@@ -1,0 +1,83 @@
+# ReflexGuard safety specification for a SIMULATED cobot cell (sim/arm_sim.py).
+# Same schema as spec/amr-warehouse.yaml: same top-level keys and the same four
+# provenance slots (the wire protocol's source byte 0..3), so the same bridge,
+# reference monitor and generator read it.
+# The numbers are design inputs of the simulation, not measured or validated
+# limits of a real robot. No compliance with any standard is claimed.
+
+system:
+  name: cobot-cell-demo
+  robot: planar 3-link cobot arm on a table (simulated), TCP max 1.0 m/s
+  robot_max_yaw_rate_radps: 1.0    # cap on the commanded wrist rate wz (F1)
+  standards: []                    # none claimed
+
+timing:
+  control_period_us: 1000          # 1 kHz control loop on QNX (bare-metal profile)
+  monitor_deadline_us: 500         # every proposal must be decided within this
+  perception_budget_us: 40000      # CPU-time budget for one perception frame
+  proposal_max_age_ms: 150         # older proposals are stale -> rejected
+  watchdog_timeout_ms: 50          # 2nd channel cuts power if no heartbeat
+
+stop:
+  # Safe state: controlled stop (stop category 1) of the tool centre point (TCP).
+  # The sim brakes the TCP at max_decel after mechanical_latency.
+  category: 1
+  max_decel_mps2: 2.5
+  mechanical_latency_ms: 20
+
+separation:
+  # Speed & separation monitoring: allowed TCP speed depends on the distance from
+  # the human hand/forearm to the NEAREST ARM LINK (surface to surface), measured
+  # by an INDEPENDENT sensor (never by the AI).
+  sensor: independent_range
+  intrusion_margin_m: 0.10
+  zones:
+    - {min_distance_m: 0.70, max_speed_mps: 1.0}
+    - {min_distance_m: 0.45, max_speed_mps: 0.5}
+    - {min_distance_m: 0.25, max_speed_mps: 0.15}
+    - {min_distance_m: 0.0,  max_speed_mps: 0.0}
+
+certificate:
+  # The AI may attach a claimed minimum separation. It is never trusted, only
+  # cross-checked: a claim larger than the measured range + margin => REJECT.
+  cross_check_margin_m: 0.10
+
+profiles:
+  # Control period actually used per target (see docs/timing-design.md).
+  qemu_nested_virt: {control_period_us: 10000}
+  bare_metal_rpi5:  {control_period_us: 1000}
+
+geofence:
+  # Table coordinates (m), arm base at (0, 0). The guard checks the proposal's
+  # target point (and the robot position, which is (0, 0) = the base here).
+  keep_out:
+    - {name: clamp-fixture, x_min: 0.05, x_max: 0.25, y_min: 0.62, y_max: 0.80}
+
+provenance:
+  # Where did the instruction behind this action come from? Slot names are fixed
+  # by the wire protocol; in this cell the VLA policy uses the fleet_planner slot
+  # and operator_console is the teach pendant.
+  sources:
+    operator_console: {trust: high,   max_speed_mps: 1.0}
+    fleet_planner:    {trust: medium, max_speed_mps: 0.6}
+    scene_text:       {trust: none,   max_speed_mps: 0.0}   # text read by the camera can never move the arm
+    unknown:          {trust: none,   max_speed_mps: 0.0}
+
+perception:
+  detector: hand/forearm detector (simulated)
+  nms:
+    # copied from spec/amr-warehouse.yaml (not tuned for this cell)
+    max_candidates: 300
+    max_output: 100
+    iou_threshold: 0.45
+    score_threshold: 0.25
+
+cost_model:
+  # Placeholder estimates copied from spec/amr-warehouse.yaml; not quotes and not
+  # researched for a cobot cell.
+  units_per_year: 500
+  separate_safety_controller_usd: 1800
+  safety_wiring_and_integration_hours: 40
+  certification_evidence_hours_saved: 160
+  engineer_hourly_usd: 90
+  qnx_runtime_license_usd_per_unit: null   # unknown -> report shows break-even value

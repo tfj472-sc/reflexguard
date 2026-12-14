@@ -1,0 +1,1 @@
+STATS proposals=2230 bad_len=0 accept=518 clamp=742 reject=970 stop=0 | OK=518 STALE=320 UNTRUSTED_SOURCE=640 ZONE_LIMIT=742 GEOFENCE=10 | decide_ns max=115776 avg=767 | control cycles=22523 misses=0 late_max_us=1467.6 stale_zeroed=9711

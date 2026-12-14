@@ -1,0 +1,36 @@
+# Differential fuzzing: C rg_decide (qnx/tests/diff_cli.c) vs Python reference_decide (bridge/rg_bridge.py), bit-exact
+# tools/diff_fuzz.py, edge-biased 64-byte wire packets + observations; 2026-11-30 05:05-05:15 EAT; monitor source = commit 8e9b66d (B1 fixed)
+# diff_cli_qnx sha256 4f8db2266f0ab938a980ef515e0fe73063e775bd12259e4f72a8cd9185b4e7d2
+
+# diff_fuzz QNX 8.0 target (QSTI/QEMU), qcc -Vgcc_ntox86_64 -O2, commit 8e9b66d + diff_cli n=200000 seed=20261130 cmd=/tmp/diff_cli_b1 (18 s)
+reasons (Python side): UNTRUSTED_SOURCE 41412, ZONE_LIMIT 40331, STALE 37034, SENSOR_INVALID 27462, NAN 25338, OK 10356, BAD_MAGIC 4219, BAD_CRC 4000, SOURCE_LIMIT 3907, ROBOT_MAX 3037, GEOFENCE 2904
+decision/reason mismatches: 0
+applied-value bit mismatches (decision equal): 0
+DIFF_FUZZ PASS
+
+# diff_fuzz host macOS arm64 clang -O2 -ffp-contract=off n=1000000 seed=20261130 cmd=build/diff_cli_nofma (109 s)
+reasons (Python side): UNTRUSTED_SOURCE 206835, ZONE_LIMIT 202075, STALE 185918, SENSOR_INVALID 137544, NAN 125755, OK 51829, BAD_MAGIC 20771, BAD_CRC 20225, SOURCE_LIMIT 19258, ROBOT_MAX 15109, GEOFENCE 14681
+decision/reason mismatches: 0
+applied-value bit mismatches (decision equal): 0
+DIFF_FUZZ PASS
+
+# diff_fuzz host macOS arm64 clang -O2 (default fp-contract) n=1000000 seed=20261130 cmd=build/diff_cli (33 s)
+reasons (Python side): UNTRUSTED_SOURCE 206835, ZONE_LIMIT 202075, STALE 185918, SENSOR_INVALID 137544, NAN 125755, OK 51829, BAD_MAGIC 20771, BAD_CRC 20225, SOURCE_LIMIT 19258, ROBOT_MAX 15109, GEOFENCE 14681
+decision/reason mismatches: 1
+applied-value bit mismatches (decision equal): 1271
+  DECISION C=ACCEPT/OK PY=CLAMP/ROBOT_MAX PYv=(1.499999761581421, -0.0006112882983870804, 0.0)
+DIFF_FUZZ DECISION-MISMATCH
+  DECISION C=ACCEPT/OK PY=CLAMP/ROBOT_MAX PYv=(1.499999761581421, -0.0006112882983870804, 0.0)
+    pkt=524750316134020000a741dde8000000ffffbf3fde3e20ba000000000000516d25a2c04000000f3f0863a1bfffff1f41000000000000000000000000adfe09ee range=0x1.61444a0000000p+2 age_us=27460 robot=(0x1.16a53e0000000p+2,0x1.68f6460000000p+0)
+    C: ACCEPT OK 0x1.7ffffep+0 -0x1.407dbcp-11 0x0p+0
+
+# diff_fuzz B1 MUTANT (old 'moving' test restored in C) vs fixed Python reference n=200000 seed=7 cmd=<scratchpad>/diff_cli_b1mutant (6 s)
+reasons (Python side): UNTRUSTED_SOURCE 41843, ZONE_LIMIT 40245, STALE 37030, SENSOR_INVALID 27360, NAN 24972, OK 10392, BAD_MAGIC 4232, BAD_CRC 4103, SOURCE_LIMIT 3844, ROBOT_MAX 3002, GEOFENCE 2977
+decision/reason mismatches: 540
+applied-value bit mismatches (decision equal): 0
+  DECISION C=ACCEPT/OK PY=REJECT/UNTRUSTED_SOURCE PYv=(0.0, 0.0, 0.0)
+  DECISION C=ACCEPT/OK PY=REJECT/UNTRUSTED_SOURCE PYv=(0.0, 0.0, 0.0)
+  DECISION C=ACCEPT/OK PY=REJECT/UNTRUSTED_SOURCE PYv=(0.0, 0.0, 0.0)
+    pkt=52475031d60000000850a8d4e800000000204a970000001a00000000e401ed98aae8c33f982ed03f3e080b401a458dbe0000000000000000000000003691733e range=0x1.07d1540000000p+0 age_us=0 robot=(0x1.0000020000000p+3,0x1.fffffe0000000p+2)
+    C: ACCEPT OK -0x1.944p-81 0x1p-75 0x0p+0
+

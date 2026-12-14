@@ -1,0 +1,31 @@
+# CBMC + fuzz re-run after the B1 fix (commit cd5b0e7), host: macOS arm64, CBMC 6.11.0 + CaDiCaL
+## qnx/proofs/run_proofs.sh --quick
+# 6.11.0 (cbmc-6.11.0), SAT=cadical, JOBS=3, 2026-11-30 04:53
+# target: ../src/rg_monitor.c (0da05f3e7669dfbc)
+PASS P1a applied vx,vy,wz always finite                             cbmc=pass        5s
+PASS P2  range invalid/NaN/inf/<0 -> STOP, zero velocity            cbmc=pass        2s
+PASS P3  source scene_text/unknown/>=4 -> zero velocity             cbmc=pass        2s
+PASS P4  age_us > 150000 -> zero velocity                           cbmc=pass        3s
+PASS P5  bad magic or crc_ok==0 -> zero velocity                    cbmc=pass        3s
+PASS P5c CRC-32 table step == bitwise step, all (state,byte)        cbmc=pass       12s
+PASS P6  decode: in bounds for all len<=4096, -1 iff len<64         cbmc=pass        5s
+PASS P6e encode_decision: in bounds                                 cbmc=pass        4s
+PASS P6c crc32: in bounds for all len<=128                          cbmc=pass       11s
+PASS P7  rg_decide loops <=8 iters, ANY config (unwind 9 ok)        cbmc=pass        4s
+PASS P7t bound is tight: unwind 8 on both loops must fail           cbmc=fail        5s
+# 0 line(s) FAIL
+## P1.C5
+[main.assertion.2] line 36 P1: applied speed <= min(zone, source, robot max) (rel. eps 1e-5): SUCCESS
+VERIFICATION SUCCESSFUL
+## fuzz_decode 20000000 20261130 (ASan+UBSan, -O1)
+iterations=20000000 decided=19600316 seed=20261130 cpu_seconds=62.1
+  P1 speed bound             PASS (0 violations)
+  P1a finite                 PASS (0 violations)
+  P1b wz sanity              PASS (0 violations)
+  P2 sensor invalid->STOP    PASS (0 violations)
+  P3 untrusted source        PASS (0 violations)
+  P4 stale                   PASS (0 violations)
+  P5 magic/CRC               PASS (0 violations)
+  P6 decode length           PASS (0 violations)
+  P8 codes                   PASS (0 violations)
+$S/fuzz_decode 20000000 20261130  59.38s user 3.05s system 77% cpu 1:20.41 total

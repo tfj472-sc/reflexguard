@@ -1,0 +1,20 @@
+# B2 (non-finite robot position disabled the robot-in-keep-out geofence): fix verification, 2026-11-30 ~05:30 EAT, host macOS arm64
+## qnx/proofs/run_proofs.sh --quick (on the B2-fixed rg_monitor.c)
+# 6.11.0 (cbmc-6.11.0), SAT=cadical, JOBS=3, 2026-11-30 05:15
+# target: ../src/rg_monitor.c (6eb6ec6fab670dd7)
+PASS P1a applied vx,vy,wz always finite                             cbmc=pass        9s
+PASS P2  range invalid/NaN/inf/<0 -> STOP, zero velocity            cbmc=pass        4s
+PASS P3  source scene_text/unknown/>=4 -> zero velocity             cbmc=pass        4s
+PASS P4  age_us > 150000 -> zero velocity                           cbmc=pass        4s
+PASS P5  bad magic or crc_ok==0 -> zero velocity                    cbmc=pass        4s
+PASS P5c CRC-32 table step == bitwise step, all (state,byte)        cbmc=pass       21s
+PASS P6  decode: in bounds for all len<=4096, -1 iff len<64         cbmc=pass        7s
+PASS P6e encode_decision: in bounds                                 cbmc=pass        6s
+PASS P6c crc32: in bounds for all len<=128                          cbmc=pass       22s
+PASS P7  rg_decide loops <=8 iters, ANY config (unwind 9 ok)        cbmc=pass        9s
+PASS P7t bound is tight: unwind 8 on both loops must fail           cbmc=fail        8s
+# 0 line(s) FAIL
+## P2b/P2c (qnx/proofs/p2b_robot_position.c): fixed code -> VERIFICATION SUCCESSFUL (2 s); with the B2 check removed -> P2b assertions FAIL (counterexample found)
+## monitor_test (spec adapter): PASS 295/295
+## tools/diff_fuzz.py --n 300000 --seed 99 build/diff_cli_nofma (C -ffp-contract=off vs Python twin, both B2-fixed): 0 decision and 0 bit differences
+## make host-test: VECTORS 105/105 (C), PYVECTORS 105/105, NMS 1862, auth 565/565

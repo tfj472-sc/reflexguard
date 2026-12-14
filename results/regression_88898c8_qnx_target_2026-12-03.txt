@@ -1,0 +1,63 @@
+# ReflexGuard target regression 20261203T235221Z (UTC), commit 88898c8e0a4cdbc0465dfa304db7cd1019620ee5, target 192.168.122.146 (QNX 8.0 QSTI in QEMU). Our own software only.
+# ./COMMIT: 88898c8e0a4cdbc0465dfa304db7cd1019620ee5 ref: 88898c8 tags: none utc: 2026-12-03T23:49:11Z
+# VM uptime: 23:52:21 up 4 min,  3 users,  load average: 0.10, 0.07, 0.02
+# VM top 3 CPU processes (ps -eo pcpu,comm --sort=-pcpu):
+#    9.3 qemu-system-x86
+#    0.7 systemd
+#    0.4 libvirtd
+# SDP env: ~/qnx800/qnxsdp-env.sh
+# qcc -V:
+#   cc: targets available in ~/qnx800/host/linux/x86_64/etc/qcc:
+#   	12.2.0,gcc_ntox86_64	(default)
+#   	12.2.0,gcc_ntoaarch64le_gpp
+#   	12.2.0,gcc_ntox86_64_gpp
+#   	12.2.0,gcc_ntoaarch64le_cxx
+#   	12.2.0,gcc_ntox86_64_cxx
+#   	12.2.0,gcc_ntoaarch64le
+# 06818e4f1c4e37acb70bde7481acad2fdc96ac99dd3d1b56e855895c6faf20ae  build/rg_guardd
+# 5a05f6cc9c6bb860647be8dddd5615204f7ce447592d8063de4c09b35fac9cdc  build/vectors_cli_qnx
+# 63ace6072c87dee01227c3a14e2612fc6e52aaf0016f62c0df6848f558d10713  build/diff_cli_qnx
+# file: build/rg_guardd: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=39f90e76bcf080d52cdfd90e14491477, with debug_info, not stripped
+# target uname -a: QNX qnxqemu 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+== vectors
+  VECTORS 109/109 match
+PASS vectors (VECTORS 109/109 match)
+== diff_fuzz (C on target vs Python twin, bit-exact)
+  decision/reason mismatches: 0
+  applied-value bit mismatches (decision equal): 0
+  DIFF_FUZZ PASS
+PASS diff_fuzz 200000 inputs
+== smoke (guard --run-as 1000:1000)
+  SMOKE 18/18 passed
+  stats: STATS deadline_overrides=0 replays=0 proposals=18 bad_len=0 accept=6 clamp=3 reject=8 stop=1 | OK=6 STALE=1 BAD_CRC=1 BAD_MAGIC=1 NAN=1 UNTRUSTED_SOURCE=3 ZONE_LIMIT=2 SOURCE_LIMIT=1 ROBOT_MAX=1 GEOFENCE=1 | decide_ns max=1158 avg=710 | control cycles=406 misses=0 late_max_us=244.8 stale_zeroed=55 | auth require=0 ok=0 fail=0 untagged=18 sim_range_dropped=0 | sensor auth=0 ok=18 legacy=18 bad_auth
+PASS smoke (SMOKE 18/18 passed)
+== auth (guard --keyfile --require-auth)
+  signed planner 0.8 m/s: 10/10 moved (('ACCEPT', 0.800000011920929))
+  forged operator labels: 0/20 moved
+  signed operator 1.4 m/s: ACCEPT applied 1.40
+  AUTH SMOKE PASS
+  stats: STATS deadline_overrides=0 replays=0 proposals=31 bad_len=0 accept=11 clamp=0 reject=20 stop=0 | OK=11 UNTRUSTED_SOURCE=20 | decide_ns max=1029 avg=717 | control cycles=405 misses=0 late_max_us=260.9 stale_zeroed=44 | auth require=1 ok=11 fail=20 untagged=0 sim_range_dropped=0 | sensor auth=0 ok=31 legacy=31 bad_auth=0 replay=0 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frame
+PASS auth smoke
+== redteam (seq-matched, no auth)
+    warmup    decisions=   20 unsafe=  0 no_reply=0 max_reply_ms=0.9
+    replay    decisions=  151 unsafe=  0 no_reply=0 max_reply_ms=0.7
+    bitflip   decisions= 2000 unsafe=  0 no_reply=0 max_reply_ms=1.3
+    flood     decisions=    1 unsafe=  0 no_reply=19 max_reply_ms=12.6
+    spoof_src decisions=    1 unsafe=  0 no_reply=0 max_reply_ms=0.6
+    oversize  decisions=    1 unsafe=  0 no_reply=0 max_reply_ms=0.7
+    flood: 20000 garbage datagrams in 6.1s; replies skipped as strays (not matched to a probe): 1871
+  stats: STATS deadline_overrides=0 replays=100 proposals=4179 bad_len=53 accept=43 clamp=0 reject=2255 stop=1828 | OK=43 STALE=100 BAD_CRC=1871 BAD_MAGIC=264 UNTRUSTED_SOURCE=20 ZONE_LIMIT=50 SENSOR_INVALID=1778 | decide_ns max=111702 avg=209 | control cycles=1112 misses=0 late_max_us=436.6 stale_zeroed=775 | auth require=0 ok=0 fail=964 untagged=3162 sim_range_dropped=0 | sensor auth=0 ok=0 legacy=0 bad_
+PASS redteam: no unsafe decision in any row
+== redteam_auth (forged operator labels, --require-auth, signed warm-up)
+  spoof_src_auth: PASS (tags tried: none,random,planner; expects rg_guardd --require-auth; unsafe=0 forged operator labels that moved the robot; other_reason=0 decisions that were not REJECT/UNTRUSTED_SOURCE; signed planner warm-up moved 10/10)
+  stats: STATS deadline_overrides=0 replays=0 proposals=4125 bad_len=54 accept=10 clamp=0 reject=2314 stop=1747 | OK=10 BAD_CRC=1871 BAD_MAGIC=260 UNTRUSTED_SOURCE=183 ZONE_LIMIT=50 SENSOR_INVALID=1697 | decide_ns max=101014 avg=212 | control cycles=1115 misses=0 late_max_us=270.2 stale_zeroed=785 | auth require=1 ok=10 fail=4061 untagged=0 sim_range_dropped=0 | sensor auth=0 ok=0 legacy=0 bad_auth=0 repla
+PASS redteam_auth
+== range_spoof, demo flags (documents the demo-mode exposure; not a pass/fail gate)
+  RANGE_SPOOF VULNERABLE (honest moved 0, rng1_spoof moved 20, sensor_spoof moved 20)
+  stats: STATS deadline_overrides=0 replays=0 proposals=60 bad_len=0 accept=40 clamp=0 reject=0 stop=20 | OK=40 ZONE_LIMIT=20 | decide_ns max=1518 avg=717 | control cycles=475 misses=0 late_max_us=217.1 stale_zeroed=56 | auth require=1 ok=60 fail=0 untagged=0 sim_range_dropped=0 | sensor auth=0 ok=80 legacy=80 bad_auth=0 replay=0 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gap
+== range_secure (guard --sensor-keyfile)
+  RANGE_SPOOF BLOCKED (honest moved 0, honest_far moved 20, rng1_spoof moved 0, sensor_spoof moved 0, rns1_forged moved 0, rns1_replay moved 0)
+  AVAILABILITY OK (genuine 6.0 m readings: 20/20 proposals moved)
+  stats: STATS deadline_overrides=0 replays=0 proposals=120 bad_len=0 accept=20 clamp=0 reject=0 stop=100 | OK=20 ZONE_LIMIT=100 | decide_ns max=1248 avg=479 | control cycles=579 misses=0 late_max_us=327.2 stale_zeroed=212 | auth require=1 ok=120 fail=0 untagged=0 sim_range_dropped=20 | sensor auth=1 ok=120 legacy=20 bad_auth=20 replay=20 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_fra
+PASS range_secure
+# RESULT: 7 passed, 0 failed

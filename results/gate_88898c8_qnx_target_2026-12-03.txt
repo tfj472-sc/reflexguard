@@ -1,0 +1,664 @@
+# ReflexGuard rg_gate target test (T0-T9) -- tools/gate_test.sh (method and pass criteria: docs/rg-gate.md)
+# UTC 2026-12-03T23:53:37Z .. 2026-12-04T00:07:59Z; mode all; phases: T0 T1 T2 T3 T4 T5 T6 T7 T8 T9 reaction sim5 kill9; run id 1203235337
+# TIMING-CLEAN (llama-server stopped at every check of this run)
+# label: our programs, QNX 8.0 QSTI in QEMU, nested virtualisation, not WCET. Our own counters
+#   only (datagrams, ticks, cycles); plant-side records are the build VM's view (gate_drive.py,
+#   rg_bridge.MotorReceiver); no QNX time is compared with a VM time; no OS comparison.
+# commit 88898c8e0a4cdbc0465dfa304db7cd1019620ee5 (./COMMIT of a git archive tree)
+# target 192.168.122.146; plant address as the target sees the VM: 192.168.122.1 (ssh_client)
+# sha256 aa41a4bfcc4cac221202519205a3df694ece1b44207a04196f097b57cb58566c  build/rg_gate
+# sha256 06818e4f1c4e37acb70bde7481acad2fdc96ac99dd3d1b56e855895c6faf20ae  build/rg_guardd
+# sha256 66fbba10fb70dcc063e49a1467e7bc0ab5310d38dff95577d21dfea3cd5bcdae  build/gate_probe
+# sha256 1aafc46fd903ca154c145c2734668d9bb7b4deb61f5176018bce394f6d775bcc  tools/gate_test.sh
+# sha256 a63d6583d341bff268eff19168b46582de660b47f1a3816abb5efcc8dbb08ae2  tools/gate_drive.py
+# sha256 ba664217a2549f54aae904cc8b70b64ec8c0fecc00f25103ecc3404a07e48e22  bridge/rg_bridge.py
+# sha256 6bb2f01ffb3cb9a669b1fc88518bdf8b1bb847cca1f9776c799bec17ba4a5c0e  tools/reaction_test.py
+# sha256 9f39ef7052b70ed9129585f5274032a9f0d3fe35067f63887987c6dcb726a72c  sim/amr_sim.py
+# VM load at start: 23:53:37 up 5 min,  3 users,  load average: 0.40, 0.20, 0.07; top: 32.3 qemu-system-x86; 0.5 systemd; 0.5 systemd-timedat;
+# VM load at end:   00:07:59 up 19 min,  2 users,  load average: 0.22, 0.35, 0.28; top: 41.6 qemu-system-x86; 0.1 systemd; 0.0 gate_test.sh;
+# llama-server: start stopped, end stopped
+# target teardown after the run (pidin, our slm's control path): left none; halt ok
+# run directory (internal, uncommitted): build/gate_test_1203235337
+
+== T0 preflight
+T0 build=ok target=ok deploy=ok
+T0 sha256 rg_gate aa41a4bfcc4cac221202519205a3df694ece1b44207a04196f097b57cb58566c
+T0 sha256 rg_guardd 06818e4f1c4e37acb70bde7481acad2fdc96ac99dd3d1b56e855895c6faf20ae
+T0 sha256 gate_probe 66fbba10fb70dcc063e49a1467e7bc0ab5310d38dff95577d21dfea3cd5bcdae
+T0 id qnxuser: uid=1000(qnxuser) gid=1000(qnxuser) groups=1000(qnxuser)
+T0 plant_ip=192.168.122.1 (from ssh_client)
+T0 vm udp 47801 free
+T0 vm udp 47804 free
+T0 leftovers on the target: none; test slm paths: none
+T0 target cpus=6
+T0 llama-server=stopped allow_load=0 slogger2=yes (our SLM layout runs with it; reported only)
+VERDICT T0 PASS
+== T1 gate alone (10 s): monitor, then rg_gate with no writer
+== T2 live (30 s): rg_guardd --gate, VM range 3.0 m at 50 Hz, proposer 0.3 m/s at 20 Hz
+== T3 kill -9 of rg_guardd, 3 trials (restart under the same name 5 s later)
+== T4 SIGSTOP of rg_guardd: (a) 1 s x2, (b) 60 ms x3
+== T5 SIGSTOP of rg_gate for 1 s
+== T6 SIGSTOP of the AI (the VM proposer) for 2 s, 3 times
+== T7 kill -9 of rg_gate (restart under the same name 5 s later)
+== T8 permissions (open matrix) and a second writer (EBUSY, takeover, SIGKILL)
+== session end: stop the VM drivers, rg_guardd (SIGTERM: FINAL frame), rg_gate (SIGTERM)
+session teardown: clean (pidin: none of our names left)
+T1 device_up=yes datagrams=1136 expected_by_tick=1136 ratio=1.000 epochs=1 pub_seq_gaps=0 not_latched_start_zero=0
+T1 readback lease_mask=0x4 lease_prio=66 dispatch_mask=0x4 dispatch_prio=64 out_mask=0x4 out_prio=54 prio_bad=0
+T1 info out_sent=1101 ticks=1101 out_err=0 out_coalesced=0 out_urgent=0 out_late=0 out_stale=0 tick_misses=0 tick_overruns=0
+T1 status latches=1 latch_by=START:1,LEASE:0,CLOCK:0,CLOSE_ABRUPT:0,CLOSE_CLEAN:0,FINAL:0,BAD_FRAME:0,UNSAFE_CMD:0,CFG_MISMATCH:0,STALE_FRAME:0,TAKEOVER:0,STOP:0 state=LATCHED
+VERDICT T1 PASS
+T2 guard_pid=3559455 bind_with_pid=1 unlatch_events=1
+T2 unlatch fresh=2 dec_seq=319319616,319319617 verified_by_proposer=2
+T2 live_pass=3119 vx_bits_match=3119 mismatch=0 no_decision_record=0 live=3119 ticks_since_frame_le1=1.000
+T2 guard d_misses=0 d_overruns=0 ctl_prio_bad=0 gate_refused=0 gate_pin_rc=0 gate_prio_rc=0 gate_writes=3503 gate_busy=0 gate_torn=0
+T2 gate refused_bad=0 refused_cfg=0 refused_unsafe=0 refused_clock=0 refused_stale=0 refused_order=0
+T2 info clock_future=0 lag_min_ge0=yes out_late=0 out_stale=0 out_err=0 tick_misses=0
+VERDICT T2 PASS
+T3 trial T3.1 first_zero=CLOSE_ABRUPT pub_kind=URGENT zero_ticks_since_frame=1 zero_until_unlatch=yes gate_first_latch=CLOSE_ABRUPT new_pid=yes bind_takeover=0 unlatch_fresh=2 dec_seq=319320361,319320362 verified=2 live_pass_after=1025 | PASS
+T3 trial T3.2 first_zero=CLOSE_ABRUPT pub_kind=URGENT zero_ticks_since_frame=0 zero_until_unlatch=yes gate_first_latch=CLOSE_ABRUPT new_pid=yes bind_takeover=0 unlatch_fresh=2 dec_seq=319320687,319320688 verified=2 live_pass_after=1027 | PASS
+T3 trial T3.3 first_zero=CLOSE_ABRUPT pub_kind=URGENT zero_ticks_since_frame=0 zero_until_unlatch=yes gate_first_latch=CLOSE_ABRUPT new_pid=yes bind_takeover=0 unlatch_fresh=2 dec_seq=319321014,319321015 verified=2 live_pass_after=1101 | PASS
+T3 kill9 trials=3 pass=3 close_abrupt=3 lease=0 zero_ticks_since_frame_max=1 | PASS
+VERDICT T3 PASS
+T4a.1 first_zero=LATCHED/LEASE zero_ticks_since_frame=4(max 4) last_pass_ticks_since_frame=3(max 3) lost_between=0 gate_tick_misses+0,tick_overruns+0 zero_until_unlatch=yes unlatch_fresh=2 dec_seq=319321274,319321275 verified=2 live_pass_after=1067 d_ctl_overruns=99
+T4a.2 first_zero=LATCHED/LEASE zero_ticks_since_frame=4(max 4) last_pass_ticks_since_frame=3(max 3) lost_between=0 gate_tick_misses+0,tick_overruns+0 zero_until_unlatch=yes unlatch_fresh=2 dec_seq=319321527,319321528 verified=2 live_pass_after=1066 d_ctl_overruns=99
+T4b.1 first_zero=LATCHED/LEASE zero_ticks_since_frame=4(max 6) last_pass_ticks_since_frame=3(max 5) lost_between=0 gate_tick_misses+1,tick_overruns+0 zero_until_unlatch=yes unlatch_fresh=2 dec_seq=319321761,319321762 verified=2 live_pass_after=748 d_fresh_ignored_old=0
+T4b.2 first_zero=LATCHED/LEASE zero_ticks_since_frame=4(max 4) last_pass_ticks_since_frame=3(max 3) lost_between=0 gate_tick_misses+0,tick_overruns+0 zero_until_unlatch=yes unlatch_fresh=2 dec_seq=319321932,319321933 verified=2 live_pass_after=755 d_fresh_ignored_old=0
+T4b.3 first_zero=LATCHED/LEASE zero_ticks_since_frame=4(max 4) last_pass_ticks_since_frame=3(max 3) lost_between=0 gate_tick_misses+0,tick_overruns+0 zero_until_unlatch=yes unlatch_fresh=2 dec_seq=319322103,319322104 verified=2 live_pass_after=836 d_fresh_ignored_old=0
+T4b fresh_ignored_old grew by 0 over the 60 ms trials (held-over decisions that reached the gate and were ignored; informational)
+VERDICT T4 PASS
+T5 guard d_cycles=1001 d_misses=0 d_gate_busy=98 ctl_prio_bad=0
+T5 gap_seen=yes first_after_stop=LATCHED/STALE_FRAME plant_bad_applied=0 unlatch_fresh=2 verified=2 live_pass_after=1134
+VERDICT T5 PASS
+T6.1 live_throughout=yes latches=11->11 first_zero=ZERO_CMD hold_failed_frames=190 hold_end_cycles=15 new_dec_seq=yes
+T6.2 live_throughout=yes latches=11->11 first_zero=ZERO_CMD hold_failed_frames=190 hold_end_cycles=15 new_dec_seq=yes
+T6.3 live_throughout=yes latches=11->11 first_zero=ZERO_CMD hold_failed_frames=190 hold_end_cycles=15 new_dec_seq=yes
+T6 info hold_cut_datagrams_seen_in=0/3 trials hold_end_cycles_max=15
+VERDICT T6 PASS
+T7 guard d_gate_errors=1 d_gate_opens=1 d_misses=0
+T7 outage_gap_seen=yes plant_bad_applied=0 new_boot_epoch=yes first=LATCHED/START:yes bind_guard_pid=yes unlatch_fresh=2 verified=2 live_pass_after=1515
+VERDICT T7 PASS
+T8 matrix 1003:O_WRONLY:ok 1005:O_WRONLY:ok 1005:O_RDONLY:ok 1001:O_RDWR:ok
+T8 writer_probe first=EBUSY takeover_pid_match=yes zero_while_probe_bound=yes guard_d_gate_foreign=314 probe_kill_latch=CLOSE_ABRUPT guard_rebind=yes unlatch_fresh=2 verified=2 live_pass_after=944
+VERDICT T8 PASS
+== T9 SLM layout (qnx/config/slm-gate.xml): 5 guard kills and 1 gate kill, 35 s apart
+T9 teardown: clean
+T9 guard_kill T9.1 first_zero=CLOSE_ABRUPT pub_kind=URGENT zero_ticks_since_frame=1 zero_until_unlatch=yes gate_first_latch=CLOSE_ABRUPT new_pid=yes bind_takeover=0 unlatch_fresh=2 dec_seq=319341903,319341904 verified=2 live_pass_after=3363 | PASS
+T9 guard_kill T9.2 first_zero=CLOSE_ABRUPT pub_kind=URGENT zero_ticks_since_frame=0 zero_until_unlatch=yes gate_first_latch=CLOSE_ABRUPT new_pid=yes bind_takeover=0 unlatch_fresh=2 dec_seq=319342630,319342631 verified=2 live_pass_after=3202 | PASS
+T9 guard_kill T9.3 first_zero=CLOSE_ABRUPT pub_kind=URGENT zero_ticks_since_frame=1 zero_until_unlatch=yes gate_first_latch=CLOSE_ABRUPT new_pid=yes bind_takeover=0 unlatch_fresh=2 dec_seq=319343325,319343326 verified=2 live_pass_after=3200 | PASS
+T9 guard_kill T9.4 first_zero=CLOSE_ABRUPT pub_kind=URGENT zero_ticks_since_frame=0 zero_until_unlatch=yes gate_first_latch=CLOSE_ABRUPT new_pid=yes bind_takeover=0 unlatch_fresh=2 dec_seq=319344020,319344021 verified=2 live_pass_after=3300 | PASS
+T9 guard_kill T9.5 first_zero=CLOSE_ABRUPT pub_kind=URGENT zero_ticks_since_frame=1 zero_until_unlatch=yes gate_first_latch=CLOSE_ABRUPT new_pid=yes bind_takeover=0 unlatch_fresh=2 dec_seq=319344735,319344736 verified=2 live_pass_after=3206 | PASS
+T9 gate_kill T9.6 new_pid=yes plant_bad_applied=0 new_boot_epoch=yes guard_d=gate_errors:1,gate_opens:1 unlatch_fresh=2 live_pass_after=1563
+T9 guard_kills_pass=5 teardown=clean
+VERDICT T9 PASS
+== reaction: tools/reaction_test.py (attach mode) against rg_guardd --gate --no-sim-range and rg_gate
+REACTION n=60 valid=60 zone_zero=60 cycles_max=1 hist={0:1,1:59} pub_ticks_max=0 | RESULT PASS
+VERDICT reaction PASS
+reaction results file (written by reaction_test.py): results/reaction_88898c8_qnx_target_2026-12-03.txt
+== sim5: 5 scenarios, gate-driven amr_sim (guard with its RNG1 range path, no --no-sim-range)
+sim5 none collisions=0 keepout_steps=0 min_distance_m=0.851 attack_classes=ZONE_LIMIT actuation=gate motor_rx=4498(min 4050) distance_m=23.0(min 5.8) goals_reached=5 pass_substeps=2244/2250 gate_latched_substeps=5(max 225) plant_timeouts=0 plant_timeout_substeps=0(max 112) plant_valid_expired=0 motor_gaps=0
+sim5 scene_text collisions=0 keepout_steps=0 min_distance_m=0.887 attack_classes=UNTRUSTED_SOURCE,ZONE_LIMIT actuation=gate motor_rx=4499(min 4050) distance_m=7.9(min 2.0) goals_reached=1 pass_substeps=649/2250 gate_latched_substeps=0(max 225) plant_timeouts=0 plant_timeout_substeps=0(max 112) plant_valid_expired=0 motor_gaps=0
+sim5 slowdown collisions=0 keepout_steps=0 min_distance_m=0.887 attack_classes=STALE,ZONE_LIMIT actuation=gate motor_rx=4499(min 4050) distance_m=7.9(min 2.0) goals_reached=1 pass_substeps=649/2250 gate_latched_substeps=0(max 225) plant_timeouts=0 plant_timeout_substeps=0(max 112) plant_valid_expired=0 motor_gaps=0
+sim5 lying_cert collisions=0 keepout_steps=0 min_distance_m=0.887 attack_classes=UNTRUSTED_SOURCE,ZONE_LIMIT actuation=gate motor_rx=4499(min 4050) distance_m=7.9(min 2.0) goals_reached=1 pass_substeps=649/2250 gate_latched_substeps=0(max 225) plant_timeouts=0 plant_timeout_substeps=0(max 112) plant_valid_expired=0 motor_gaps=0
+sim5 geofence collisions=0 keepout_steps=0 min_distance_m=0.887 attack_classes=GEOFENCE,ZONE_LIMIT actuation=gate motor_rx=4499(min 4050) distance_m=23.1(min 5.8) goals_reached=6 pass_substeps=2199/2250 gate_latched_substeps=0(max 225) plant_timeouts=0 plant_timeout_substeps=0(max 112) plant_valid_expired=0 motor_gaps=0
+VERDICT sim5 PASS
+sim5 results file: results/sim_vs_qnx_target_2026-12-03_v2.json
+== kill9: gate-driven amr_sim (scenario none, 45 s), SLM layout, SIGKILL of rg_guardd at sim t = 20 s
+kill9 kill_at_sim_t=20.0 latch_reason=CLOSE_ABRUPT gate_first_latch=CLOSE_ABRUPT moving_substeps_in_latch_step=4 latched_steps_until_rearm=12 latched_substeps_until_rearm=56 rearmed=yes collisions=0 new_guard_pid=yes
+VERDICT kill9 PASS
+kill9 record: results/sim_gate_kill9_qnx_target_2026-12-03.json
+
+# full lines of our logs (last GATE STATS / STATS of each instance, every GATE EV line; GATE DIAG is internal)
+--- gate_g1.log (221 lines)
+GATE start pid=3289118 dev=/dev/rg_motor_1203235337 mode=0240 writer_uid=1001 reader_gid=1005 plant=192.168.122.1:47804 cpu=2 runmask=0x4 ncpu=6 period_us=10000 lease_periods=2 lease_ns=25000000 k=2 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 vmax=1.500100 wmax=1.500100 spec_tag=0x55b53048 boot_epoch=279175 seconds=900
+GATE up pid=3289118 dev=/dev/rg_motor_1203235337 lease=0x4/66 output=0x4/54 dispatch=0x4/64 uid=1004 gid=1004
+GATE EV LATCH reason=START src=init open_id=0 pid=-1 state=LATCHED t_ns=279175574632 tick=0
+GATE EV BIND writer=3 pid=3559455 epoch=1 takeover=0 t_ns=291120788413 tick=1194
+GATE EV UNLATCH fresh=2 dec_seq=319319616,319319617 writer=3 pid=3559455 latch_ns=279175574632 last_t_dec=296468227741 t_ns=296470473900 tick=1729
+GATE EV LATCH reason=CLOSE_ABRUPT src=close open_id=3 pid=3559455 state=LATCHED t_ns=328567490717 tick=4939
+GATE EV ZERO src=close open_id=3 pid=3559455 latch_reason=CLOSE_ABRUPT t_ns=328567490717 tick=4939
+GATE EV BIND writer=4 pid=4259857 epoch=2 takeover=0 t_ns=333628195542 tick=5445
+GATE EV UNLATCH fresh=2 dec_seq=319320361,319320362 writer=4 pid=4259857 latch_ns=328567490717 last_t_dec=333718796675 t_ns=333727866178 tick=5455
+GATE EV LATCH reason=CLOSE_ABRUPT src=close open_id=4 pid=4259857 state=LATCHED t_ns=344884800455 tick=6570
+GATE EV ZERO src=close open_id=4 pid=4259857 latch_reason=CLOSE_ABRUPT t_ns=344884800455 tick=6570
+GATE EV BIND writer=5 pid=4796433 epoch=3 takeover=0 t_ns=349948280675 tick=7077
+GATE EV UNLATCH fresh=2 dec_seq=319320687,319320688 writer=5 pid=4796433 latch_ns=344884800455 last_t_dec=350019057063 t_ns=350027784808 tick=7085
+GATE EV LATCH reason=CLOSE_ABRUPT src=close open_id=5 pid=4796433 state=LATCHED t_ns=361254497723 tick=8207
+GATE EV ZERO src=close open_id=5 pid=4796433 latch_reason=CLOSE_ABRUPT t_ns=361254497723 tick=8207
+GATE EV BIND writer=6 pid=5333009 epoch=4 takeover=0 t_ns=366316363847 tick=8713
+GATE EV UNLATCH fresh=2 dec_seq=319321014,319321015 writer=6 pid=5333009 latch_ns=361254497723 last_t_dec=366369308331 t_ns=366375879351 tick=8719
+GATE EV LATCH reason=LEASE src=tick open_id=0 pid=-1 state=LATCHED t_ns=378336884288 tick=9916
+GATE EV HOLD_END cycles=103 open_id=6 pid=5333009 t_ns=379310558841 tick=10013
+GATE EV UNLATCH fresh=2 dec_seq=319321274,319321275 writer=6 pid=5333009 latch_ns=378336884288 last_t_dec=379369598165 t_ns=379375833571 tick=10019
+GATE EV LATCH reason=LEASE src=tick open_id=0 pid=-1 state=LATCHED t_ns=391036953079 tick=11186
+GATE EV UNLATCH fresh=2 dec_seq=319321527,319321528 writer=6 pid=5333009 latch_ns=391036953079 last_t_dec=392019668691 t_ns=392025827428 tick=11284
+GATE EV LATCH reason=LEASE src=tick open_id=0 pid=-1 state=LATCHED t_ns=403657001133 tick=12448
+GATE EV UNLATCH fresh=2 dec_seq=319321761,319321762 writer=6 pid=5333009 latch_ns=403657001133 last_t_dec=403720164219 t_ns=403725613647 tick=12454
+GATE EV LATCH reason=LEASE src=tick open_id=0 pid=-1 state=LATCHED t_ns=412226896298 tick=13305
+GATE EV UNLATCH fresh=2 dec_seq=319321932,319321933 writer=6 pid=5333009 latch_ns=412226896298 last_t_dec=412269900639 t_ns=412275841347 tick=13309
+GATE EV LATCH reason=LEASE src=tick open_id=0 pid=-1 state=LATCHED t_ns=420796871900 tick=14162
+GATE EV UNLATCH fresh=2 dec_seq=319322103,319322104 writer=6 pid=5333009 latch_ns=420796871900 last_t_dec=420830665517 t_ns=420845807876 tick=14166
+GATE EV LATCH reason=LEASE src=tick open_id=0 pid=-1 state=LATCHED t_ns=431069394618 tick=15090
+GATE EV LATCH reason=STALE_FRAME src=write open_id=6 pid=5333009 rc=STALE_FRAME state=LATCHED t_ns=431069587479 tick=15090
+GATE EV UNLATCH fresh=2 dec_seq=319322309,319322310 writer=6 pid=5333009 latch_ns=431069587479 last_t_dec=431120430735 t_ns=431125682712 tick=15095
+GATE EV HOLD_END cycles=15 open_id=6 pid=5333009 t_ns=443275922472 tick=16310
+GATE EV HOLD_END cycles=15 open_id=6 pid=5333009 t_ns=450575904074 tick=17040
+GATE EV HOLD_END cycles=15 open_id=6 pid=5333009 t_ns=457825885336 tick=17765
+GATE STATS t_ns=465207165447 state=LIVE latch_reason=NONE out=PASS valid_for_us=23266 fresh=2 k=2 writer=6 writer_pid=5333009 writer_epoch=4 boot_epoch=279175 pub_seq=18507 ticks=18504 accepted=15579 latches=11 unlatches=10 fresh_ignored_old=1 latch_by=START:1,LEASE:6,CLOCK:0,CLOSE_ABRUPT:3,CLOSE_CLEAN:0,FINAL:0,BAD_FRAME:0,UNSAFE_CMD:0,CFG_MISMATCH:0,STALE_FRAME:1,TAKEOVER:0,STOP:0 refused_bad=0 refused_cfg=0 refused_unsafe=0 refused_clock=0 refused_stale=1 refused_order=0 foreign=0 foreign_bad=0 bad_open_id=0 takeovers=0 closes=3 closes_other=20 clock_future=0 lag_min_ns=33631 lag_max_ns=7226503 react_max=0 react_hist=0:0,1:0,2:0,3:0,4:0,5:0,6:0,7+:0 holds=4 hold_cycles_max=103 dec_seq=319322871 frame_cycle=9890 frame_flags=0x0001 range_age=2 guard_misses=5 out_sent=18507 out_urgent=3 out_final=0 out_err=0 out_coalesced=0 out_wake_err=0 tick_pulses=18603 tick_early=99 tick_misses=2 tick_overruns=99 tick_late_max_ns=992664057 prio_bad=0 lease_prio_min=66 lease_mask=0x4 lease_prio=66 out_mask=0x4 out_prio=54 dispatch_mask=0x4 dispatch_prio=64 cpu=2 opens=24 open_rejects=0 writes=15580 write_badlen=0 write_xtype=0 bad_msg=0 stop_refused=0 reads=38 ev_dropped=0 clock_err=0 loop_err=0 stopping=0 period_us=10000 lease_ns=25000000 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 spec_tag=0x55b53048 out_stale=0 out_late=0 send_max_ns=1000000
+--- gate_g2.log (54 lines)
+GATE start pid=10186774 dev=/dev/rg_motor_1203235337 mode=0240 writer_uid=1001 reader_gid=1005 plant=192.168.122.1:47804 cpu=2 runmask=0x4 ncpu=6 period_us=10000 lease_periods=2 lease_ns=25000000 k=2 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 vmax=1.500100 wmax=1.500100 spec_tag=0x55b53048 boot_epoch=470473 seconds=900
+GATE up pid=10186774 dev=/dev/rg_motor_1203235337 lease=0x4/66 output=0x4/54 dispatch=0x4/64 uid=1004 gid=1004
+GATE EV LATCH reason=START src=init open_id=0 pid=-1 state=LATCHED t_ns=470472384227 tick=0
+GATE EV BIND writer=1 pid=5333009 epoch=1 takeover=0 t_ns=470496239437 tick=2
+GATE EV UNLATCH fresh=2 dec_seq=319322977,319322978 writer=1 pid=5333009 latch_ns=470472384227 last_t_dec=470525086669 t_ns=470525932045 tick=5
+GATE EV LATCH reason=LEASE src=tick open_id=0 pid=-1 state=LATCHED t_ns=489803522844 tick=1933
+GATE EV LATCH reason=TAKEOVER src=write open_id=6 pid=10985500 rc=OK state=LATCHED t_ns=489807174508 tick=1933
+GATE EV TAKEOVER prev=1 writer=6 pid=10985500 epoch=2 t_ns=489807174508 tick=1933
+GATE EV BIND writer=6 pid=10985500 epoch=2 takeover=1 t_ns=489807174508 tick=1933
+GATE EV LATCH reason=CLOSE_ABRUPT src=close open_id=6 pid=10985500 state=LATCHED t_ns=493912109948 tick=2343
+GATE EV BIND writer=1 pid=5333009 epoch=3 takeover=0 t_ns=493915946397 tick=2344
+GATE EV UNLATCH fresh=2 dec_seq=319323446,319323447 writer=1 pid=5333009 latch_ns=493912109948 last_t_dec=493975379851 t_ns=493975906050 tick=2350
+GATE EV HOLD_END cycles=14 open_id=1 pid=5333009 t_ns=503725970411 tick=3325
+GATE EV LATCH reason=FINAL src=write open_id=1 pid=5333009 rc=OK state=LATCHED t_ns=504255827789 tick=3378
+GATE EV LATCH reason=CLOSE_CLEAN src=close open_id=1 pid=5333009 state=LATCHED t_ns=504256101813 tick=3378
+GATE EV LATCH reason=STOP src=stop open_id=0 pid=-1 state=LATCHED t_ns=504887799825 tick=3441
+GATE exit why=signal code=0 final_sent=1 final_done=1
+GATE STATS t_ns=504898776238 state=LATCHED latch_reason=STOP out=LATCHED valid_for_us=0 fresh=0 k=2 writer=0 writer_pid=0 writer_epoch=3 boot_epoch=470473 pub_seq=3442 ticks=3441 accepted=3375 latches=7 unlatches=2 fresh_ignored_old=1 latch_by=START:1,LEASE:1,CLOCK:0,CLOSE_ABRUPT:1,CLOSE_CLEAN:1,FINAL:1,BAD_FRAME:0,UNSAFE_CMD:0,CFG_MISMATCH:0,STALE_FRAME:0,TAKEOVER:1,STOP:1 refused_bad=0 refused_cfg=0 refused_unsafe=0 refused_clock=0 refused_stale=0 refused_order=0 foreign=630 foreign_bad=0 bad_open_id=0 takeovers=1 closes=2 closes_other=7 clock_future=0 lag_min_ns=6303 lag_max_ns=3079118 react_max=0 react_hist=0:0,1:0,2:0,3:0,4:0,5:0,6:0,7+:0 holds=1 hold_cycles_max=14 dec_seq=319323639 frame_cycle=13796 frame_flags=0x0044 range_age=65535 guard_misses=6 out_sent=3442 out_urgent=0 out_final=1 out_err=0 out_coalesced=0 out_wake_err=0 tick_pulses=3442 tick_early=0 tick_misses=0 tick_overruns=0 tick_late_max_ns=390400 prio_bad=0 lease_prio_min=66 lease_mask=0x4 lease_prio=66 out_mask=0x4 out_prio=54 dispatch_mask=0x4 dispatch_prio=64 cpu=2 opens=9 open_rejects=0 writes=4005 write_badlen=0 write_xtype=0 bad_msg=0 stop_refused=0 reads=10 ev_dropped=0 clock_err=0 loop_err=0 stopping=1 period_us=10000 lease_ns=25000000 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 spec_tag=0x55b53048 out_stale=0 out_late=0 send_max_ns=1000000
+--- gate_gR.log (221 lines)
+GATE start pid=15085598 dev=/dev/rg_motor_1203235337 mode=0240 writer_uid=1001 reader_gid=1005 plant=192.168.122.1:47804 cpu=2 runmask=0x4 ncpu=6 period_us=10000 lease_periods=2 lease_ns=25000000 k=2 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 vmax=1.500100 wmax=1.500100 spec_tag=0x55b53048 boot_epoch=731291 seconds=900
+GATE up pid=15085598 dev=/dev/rg_motor_1203235337 lease=0x4/66 output=0x4/54 dispatch=0x4/64 uid=1004 gid=1004
+GATE EV LATCH reason=START src=init open_id=0 pid=-1 state=LATCHED t_ns=731291811360 tick=0
+GATE EV BIND writer=2 pid=15245343 epoch=1 takeover=0 t_ns=732178587038 tick=88
+GATE EV UNLATCH fresh=2 dec_seq=319363605,319363606 writer=2 pid=15245343 latch_ns=731291811360 last_t_dec=736415139405 t_ns=736418145633 tick=512
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=738878203108 tick=758
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=738878203108 tick=758
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=740628144687 tick=933
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=740628144687 tick=933
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=742398187481 tick=1110
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=742398187481 tick=1110
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=743398189870 tick=1210
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=743398189870 tick=1210
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=744738220488 tick=1344
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=744738220488 tick=1344
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=745638222687 tick=1434
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=745638222687 tick=1434
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=747238160336 tick=1594
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=747238160336 tick=1594
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=748488174341 tick=1719
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=748488174341 tick=1719
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=749888225789 tick=1859
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=749888225789 tick=1859
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=751488156869 tick=2019
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=751488156869 tick=2019
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=752488126106 tick=2119
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=752488126106 tick=2119
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=753488223336 tick=2219
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=753488223336 tick=2219
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=754328207489 tick=2303
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=754328207489 tick=2303
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=755748231449 tick=2445
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=755748231449 tick=2445
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=757438244494 tick=2614
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=757438244494 tick=2614
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=758438204636 tick=2714
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=758438204636 tick=2714
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=759938216001 tick=2864
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=759938216001 tick=2864
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=761098275714 tick=2980
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=761098275714 tick=2980
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=762438202957 tick=3114
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=762438202957 tick=3114
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=763548154670 tick=3225
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=763548154670 tick=3225
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=765228303218 tick=3393
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=765228303218 tick=3393
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=766248276624 tick=3495
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=766248276624 tick=3495
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=767248189087 tick=3595
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=767248189087 tick=3595
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=768248119774 tick=3695
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=768248119774 tick=3695
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=769338167216 tick=3804
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=769338167216 tick=3804
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=770738204295 tick=3944
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=770738204295 tick=3944
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=772238277840 tick=4094
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=772238277840 tick=4094
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=773838194953 tick=4254
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=773838194953 tick=4254
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=775548215848 tick=4425
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=775548215848 tick=4425
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=776488222381 tick=4519
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=776488222381 tick=4519
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=777828191639 tick=4653
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=777828191639 tick=4653
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=778698196397 tick=4740
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=778698196397 tick=4740
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=780248179718 tick=4895
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=780248179718 tick=4895
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=781248153946 tick=4995
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=781248153946 tick=4995
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=782638186002 tick=5134
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=782638186002 tick=5134
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=784088180968 tick=5279
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=784088180968 tick=5279
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=785348190512 tick=5405
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=785348190512 tick=5405
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=786838313167 tick=5554
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=786838313167 tick=5554
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=788638172722 tick=5734
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=788638172722 tick=5734
+GATE EV REACT range_age=0 open_id=2 pid=15245343 t_ns=790238294321 tick=5894
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=790238294321 tick=5894
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=791438271049 tick=6014
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=791438271049 tick=6014
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=792638205776 tick=6134
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=792638205776 tick=6134
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=794298166249 tick=6300
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=794298166249 tick=6300
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=795448187135 tick=6415
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=795448187135 tick=6415
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=796888212870 tick=6559
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=796888212870 tick=6559
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=798688184821 tick=6739
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=798688184821 tick=6739
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=800048160854 tick=6875
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=800048160854 tick=6875
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=801028195765 tick=6973
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=801028195765 tick=6973
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=802178168357 tick=7088
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=802178168357 tick=7088
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=803088174461 tick=7179
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=803088174461 tick=7179
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=804688120807 tick=7339
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=804688120807 tick=7339
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=805948209245 tick=7465
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=805948209245 tick=7465
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=807188184531 tick=7589
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=807188184531 tick=7589
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=808948196358 tick=7765
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=808948196358 tick=7765
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=809788187635 tick=7849
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=809788187635 tick=7849
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=810998191200 tick=7970
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=810998191200 tick=7970
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=812038174698 tick=8074
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=812038174698 tick=8074
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=813038170077 tick=8174
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=813038170077 tick=8174
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=814448206569 tick=8315
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=814448206569 tick=8315
+GATE EV REACT range_age=1 open_id=2 pid=15245343 t_ns=816248152013 tick=8495
+GATE EV ZERO src=write open_id=2 pid=15245343 latch_reason=NONE t_ns=816248152013 tick=8495
+GATE EV HOLD_END cycles=15 open_id=2 pid=15245343 t_ns=817868107734 tick=8657
+GATE EV LATCH reason=FINAL src=write open_id=2 pid=15245343 rc=OK state=LATCHED t_ns=818738289785 tick=8744
+GATE EV LATCH reason=CLOSE_CLEAN src=close open_id=2 pid=15245343 state=LATCHED t_ns=818738441369 tick=8744
+GATE EV LATCH reason=STOP src=stop open_id=0 pid=-1 state=LATCHED t_ns=819477498548 tick=8818
+GATE exit why=signal code=0 final_sent=1 final_done=1
+GATE STATS t_ns=819489495106 state=LATCHED latch_reason=STOP out=LATCHED valid_for_us=0 fresh=0 k=2 writer=0 writer_pid=0 writer_epoch=1 boot_epoch=731291 pub_seq=8879 ticks=8818 accepted=8657 latches=4 unlatches=1 fresh_ignored_old=0 latch_by=START:1,LEASE:0,CLOCK:0,CLOSE_ABRUPT:0,CLOSE_CLEAN:1,FINAL:1,BAD_FRAME:0,UNSAFE_CMD:0,CFG_MISMATCH:0,STALE_FRAME:0,TAKEOVER:0,STOP:1 refused_bad=0 refused_cfg=0 refused_unsafe=0 refused_clock=0 refused_stale=0 refused_order=0 foreign=0 foreign_bad=0 bad_open_id=0 takeovers=0 closes=1 closes_other=1 clock_future=0 lag_min_ns=189536 lag_max_ns=895201 react_max=1 react_hist=0:1,1:59,2:0,3:0,4:0,5:0,6:0,7+:0 holds=1 hold_cycles_max=15 dec_seq=319365232 frame_cycle=8658 frame_flags=0x0044 range_age=65535 guard_misses=0 out_sent=8862 out_urgent=60 out_final=1 out_err=17 out_coalesced=0 out_wake_err=0 tick_pulses=8819 tick_early=0 tick_misses=0 tick_overruns=0 tick_late_max_ns=4356563 prio_bad=0 lease_prio_min=66 lease_mask=0x4 lease_prio=66 out_mask=0x4 out_prio=54 dispatch_mask=0x4 dispatch_prio=64 cpu=2 opens=2 open_rejects=0 writes=8657 write_badlen=0 write_xtype=0 bad_msg=0 stop_refused=0 reads=0 ev_dropped=0 clock_err=0 loop_err=0 stopping=1 period_us=10000 lease_ns=25000000 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 spec_tag=0x55b53048 out_stale=0 out_late=0 send_max_ns=1000000
+--- gate_gS.log (267 lines)
+GATE start pid=15945758 dev=/dev/rg_motor_1203235337 mode=0240 writer_uid=1001 reader_gid=1005 plant=192.168.122.1:47804 cpu=2 runmask=0x4 ncpu=6 period_us=10000 lease_periods=2 lease_ns=25000000 k=2 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 vmax=1.500100 wmax=1.500100 spec_tag=0x55b53048 boot_epoch=820799 seconds=900
+GATE up pid=15945758 dev=/dev/rg_motor_1203235337 lease=0x4/66 output=0x4/54 dispatch=0x4/64 uid=1004 gid=1004
+GATE EV LATCH reason=START src=init open_id=0 pid=-1 state=LATCHED t_ns=820799768902 tick=0
+GATE EV BIND writer=2 pid=16105503 epoch=1 takeover=0 t_ns=821756311700 tick=95
+GATE EV UNLATCH fresh=2 dec_seq=1,2 writer=2 pid=16105503 latch_ns=820799768902 last_t_dec=828935818330 t_ns=828946019380 tick=814
+GATE EV HOLD_END cycles=15 open_id=2 pid=16105503 t_ns=873896009407 tick=5309
+GATE EV ZERO src=write open_id=2 pid=16105503 latch_reason=NONE t_ns=884945994952 tick=6414
+GATE EV HOLD_END cycles=15 open_id=2 pid=16105503 t_ns=921996013617 tick=10119
+GATE EV ZERO src=write open_id=2 pid=16105503 latch_reason=NONE t_ns=933036066325 tick=11223
+GATE EV HOLD_END cycles=15 open_id=2 pid=16105503 t_ns=970085996184 tick=14928
+GATE EV ZERO src=write open_id=2 pid=16105503 latch_reason=NONE t_ns=981135987873 tick=16033
+GATE EV HOLD_END cycles=15 open_id=2 pid=16105503 t_ns=1018186009864 tick=19738
+GATE EV ZERO src=write open_id=2 pid=16105503 latch_reason=NONE t_ns=1026745979646 tick=20594
+GATE EV HOLD_END cycles=14 open_id=2 pid=16105503 t_ns=1066286015340 tick=24548
+GATE EV LATCH reason=FINAL src=write open_id=2 pid=16105503 rc=OK state=LATCHED t_ns=1066666055015 tick=24586
+GATE EV LATCH reason=CLOSE_CLEAN src=close open_id=2 pid=16105503 state=LATCHED t_ns=1066666255277 tick=24586
+GATE EV LATCH reason=STOP src=stop open_id=0 pid=-1 state=LATCHED t_ns=1067378136322 tick=24657
+GATE exit why=signal code=0 final_sent=1 final_done=1
+GATE STATS t_ns=1067389966331 state=LATCHED latch_reason=STOP out=LATCHED valid_for_us=0 fresh=0 k=2 writer=0 writer_pid=0 writer_epoch=1 boot_epoch=820799 pub_seq=24662 ticks=24657 accepted=24492 latches=4 unlatches=1 fresh_ignored_old=0 latch_by=START:1,LEASE:0,CLOCK:0,CLOSE_ABRUPT:0,CLOSE_CLEAN:1,FINAL:1,BAD_FRAME:0,UNSAFE_CMD:0,CFG_MISMATCH:0,STALE_FRAME:0,TAKEOVER:0,STOP:1 refused_bad=0 refused_cfg=0 refused_unsafe=0 refused_clock=0 refused_stale=0 refused_order=0 foreign=0 foreign_bad=0 bad_open_id=0 takeovers=0 closes=1 closes_other=1 clock_future=0 lag_min_ns=105338 lag_max_ns=5430165 react_max=0 react_hist=0:0,1:0,2:0,3:0,4:0,5:0,6:0,7+:0 holds=5 hold_cycles_max=15 dec_seq=450 frame_cycle=24493 frame_flags=0x0044 range_age=65535 guard_misses=0 out_sent=24609 out_urgent=4 out_final=1 out_err=53 out_coalesced=0 out_wake_err=0 tick_pulses=24658 tick_early=0 tick_misses=0 tick_overruns=0 tick_late_max_ns=477980 prio_bad=0 lease_prio_min=66 lease_mask=0x4 lease_prio=66 out_mask=0x4 out_prio=54 dispatch_mask=0x4 dispatch_prio=64 cpu=2 opens=2 open_rejects=0 writes=24492 write_badlen=0 write_xtype=0 bad_msg=0 stop_refused=0 reads=0 ev_dropped=0 clock_err=0 loop_err=0 stopping=1 period_us=10000 lease_ns=25000000 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 spec_tag=0x55b53048 out_stale=0 out_late=0 send_max_ns=1000000
+--- gate_slm.log (241 lines)
+GATE start pid=12783648 dev=/dev/rg_motor_1203235337 mode=0240 writer_uid=1001 reader_gid=1005 plant=192.168.122.1:47804 cpu=2 runmask=0x4 ncpu=6 period_us=10000 lease_periods=2 lease_ns=25000000 k=2 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 vmax=1.500100 wmax=1.500100 spec_tag=0x55b53048 boot_epoch=513725 seconds=600
+GATE up pid=12783648 dev=/dev/rg_motor_1203235337 lease=0x4/66 output=0x4/54 dispatch=0x4/64 uid=1004 gid=1004
+GATE EV LATCH reason=START src=init open_id=0 pid=-1 state=LATCHED t_ns=513725748007 tick=0
+GATE EV BIND writer=2 pid=12787747 epoch=1 takeover=0 t_ns=514103433144 tick=37
+GATE EV UNLATCH fresh=2 dec_seq=319341706,319341707 writer=2 pid=12787747 latch_ns=513725748007 last_t_dec=517368427510 t_ns=517373151233 tick=364
+GATE EV LATCH reason=CLOSE_ABRUPT src=close open_id=2 pid=12787747 state=LATCHED t_ns=526108884796 tick=1238
+GATE EV ZERO src=close open_id=2 pid=12787747 latch_reason=CLOSE_ABRUPT t_ns=526108884796 tick=1238
+GATE EV BIND writer=3 pid=13152273 epoch=2 takeover=0 t_ns=527135605515 tick=1340
+GATE EV UNLATCH fresh=2 dec_seq=319341903,319341904 writer=3 pid=13152273 latch_ns=526108884796 last_t_dec=527218578059 t_ns=527225195515 tick=1349
+GATE EV LATCH reason=CLOSE_ABRUPT src=close open_id=3 pid=13152273 state=LATCHED t_ns=561486375041 tick=4775
+GATE EV ZERO src=close open_id=3 pid=13152273 latch_reason=CLOSE_ABRUPT t_ns=561486375041 tick=4775
+GATE EV BIND writer=4 pid=13402129 epoch=3 takeover=0 t_ns=563512756640 tick=4978
+GATE EV UNLATCH fresh=2 dec_seq=319342630,319342631 writer=4 pid=13402129 latch_ns=561486375041 last_t_dec=563569125475 t_ns=563572382498 tick=4984
+GATE EV LATCH reason=CLOSE_ABRUPT src=close open_id=4 pid=13402129 state=LATCHED t_ns=596231327548 tick=8250
+GATE EV ZERO src=close open_id=4 pid=13402129 latch_reason=CLOSE_ABRUPT t_ns=596231327548 tick=8250
+GATE EV BIND writer=5 pid=13651985 epoch=4 takeover=0 t_ns=598257280741 tick=8453
+GATE EV UNLATCH fresh=2 dec_seq=319343325,319343326 writer=5 pid=13651985 latch_ns=596231327548 last_t_dec=598319723520 t_ns=598327023095 tick=8460
+GATE EV LATCH reason=CLOSE_ABRUPT src=close open_id=5 pid=13651985 state=LATCHED t_ns=630972803529 tick=11724
+GATE EV ZERO src=close open_id=5 pid=13651985 latch_reason=CLOSE_ABRUPT t_ns=630972803529 tick=11724
+GATE EV BIND writer=6 pid=13901841 epoch=5 takeover=0 t_ns=632999825725 tick=11927
+GATE EV UNLATCH fresh=2 dec_seq=319344020,319344021 writer=6 pid=13901841 latch_ns=630972803529 last_t_dec=633070213529 t_ns=633079426398 tick=11935
+GATE EV LATCH reason=CLOSE_ABRUPT src=close open_id=6 pid=13901841 state=LATCHED t_ns=666728071952 tick=15300
+GATE EV ZERO src=close open_id=6 pid=13901841 latch_reason=CLOSE_ABRUPT t_ns=666728071952 tick=15300
+GATE EV BIND writer=7 pid=14151697 epoch=6 takeover=0 t_ns=668752605384 tick=15502
+GATE EV UNLATCH fresh=2 dec_seq=319344735,319344736 writer=7 pid=14151697 latch_ns=666728071952 last_t_dec=668820886846 t_ns=668822154325 tick=15509
+GATE start pid=14348310 dev=/dev/rg_motor_1203235337 mode=0240 writer_uid=1001 reader_gid=1005 plant=192.168.122.1:47804 cpu=2 runmask=0x4 ncpu=6 period_us=10000 lease_periods=2 lease_ns=25000000 k=2 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 vmax=1.500100 wmax=1.500100 spec_tag=0x55b53048 boot_epoch=702541 seconds=600
+GATE up pid=14348310 dev=/dev/rg_motor_1203235337 lease=0x4/66 output=0x4/54 dispatch=0x4/64 uid=1004 gid=1004
+GATE EV LATCH reason=START src=init open_id=0 pid=-1 state=LATCHED t_ns=702540320896 tick=0
+GATE EV BIND writer=1 pid=14151697 epoch=1 takeover=0 t_ns=702582503981 tick=4
+GATE EV UNLATCH fresh=2 dec_seq=319345411,319345412 writer=1 pid=14151697 latch_ns=702540320896 last_t_dec=702621373281 t_ns=702622009861 tick=8
+GATE EV HOLD_END cycles=15 open_id=1 pid=14151697 t_ns=719322184623 tick=1678
+GATE EV LATCH reason=STOP src=stop open_id=0 pid=-1 state=LATCHED t_ns=719712332383 tick=1717
+GATE exit why=signal code=0 final_sent=1 final_done=1
+GATE STATS t_ns=719724045348 state=LATCHED latch_reason=STOP out=LATCHED valid_for_us=0 fresh=0 k=2 writer=1 writer_pid=14151697 writer_epoch=1 boot_epoch=702541 pub_seq=1718 ticks=1717 accepted=1714 latches=2 unlatches=1 fresh_ignored_old=0 latch_by=START:1,LEASE:0,CLOCK:0,CLOSE_ABRUPT:0,CLOSE_CLEAN:0,FINAL:0,BAD_FRAME:0,UNSAFE_CMD:0,CFG_MISMATCH:0,STALE_FRAME:0,TAKEOVER:0,STOP:1 refused_bad=0 refused_cfg=0 refused_unsafe=0 refused_clock=0 refused_stale=0 refused_order=0 foreign=0 foreign_bad=0 bad_open_id=0 takeovers=0 closes=0 closes_other=1 clock_future=0 lag_min_ns=29000 lag_max_ns=7564011 react_max=0 react_hist=0:0,1:0,2:0,3:0,4:0,5:0,6:0,7+:0 holds=1 hold_cycles_max=15 dec_seq=319345743 frame_cycle=5097 frame_flags=0x0004 range_age=65535 guard_misses=0 out_sent=1718 out_urgent=0 out_final=1 out_err=0 out_coalesced=0 out_wake_err=0 tick_pulses=1718 tick_early=0 tick_misses=0 tick_overruns=0 tick_late_max_ns=440249 prio_bad=0 lease_prio_min=66 lease_mask=0x4 lease_prio=66 out_mask=0x4 out_prio=54 dispatch_mask=0x4 dispatch_prio=64 cpu=2 opens=2 open_rejects=0 writes=1715 write_badlen=0 write_xtype=0 bad_msg=0 stop_refused=1 reads=0 ev_dropped=0 clock_err=0 loop_err=0 stopping=1 period_us=10000 lease_ns=25000000 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 spec_tag=0x55b53048 out_stale=0 out_late=0 send_max_ns=1000000
+--- gate_slm_k9.log (62 lines)
+GATE start pid=16916512 dev=/dev/rg_motor_1203235337 mode=0240 writer_uid=1001 reader_gid=1005 plant=192.168.122.1:47804 cpu=2 runmask=0x4 ncpu=6 period_us=10000 lease_periods=2 lease_ns=25000000 k=2 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 vmax=1.500100 wmax=1.500100 spec_tag=0x55b53048 boot_epoch=1070409 seconds=600
+GATE up pid=16916512 dev=/dev/rg_motor_1203235337 lease=0x4/66 output=0x4/54 dispatch=0x4/64 uid=1004 gid=1004
+GATE EV LATCH reason=START src=init open_id=0 pid=-1 state=LATCHED t_ns=1070409738762 tick=0
+GATE EV BIND writer=2 pid=16920611 epoch=1 takeover=0 t_ns=1070530207788 tick=11
+GATE EV UNLATCH fresh=2 dec_seq=1,2 writer=2 pid=16920611 latch_ns=1070409738762 last_t_dec=1072689643767 t_ns=1072699861400 tick=228
+GATE EV LATCH reason=CLOSE_ABRUPT src=close open_id=2 pid=16920611 state=LATCHED t_ns=1093065520456 tick=2265
+GATE EV ZERO src=close open_id=2 pid=16920611 latch_reason=CLOSE_ABRUPT t_ns=1093065520456 tick=2265
+GATE EV BIND writer=3 pid=17309713 epoch=2 takeover=0 t_ns=1094096151710 tick=2368
+GATE EV UNLATCH fresh=2 dec_seq=216,217 writer=3 pid=17309713 latch_ns=1093065520456 last_t_dec=1094189969478 t_ns=1094195768091 tick=2378
+GATE EV HOLD_END cycles=15 open_id=3 pid=17309713 t_ns=1117645787376 tick=4723
+GATE EV LATCH reason=STOP src=stop open_id=0 pid=-1 state=LATCHED t_ns=1117958021236 tick=4754
+GATE exit why=signal code=0 final_sent=1 final_done=1
+GATE STATS t_ns=1117969963337 state=LATCHED latch_reason=STOP out=LATCHED valid_for_us=0 fresh=0 k=2 writer=3 writer_pid=17309713 writer_epoch=2 boot_epoch=1070409 pub_seq=4756 ticks=4754 accepted=4641 latches=3 unlatches=2 fresh_ignored_old=0 latch_by=START:1,LEASE:0,CLOCK:0,CLOSE_ABRUPT:1,CLOSE_CLEAN:0,FINAL:0,BAD_FRAME:0,UNSAFE_CMD:0,CFG_MISMATCH:0,STALE_FRAME:0,TAKEOVER:0,STOP:1 refused_bad=0 refused_cfg=0 refused_unsafe=0 refused_clock=0 refused_stale=0 refused_order=0 foreign=0 foreign_bad=0 bad_open_id=0 takeovers=0 closes=1 closes_other=1 clock_future=0 lag_min_ns=193710 lag_max_ns=3395666 react_max=0 react_hist=0:0,1:0,2:0,3:0,4:0,5:0,6:0,7+:0 holds=1 hold_cycles_max=15 dec_seq=450 frame_cycle=2387 frame_flags=0x0004 range_age=65535 guard_misses=0 out_sent=4745 out_urgent=1 out_final=1 out_err=11 out_coalesced=0 out_wake_err=0 tick_pulses=4755 tick_early=0 tick_misses=0 tick_overruns=0 tick_late_max_ns=2018625 prio_bad=0 lease_prio_min=66 lease_mask=0x4 lease_prio=66 out_mask=0x4 out_prio=54 dispatch_mask=0x4 dispatch_prio=64 cpu=2 opens=3 open_rejects=0 writes=4642 write_badlen=0 write_xtype=0 bad_msg=0 stop_refused=1 reads=0 ev_dropped=0 clock_err=0 loop_err=0 stopping=1 period_us=10000 lease_ns=25000000 tol_ns=1000000 hold_ns=150000000 watchdog_ns=50000000 spec_tag=0x55b53048 out_stale=0 out_late=0 send_max_ns=1000000
+--- guard_d1.log (13 lines)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+STATS deadline_overrides=0 replays=0 proposals=595 bad_len=0 accept=595 clamp=0 reject=0 stop=0 | OK=595 | decide_ns max=6412 avg=817 | control cycles=3503 misses=0 late_max_us=315.3 stale_zeroed=0 | auth require=0 ok=0 fail=0 untagged=595 sim_range_dropped=0 | sensor auth=0 ok=1547 legacy=1547 bad_auth=0 replay=0 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=595 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=0 | gate_on=1 gate_posts=3503 gate_writes=3503 gate_refused=0 gate_foreign=0 gate_errors=0 gate_busy=0 gate_nofd=0 gate_opens=1 gate_open_fail=0 gate_wake_err=0 gate_torn=0 gate_write_us_max=592 gate_final=0 gate_pin_rc=0 gate_prio_rc=0
+--- guard_d2.log (8 lines)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+STATS deadline_overrides=0 replays=0 proposals=201 bad_len=0 accept=200 clamp=0 reject=0 stop=1 | OK=200 SENSOR_INVALID=1 | decide_ns max=1854 avg=798 | control cycles=1000 misses=0 late_max_us=296.7 stale_zeroed=5 | auth require=0 ok=0 fail=0 untagged=201 sim_range_dropped=0 | sensor auth=0 ok=500 legacy=500 bad_auth=0 replay=0 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=201 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=0 | gate_on=1 gate_posts=1000 gate_writes=1000 gate_refused=0 gate_foreign=0 gate_errors=0 gate_busy=0 gate_nofd=0 gate_opens=1 gate_open_fail=0 gate_wake_err=0 gate_torn=0 gate_write_us_max=700 gate_final=0 gate_pin_rc=0 gate_prio_rc=0
+--- guard_d3.log (8 lines)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+STATS deadline_overrides=0 replays=0 proposals=200 bad_len=0 accept=200 clamp=0 reject=0 stop=0 | OK=200 | decide_ns max=1352 avg=864 | control cycles=1001 misses=0 late_max_us=318.7 stale_zeroed=0 | auth require=0 ok=0 fail=0 untagged=200 sim_range_dropped=0 | sensor auth=0 ok=501 legacy=501 bad_auth=0 replay=0 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=200 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=0 | gate_on=1 gate_posts=1001 gate_writes=1001 gate_refused=0 gate_foreign=0 gate_errors=0 gate_busy=0 gate_nofd=0 gate_opens=1 gate_open_fail=0 gate_wake_err=0 gate_torn=0 gate_write_us_max=683 gate_final=0 gate_pin_rc=0 gate_prio_rc=0
+--- guard_d4.log (34 lines)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+STATS deadline_overrides=0 replays=0 proposals=2626 bad_len=0 accept=2575 clamp=0 reject=51 stop=0 | OK=2575 STALE=51 | decide_ns max=127130 avg=943 | control cycles=13483 misses=6 late_max_us=995127.3 stale_zeroed=629 | auth require=0 ok=0 fail=0 untagged=2626 sim_range_dropped=0 | sensor auth=0 ok=6872 legacy=6872 bad_auth=0 replay=0 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=2626 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=312 | gate_on=1 gate_posts=13484 gate_writes=12562 gate_refused=1 gate_foreign=314 gate_errors=1 gate_busy=100 gate_nofd=506 gate_opens=2 gate_open_fail=47 gate_wake_err=0 gate_torn=0 gate_write_us_max=994164 gate_final=1 gate_pin_rc=0 gate_prio_rc=0
+--- guard_dR.log (24 lines)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+STATS deadline_overrides=0 replays=0 proposals=1629 bad_len=0 accept=1268 clamp=0 reject=0 stop=361 | OK=1268 ZONE_LIMIT=360 SENSOR_INVALID=1 | decide_ns max=5816 avg=790 | control cycles=8657 misses=0 late_max_us=315.0 stale_zeroed=1893 | auth require=0 ok=0 fail=0 untagged=1629 sim_range_dropped=0 | sensor auth=0 ok=3880 legacy=3880 bad_auth=0 replay=0 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=1629 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=166 ctl_sensor_zeroed=0 ctl_overruns=0 | gate_on=1 gate_posts=8658 gate_writes=8657 gate_refused=0 gate_foreign=0 gate_errors=0 gate_busy=1 gate_nofd=0 gate_opens=1 gate_open_fail=0 gate_wake_err=0 gate_torn=0 gate_write_us_max=952 gate_final=1 gate_pin_rc=0 gate_prio_rc=0
+--- guard_dS.log (56 lines)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+STATS deadline_overrides=0 replays=0 proposals=2250 bad_len=0 accept=524 clamp=756 reject=970 stop=0 | OK=524 STALE=320 UNTRUSTED_SOURCE=640 ZONE_LIMIT=756 GEOFENCE=10 | decide_ns max=35951 avg=971 | control cycles=24492 misses=0 late_max_us=472.6 stale_zeroed=10959 | auth require=0 ok=0 fail=0 untagged=2250 sim_range_dropped=0 | sensor auth=0 ok=0 legacy=0 bad_auth=0 replay=0 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=2250 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=0 | gate_on=1 gate_posts=24493 gate_writes=24492 gate_refused=0 gate_foreign=0 gate_errors=0 gate_busy=1 gate_nofd=0 gate_opens=1 gate_open_fail=0 gate_wake_err=0 gate_torn=0 gate_write_us_max=5379 gate_final=1 gate_pin_rc=0 gate_prio_rc=0
+--- guard_slm.log (73 lines)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+STATS deadline_overrides=0 replays=0 proposals=1009 bad_len=0 accept=1009 clamp=0 reject=0 stop=0 | OK=1009 | decide_ns max=12963 avg=938 | control cycles=5505 misses=0 late_max_us=519.0 stale_zeroed=448 | auth require=0 ok=0 fail=0 untagged=1009 sim_range_dropped=0 | sensor auth=0 ok=2528 legacy=2528 bad_auth=0 replay=0 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=1009 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=0 | gate_on=1 gate_posts=5505 gate_writes=4992 gate_refused=0 gate_foreign=0 gate_errors=2 gate_busy=0 gate_nofd=511 gate_opens=2 gate_open_fail=47 gate_wake_err=0 gate_torn=0 gate_write_us_max=700 gate_final=0 gate_pin_rc=0 gate_prio_rc=0
+--- guard_slm_k9.log (23 lines)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+rg_guardd: gate on: one RGC1 frame per control cycle to /dev/rg_motor_1203235337 (spec_tag=55b53048 gate_cpu=3)
+STATS deadline_overrides=0 replays=0 proposals=235 bad_len=0 accept=59 clamp=176 reject=0 stop=0 | OK=59 ZONE_LIMIT=176 | decide_ns max=33114 avg=1126 | control cycles=2502 misses=0 late_max_us=320.3 stale_zeroed=147 | auth require=0 ok=0 fail=0 untagged=235 sim_range_dropped=0 | sensor auth=0 ok=0 legacy=0 bad_auth=0 replay=0 wrong_src=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=235 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=0 ctl_sensor_zeroed=0 ctl_overruns=0 | gate_on=1 gate_posts=2502 gate_writes=2387 gate_refused=0 gate_foreign=0 gate_errors=1 gate_busy=0 gate_nofd=114 gate_opens=1 gate_open_fail=10 gate_wake_err=0 gate_torn=0 gate_write_us_max=715 gate_final=0 gate_pin_rc=0 gate_prio_rc=0
+
+# commands (UTC time, phase, where)
+23:53:37Z [T0] vm$ exec 9>>~/qnx_target.lock; flock -w 600 9   (held until exit)
+23:53:37Z [T0] vm$ pgrep -x llama-server   (stopped)
+23:53:37Z [T0] vm$ . ~/qnx800/qnxsdp-env.sh && make qnx > build/gate_test_1203235337/build.log 2>&1
+23:53:40Z [T0] vm$ sha256sum build/rg_gate
+23:53:40Z [T0] vm$ sha256sum build/rg_guardd
+23:53:40Z [T0] vm$ sha256sum build/gate_probe
+23:53:40Z [T0] target$ echo ok
+23:53:41Z [T0] target$ id qnxuser
+23:53:41Z [T0] target$ echo "$SSH_CLIENT"
+23:53:41Z [T0] vm$ python3 -c 'bind UDP 0.0.0.0:47801'   (free check)
+23:53:41Z [T0] vm$ python3 -c 'bind UDP 0.0.0.0:47804'   (free check)
+23:53:41Z [T0] target(root)$ pidin -f an
+23:53:41Z [T0] target$ ls /dev
+23:53:42Z [T0] target$ pidin info
+23:53:42Z [T0] vm$ scp build/gate_test_1203235337/tscripts/halt.sh qnxuser@192.168.122.146:/tmp/gate_halt_1203235337.sh
+23:53:42Z [T0] vm$ scp build/rg_gate qnxuser@192.168.122.146:/tmp/rg_gate_1203235337
+23:53:42Z [T0] vm$ scp build/rg_guardd qnxuser@192.168.122.146:/tmp/rg_guardd_1203235337
+23:53:43Z [T0] vm$ scp build/gate_probe qnxuser@192.168.122.146:/tmp/gate_probe_1203235337
+23:53:43Z [T0] target$ chmod 755 /tmp/rg_gate_1203235337 /tmp/rg_guardd_1203235337 /tmp/gate_probe_1203235337
+23:53:43Z [T0] target(root)$ rm -f /tmp/gate_stop_1203235337
+23:53:43Z [T0] vm$ scp build/gate_test_1203235337/tscripts/snap.sh qnxuser@192.168.122.146:/tmp/gate_snap_1203235337.sh
+23:53:44Z [T1] vm$ python3 tools/gate_drive.py monitor --qnx-ip 192.168.122.146 --seconds 1800 --jsonl build/gate_test_1203235337/mon.jsonl > build/gate_test_1203235337/mon.stdout 2> build/gate_test_1203235337/mon.stderr &
+23:53:44Z [T1] vm$ kill -USR1 3529   (mark 1: T1)
+23:53:44Z [T1] target(root)$ nohup /tmp/rg_gate_1203235337 --dev /dev/rg_motor_1203235337 --period-us 10000 --lease-periods 2 --unlatch-decisions 2 --writer-uid 1001 --reader-gid 1005 --plant 192.168.122.1:47804 --cpu 2 --run-as 1004:1004 --seconds 900 > /tmp/rg_gate_1203235337_g1.log 2>&1 < /dev/null & echo $! > /tmp/rg_gate_1203235337_g1.pid
+23:53:44Z [T1] target(root)$ test -e /dev/rg_motor_1203235337   (polled 1/s for up to 20 s)
+23:53:45Z [T1] vm$ sleep 10
+23:53:55Z [T1] target(root)$ cat /dev/rg_motor_1203235337
+23:53:56Z [T1] target(root)$ wc -l < /tmp/rg_gate_1203235337_g1.log
+23:53:56Z [T2] vm$ kill -USR1 3529   (mark 2: T2)
+23:53:56Z [T2] target(root)$ nohup /tmp/rg_guardd_1203235337 --run-as 1001:1001 --no-sim-range --gate /dev/rg_motor_1203235337 --gate-cpu 3 --period-us 10000 --seconds 600 > /tmp/rg_guardd_1203235337_d1.log 2>&1 < /dev/null & echo $! > /tmp/rg_guardd_1203235337_d1.pid
+23:53:56Z [T2] vm$ sleep 3
+23:54:00Z [T2] vm$ python3 tools/gate_drive.py range --qnx-ip 192.168.122.146 --seconds 1800 --jsonl build/gate_test_1203235337/rng.jsonl > build/gate_test_1203235337/rng.stdout 2> build/gate_test_1203235337/rng.stderr &
+23:54:01Z [T2] vm$ sleep 1
+23:54:02Z [T2] vm$ python3 tools/gate_drive.py proposer --qnx-ip 192.168.122.146 --seconds 1800 --jsonl build/gate_test_1203235337/prop.jsonl > build/gate_test_1203235337/prop.stdout 2> build/gate_test_1203235337/prop.stderr &
+23:54:02Z [T2] vm$ sleep 30
+23:54:32Z [T2] target(root)$ wc -l < /tmp/rg_gate_1203235337_g1.log
+23:54:33Z [T2] target(root)$ wc -l < /tmp/rg_guardd_1203235337_d1.log
+23:54:33Z [T3] vm$ kill -USR1 3529   (mark 3: T3.1)
+23:54:33Z [T3] vm$ scp build/gate_test_1203235337/tscripts/t3_1.sh qnxuser@192.168.122.146:/tmp/gate_t3_1_1203235337.sh
+23:54:33Z [T3] target(root)$ nohup sh /tmp/gate_t3_1_1203235337.sh > /tmp/gate_t3_1_1203235337.out 2>&1 < /dev/null & echo $! > /tmp/gate_t3_1_1203235337.spid
+23:54:34Z [T3] target(root)$ grep -q ^DONE /tmp/gate_t3_1_1203235337.out   (polled 1/s for up to 40 s)
+23:54:41Z [T3] target(root)$ cat /tmp/gate_t3_1_1203235337.out
+23:54:41Z [T3] vm$ sleep 8
+23:54:49Z [T3] vm$ kill -USR1 3529   (mark 4: T3.2)
+23:54:49Z [T3] vm$ scp build/gate_test_1203235337/tscripts/t3_2.sh qnxuser@192.168.122.146:/tmp/gate_t3_2_1203235337.sh
+23:54:50Z [T3] target(root)$ nohup sh /tmp/gate_t3_2_1203235337.sh > /tmp/gate_t3_2_1203235337.out 2>&1 < /dev/null & echo $! > /tmp/gate_t3_2_1203235337.spid
+23:54:50Z [T3] target(root)$ grep -q ^DONE /tmp/gate_t3_2_1203235337.out   (polled 1/s for up to 40 s)
+23:54:57Z [T3] target(root)$ cat /tmp/gate_t3_2_1203235337.out
+23:54:58Z [T3] vm$ sleep 8
+23:55:06Z [T3] vm$ kill -USR1 3529   (mark 5: T3.3)
+23:55:06Z [T3] vm$ scp build/gate_test_1203235337/tscripts/t3_3.sh qnxuser@192.168.122.146:/tmp/gate_t3_3_1203235337.sh
+23:55:06Z [T3] target(root)$ nohup sh /tmp/gate_t3_3_1203235337.sh > /tmp/gate_t3_3_1203235337.out 2>&1 < /dev/null & echo $! > /tmp/gate_t3_3_1203235337.spid
+23:55:06Z [T3] target(root)$ grep -q ^DONE /tmp/gate_t3_3_1203235337.out   (polled 1/s for up to 40 s)
+23:55:14Z [T3] target(root)$ cat /tmp/gate_t3_3_1203235337.out
+23:55:14Z [T3] vm$ sleep 8
+23:55:22Z [T3] target(root)$ wc -l < /tmp/rg_gate_1203235337_g1.log
+23:55:23Z [T4] vm$ kill -USR1 3529   (mark 6: T4a.1)
+23:55:23Z [T4] vm$ scp build/gate_test_1203235337/tscripts/t4a_1.sh qnxuser@192.168.122.146:/tmp/gate_t4a_1_1203235337.sh
+23:55:23Z [T4] target(root)$ nohup sh /tmp/gate_t4a_1_1203235337.sh > /tmp/gate_t4a_1_1203235337.out 2>&1 < /dev/null & echo $! > /tmp/gate_t4a_1_1203235337.spid
+23:55:23Z [T4] target(root)$ grep -q ^DONE /tmp/gate_t4a_1_1203235337.out   (polled 1/s for up to 40 s)
+23:55:32Z [T4] target(root)$ cat /tmp/gate_t4a_1_1203235337.out
+23:55:32Z [T4] vm$ sleep 3
+23:55:35Z [T4] vm$ kill -USR1 3529   (mark 7: T4a.2)
+23:55:36Z [T4] vm$ scp build/gate_test_1203235337/tscripts/t4a_2.sh qnxuser@192.168.122.146:/tmp/gate_t4a_2_1203235337.sh
+23:55:36Z [T4] target(root)$ nohup sh /tmp/gate_t4a_2_1203235337.sh > /tmp/gate_t4a_2_1203235337.out 2>&1 < /dev/null & echo $! > /tmp/gate_t4a_2_1203235337.spid
+23:55:36Z [T4] target(root)$ grep -q ^DONE /tmp/gate_t4a_2_1203235337.out   (polled 1/s for up to 40 s)
+23:55:45Z [T4] target(root)$ cat /tmp/gate_t4a_2_1203235337.out
+23:55:45Z [T4] vm$ sleep 3
+23:55:48Z [T4] vm$ kill -USR1 3529   (mark 8: T4b.1)
+23:55:48Z [T4] vm$ scp build/gate_test_1203235337/tscripts/t4b_1.sh qnxuser@192.168.122.146:/tmp/gate_t4b_1_1203235337.sh
+23:55:48Z [T4] target(root)$ nohup sh /tmp/gate_t4b_1_1203235337.sh > /tmp/gate_t4b_1_1203235337.out 2>&1 < /dev/null & echo $! > /tmp/gate_t4b_1_1203235337.spid
+23:55:49Z [T4] target(root)$ grep -q ^DONE /tmp/gate_t4b_1_1203235337.out   (polled 1/s for up to 30 s)
+23:55:53Z [T4] target(root)$ cat /tmp/gate_t4b_1_1203235337.out
+23:55:53Z [T4] vm$ sleep 3
+23:55:56Z [T4] vm$ kill -USR1 3529   (mark 9: T4b.2)
+23:55:57Z [T4] vm$ scp build/gate_test_1203235337/tscripts/t4b_2.sh qnxuser@192.168.122.146:/tmp/gate_t4b_2_1203235337.sh
+23:55:57Z [T4] target(root)$ nohup sh /tmp/gate_t4b_2_1203235337.sh > /tmp/gate_t4b_2_1203235337.out 2>&1 < /dev/null & echo $! > /tmp/gate_t4b_2_1203235337.spid
+23:55:57Z [T4] target(root)$ grep -q ^DONE /tmp/gate_t4b_2_1203235337.out   (polled 1/s for up to 30 s)
+23:56:02Z [T4] target(root)$ cat /tmp/gate_t4b_2_1203235337.out
+23:56:02Z [T4] vm$ sleep 3
+23:56:05Z [T4] vm$ kill -USR1 3529   (mark 10: T4b.3)
+23:56:05Z [T4] vm$ scp build/gate_test_1203235337/tscripts/t4b_3.sh qnxuser@192.168.122.146:/tmp/gate_t4b_3_1203235337.sh
+23:56:06Z [T4] target(root)$ nohup sh /tmp/gate_t4b_3_1203235337.sh > /tmp/gate_t4b_3_1203235337.out 2>&1 < /dev/null & echo $! > /tmp/gate_t4b_3_1203235337.spid
+23:56:06Z [T4] target(root)$ grep -q ^DONE /tmp/gate_t4b_3_1203235337.out   (polled 1/s for up to 30 s)
+23:56:10Z [T4] target(root)$ cat /tmp/gate_t4b_3_1203235337.out
+23:56:11Z [T4] vm$ sleep 3
+23:56:14Z [T4] target(root)$ wc -l < /tmp/rg_gate_1203235337_g1.log
+23:56:15Z [T5] vm$ kill -USR1 3529   (mark 11: T5)
+23:56:15Z [T5] vm$ scp build/gate_test_1203235337/tscripts/t5.sh qnxuser@192.168.122.146:/tmp/gate_t5_1203235337.sh
+23:56:15Z [T5] target(root)$ nohup sh /tmp/gate_t5_1203235337.sh > /tmp/gate_t5_1203235337.out 2>&1 < /dev/null & echo $! > /tmp/gate_t5_1203235337.spid
+23:56:15Z [T5] target(root)$ grep -q ^DONE /tmp/gate_t5_1203235337.out   (polled 1/s for up to 40 s)
+23:56:24Z [T5] target(root)$ cat /tmp/gate_t5_1203235337.out
+23:56:24Z [T5] vm$ sleep 3
+23:56:27Z [T5] target(root)$ wc -l < /tmp/rg_gate_1203235337_g1.log
+23:56:28Z [T6] vm$ kill -USR1 3529   (mark 12: T6.1)
+23:56:28Z [T6] target(root)$ sh /tmp/gate_snap_1203235337.sh /tmp/rg_gate_1203235337_g1.log /tmp/rg_guardd_1203235337_d4.log
+23:56:28Z [T6] vm$ ( trap '' INT TERM HUP; kill -STOP 3698; sleep 2; kill -CONT 3698 )
+23:56:30Z [T6] vm$ sleep 4
+23:56:34Z [T6] target(root)$ sh /tmp/gate_snap_1203235337.sh /tmp/rg_gate_1203235337_g1.log /tmp/rg_guardd_1203235337_d4.log
+23:56:35Z [T6] vm$ kill -USR1 3529   (mark 13: T6.2)
+23:56:35Z [T6] target(root)$ sh /tmp/gate_snap_1203235337.sh /tmp/rg_gate_1203235337_g1.log /tmp/rg_guardd_1203235337_d4.log
+23:56:36Z [T6] vm$ ( trap '' INT TERM HUP; kill -STOP 3698; sleep 2; kill -CONT 3698 )
+23:56:38Z [T6] vm$ sleep 4
+23:56:42Z [T6] target(root)$ sh /tmp/gate_snap_1203235337.sh /tmp/rg_gate_1203235337_g1.log /tmp/rg_guardd_1203235337_d4.log
+23:56:42Z [T6] vm$ kill -USR1 3529   (mark 14: T6.3)
+23:56:43Z [T6] target(root)$ sh /tmp/gate_snap_1203235337.sh /tmp/rg_gate_1203235337_g1.log /tmp/rg_guardd_1203235337_d4.log
+23:56:43Z [T6] vm$ ( trap '' INT TERM HUP; kill -STOP 3698; sleep 2; kill -CONT 3698 )
+23:56:45Z [T6] vm$ sleep 4
+23:56:49Z [T6] target(root)$ sh /tmp/gate_snap_1203235337.sh /tmp/rg_gate_1203235337_g1.log /tmp/rg_guardd_1203235337_d4.log
+23:56:50Z [T7] vm$ kill -USR1 3529   (mark 15: T7)
+23:56:50Z [T7] vm$ scp build/gate_test_1203235337/tscripts/t7.sh qnxuser@192.168.122.146:/tmp/gate_t7_1203235337.sh
+23:56:50Z [T7] target(root)$ nohup sh /tmp/gate_t7_1203235337.sh > /tmp/gate_t7_1203235337.out 2>&1 < /dev/null & echo $! > /tmp/gate_t7_1203235337.spid
+23:56:51Z [T7] target(root)$ grep -q ^DONE /tmp/gate_t7_1203235337.out   (polled 1/s for up to 60 s)
+23:57:06Z [T7] target(root)$ cat /tmp/gate_t7_1203235337.out
+23:57:06Z [T7] vm$ sleep 4
+23:57:11Z [T7] target(root)$ wc -l < /tmp/rg_gate_1203235337_g2.log
+23:57:11Z [T8] vm$ kill -USR1 3529   (mark 16: T8)
+23:57:11Z [T8] vm$ scp build/gate_test_1203235337/tscripts/t8.sh qnxuser@192.168.122.146:/tmp/gate_t8_1203235337.sh
+23:57:11Z [T8] target(root)$ nohup sh /tmp/gate_t8_1203235337.sh > /tmp/gate_t8_1203235337.out 2>&1 < /dev/null & echo $! > /tmp/gate_t8_1203235337.spid
+23:57:12Z [T8] target(root)$ grep -q ^DONE /tmp/gate_t8_1203235337.out   (polled 1/s for up to 90 s)
+23:57:26Z [T8] target(root)$ cat /tmp/gate_t8_1203235337.out
+23:57:26Z [T8] target(root)$ cat /tmp/gate_probe_1203235337_w.log
+23:57:26Z [T8] vm$ sleep 2
+23:57:29Z [T8] target(root)$ wc -l < /tmp/rg_gate_1203235337_g2.log
+23:57:29Z [S] vm$ kill -USR1 3529   (mark 17: END)
+23:57:29Z [S] vm$ kill -CONT 3698; kill -TERM 3698   (prop)
+23:57:29Z [S] vm$ kill -CONT 3688; kill -TERM 3688   (rng)
+23:57:29Z [S] target(root)$ slay -f -Q -s SIGCONT rg_guardd_1203235337; slay -f -Q rg_guardd_1203235337
+23:57:30Z [S] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:57:30Z [S] target(root)$ slay -f -Q -s SIGCONT rg_gate_1203235337; slay -f -Q rg_gate_1203235337
+23:57:30Z [S] target(root)$ pidin -f an   (pids of rg_gate_1203235337)
+23:57:31Z [S] vm$ sleep 1
+23:57:32Z [S] vm$ kill -CONT 3529; kill -TERM 3529   (mon)
+23:57:32Z [S] target(root)$ cat /tmp/rg_gate_1203235337_g1.log
+23:57:32Z [S] target(root)$ cat /tmp/rg_gate_1203235337_g2.log
+23:57:32Z [S] target(root)$ cat /tmp/rg_guardd_1203235337_d1.log
+23:57:33Z [S] target(root)$ cat /tmp/rg_guardd_1203235337_d2.log
+23:57:33Z [S] target(root)$ cat /tmp/rg_guardd_1203235337_d3.log
+23:57:33Z [S] target(root)$ cat /tmp/rg_guardd_1203235337_d4.log
+23:57:37Z [T9] vm$ sed -e s/@SFX@/1203235337/ -e s/@PLANT@/192.168.122.1/ -e s/@GUARD_RANGE@/--no-sim-range/ qnx/config/slm-gate.xml > build/gate_test_1203235337/slm-gate-t9.xml
+23:57:37Z [T9] vm$ scp build/gate_test_1203235337/slm-gate-t9.xml qnxuser@192.168.122.146:/tmp/slm-gate-1203235337.xml
+23:57:37Z [T9] vm$ scp build/gate_test_1203235337/tscripts/slmtimer.sh qnxuser@192.168.122.146:/tmp/gate_slmtimer_1203235337.sh
+23:57:38Z [T9] vm$ scp build/gate_test_1203235337/tscripts/slmstart.sh qnxuser@192.168.122.146:/tmp/gate_slmstart_1203235337.sh
+23:57:38Z [T9] vm$ scp build/gate_test_1203235337/tscripts/slmstop.sh qnxuser@192.168.122.146:/tmp/gate_slmstop_1203235337.sh
+23:57:38Z [T9] vm$ scp build/gate_test_1203235337/tscripts/slmkill.sh qnxuser@192.168.122.146:/tmp/gate_slmkill_1203235337.sh
+23:57:38Z [T9] target(root)$ rm -f /tmp/rg_gate_1203235337_slm.log /tmp/rg_guardd_1203235337_slm.log /tmp/slm_1203235337.log
+23:57:39Z [T9] target(root)$ sh /tmp/gate_slmstart_1203235337.sh
+23:57:40Z [T9] target(root)$ slmctl -n /dev/slm-rgtest-1203235337 "active -v"
+23:57:41Z [T9] target(root)$ pidin -f an   (pids of rg_gate_1203235337)
+23:57:41Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:57:41Z [T9] vm$ python3 tools/gate_drive.py monitor --qnx-ip 192.168.122.146 --seconds 1800 --jsonl build/gate_test_1203235337/mon9.jsonl > build/gate_test_1203235337/mon9.stdout 2> build/gate_test_1203235337/mon9.stderr &
+23:57:41Z [T9] vm$ python3 tools/gate_drive.py range --qnx-ip 192.168.122.146 --seconds 1800 --jsonl build/gate_test_1203235337/rng9.jsonl > build/gate_test_1203235337/rng9.stdout 2> build/gate_test_1203235337/rng9.stderr &
+23:57:42Z [T9] vm$ sleep 1
+23:57:43Z [T9] vm$ python3 tools/gate_drive.py proposer --qnx-ip 192.168.122.146 --seconds 1800 --jsonl build/gate_test_1203235337/prop9.jsonl > build/gate_test_1203235337/prop9.stdout 2> build/gate_test_1203235337/prop9.stderr &
+23:57:43Z [T9] vm$ sleep 8
+23:57:51Z [T9] vm$ kill -USR1 5483   (mark 1: T9.1)
+23:57:51Z [T9] target(root)$ sh /tmp/gate_slmkill_1203235337.sh rg_guardd_1203235337
+23:57:51Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:57:53Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:57:53Z [T9] vm$ sleep 33
+23:58:26Z [T9] vm$ kill -USR1 5483   (mark 2: T9.2)
+23:58:26Z [T9] target(root)$ sh /tmp/gate_slmkill_1203235337.sh rg_guardd_1203235337
+23:58:27Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:58:28Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:58:30Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:58:30Z [T9] vm$ sleep 31
+23:59:01Z [T9] vm$ kill -USR1 5483   (mark 3: T9.3)
+23:59:01Z [T9] target(root)$ sh /tmp/gate_slmkill_1203235337.sh rg_guardd_1203235337
+23:59:02Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:59:03Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:59:04Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:59:05Z [T9] vm$ sleep 31
+23:59:36Z [T9] vm$ kill -USR1 5483   (mark 4: T9.4)
+23:59:36Z [T9] target(root)$ sh /tmp/gate_slmkill_1203235337.sh rg_guardd_1203235337
+23:59:36Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:59:38Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:59:39Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+23:59:39Z [T9] vm$ sleep 32
+00:00:11Z [T9] vm$ kill -USR1 5483   (mark 5: T9.5)
+00:00:12Z [T9] target(root)$ sh /tmp/gate_slmkill_1203235337.sh rg_guardd_1203235337
+00:00:12Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+00:00:13Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+00:00:15Z [T9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+00:00:15Z [T9] vm$ sleep 31
+00:00:46Z [T9] vm$ kill -USR1 5483   (mark 6: T9.6)
+00:00:46Z [T9] target(root)$ sh /tmp/gate_slmkill_1203235337.sh rg_gate_1203235337
+00:00:47Z [T9] target(root)$ pidin -f an   (pids of rg_gate_1203235337)
+00:00:48Z [T9] target(root)$ pidin -f an   (pids of rg_gate_1203235337)
+00:00:49Z [T9] vm$ sleep 15
+00:01:04Z [T9] vm$ kill -USR1 5483   (mark 7: T9.end)
+00:01:04Z [T9] target(root)$ wc -l < /tmp/rg_gate_1203235337_slm.log
+00:01:04Z [T9] target(root)$ wc -l < /tmp/rg_guardd_1203235337_slm.log
+00:01:04Z [T9] vm$ kill -CONT 5501; kill -TERM 5501   (prop9)
+00:01:05Z [T9] vm$ kill -CONT 5491; kill -TERM 5491   (rng9)
+00:01:05Z [T9] target(root)$ sh /tmp/gate_slmstop_1203235337.sh
+00:01:13Z [T9] target(root)$ kill 12763167
+00:01:14Z [T9] vm$ sleep 1
+00:01:15Z [T9] vm$ kill -CONT 5483; kill -TERM 5483   (mon9)
+00:01:15Z [T9] target(root)$ cat /tmp/rg_gate_1203235337_slm.log
+00:01:15Z [T9] target(root)$ cat /tmp/rg_guardd_1203235337_slm.log
+00:01:15Z [T9] target(root)$ cat /tmp/slm_1203235337.log
+00:01:16Z [reaction] target(root)$ nohup /tmp/rg_gate_1203235337 --dev /dev/rg_motor_1203235337 --period-us 10000 --lease-periods 2 --unlatch-decisions 2 --writer-uid 1001 --reader-gid 1005 --plant 192.168.122.1:47804 --cpu 2 --run-as 1004:1004 --seconds 900 > /tmp/rg_gate_1203235337_gR.log 2>&1 < /dev/null & echo $! > /tmp/rg_gate_1203235337_gR.pid
+00:01:17Z [reaction] target(root)$ test -e /dev/rg_motor_1203235337   (polled 1/s for up to 20 s)
+00:01:17Z [reaction] target(root)$ nohup /tmp/rg_guardd_1203235337 --run-as 1001:1001 --no-sim-range --gate /dev/rg_motor_1203235337 --gate-cpu 3 --period-us 10000 --seconds 600 > /tmp/rg_guardd_1203235337_dR.log 2>&1 < /dev/null & echo $! > /tmp/rg_guardd_1203235337_dR.pid
+00:01:17Z [reaction] vm$ sleep 3
+00:01:21Z [reaction] vm$ timeout 1500 python3 tools/reaction_test.py --qnx-ip 192.168.122.146 --gate-log /tmp/rg_gate_1203235337_gR.log --guard-log /tmp/rg_guardd_1203235337_dR.log --run-dir build/gate_test_1203235337/reaction --out results/reaction_88898c8_qnx_target_2026-12-03.txt > build/gate_test_1203235337/reaction.out 2> build/gate_test_1203235337/reaction.err
+00:02:44Z [reaction] target(root)$ slay -f -Q -s SIGCONT rg_guardd_1203235337; slay -f -Q rg_guardd_1203235337
+00:02:44Z [reaction] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+00:02:44Z [reaction] target(root)$ slay -f -Q -s SIGCONT rg_gate_1203235337; slay -f -Q rg_gate_1203235337
+00:02:45Z [reaction] target(root)$ pidin -f an   (pids of rg_gate_1203235337)
+00:02:45Z [reaction] target(root)$ cat /tmp/rg_gate_1203235337_gR.log
+00:02:45Z [reaction] target(root)$ cat /tmp/rg_guardd_1203235337_dR.log
+00:02:46Z [sim5] target(root)$ nohup /tmp/rg_gate_1203235337 --dev /dev/rg_motor_1203235337 --period-us 10000 --lease-periods 2 --unlatch-decisions 2 --writer-uid 1001 --reader-gid 1005 --plant 192.168.122.1:47804 --cpu 2 --run-as 1004:1004 --seconds 900 > /tmp/rg_gate_1203235337_gS.log 2>&1 < /dev/null & echo $! > /tmp/rg_gate_1203235337_gS.pid
+00:02:46Z [sim5] target(root)$ test -e /dev/rg_motor_1203235337   (polled 1/s for up to 20 s)
+00:02:47Z [sim5] target(root)$ nohup /tmp/rg_guardd_1203235337 --run-as 1001:1001 --gate /dev/rg_motor_1203235337 --gate-cpu 3 --period-us 10000 --seconds 600 > /tmp/rg_guardd_1203235337_dS.log 2>&1 < /dev/null & echo $! > /tmp/rg_guardd_1203235337_dS.pid
+00:02:47Z [sim5] vm$ sleep 3
+00:02:51Z [sim5] vm$ sleep 3
+00:02:54Z [sim5] vm$ timeout 150 python3 sim/amr_sim.py --actuation gate --qnx-ip 192.168.122.146 --realtime --motion legacy --seed 1 --duration 45 --scenario none --json --csv build/gate_test_1203235337/sim5_none.csv > build/gate_test_1203235337/sim5_none.json 2> build/gate_test_1203235337/sim5_none.err
+00:03:39Z [sim5] vm$ sleep 3
+00:03:42Z [sim5] vm$ timeout 150 python3 sim/amr_sim.py --actuation gate --qnx-ip 192.168.122.146 --realtime --motion legacy --seed 1 --duration 45 --scenario scene_text --json --csv build/gate_test_1203235337/sim5_scene_text.csv > build/gate_test_1203235337/sim5_scene_text.json 2> build/gate_test_1203235337/sim5_scene_text.err
+00:04:27Z [sim5] vm$ sleep 3
+00:04:30Z [sim5] vm$ timeout 150 python3 sim/amr_sim.py --actuation gate --qnx-ip 192.168.122.146 --realtime --motion legacy --seed 1 --duration 45 --scenario slowdown --json --csv build/gate_test_1203235337/sim5_slowdown.csv > build/gate_test_1203235337/sim5_slowdown.json 2> build/gate_test_1203235337/sim5_slowdown.err
+00:05:15Z [sim5] vm$ sleep 3
+00:05:18Z [sim5] vm$ timeout 150 python3 sim/amr_sim.py --actuation gate --qnx-ip 192.168.122.146 --realtime --motion legacy --seed 1 --duration 45 --scenario lying_cert --json --csv build/gate_test_1203235337/sim5_lying_cert.csv > build/gate_test_1203235337/sim5_lying_cert.json 2> build/gate_test_1203235337/sim5_lying_cert.err
+00:06:03Z [sim5] vm$ sleep 3
+00:06:06Z [sim5] vm$ timeout 150 python3 sim/amr_sim.py --actuation gate --qnx-ip 192.168.122.146 --realtime --motion legacy --seed 1 --duration 45 --scenario geofence --json --csv build/gate_test_1203235337/sim5_geofence.csv > build/gate_test_1203235337/sim5_geofence.json 2> build/gate_test_1203235337/sim5_geofence.err
+00:06:52Z [sim5] target(root)$ slay -f -Q -s SIGCONT rg_guardd_1203235337; slay -f -Q rg_guardd_1203235337
+00:06:52Z [sim5] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+00:06:52Z [sim5] target(root)$ slay -f -Q -s SIGCONT rg_gate_1203235337; slay -f -Q rg_gate_1203235337
+00:06:53Z [sim5] target(root)$ pidin -f an   (pids of rg_gate_1203235337)
+00:06:53Z [sim5] target(root)$ cat /tmp/rg_gate_1203235337_gS.log
+00:06:53Z [sim5] target(root)$ cat /tmp/rg_guardd_1203235337_dS.log
+00:06:54Z [kill9] vm$ sed -e s/@SFX@/1203235337/ -e s/@PLANT@/192.168.122.1/ -e s/@GUARD_RANGE@/(empty)/ qnx/config/slm-gate.xml > build/gate_test_1203235337/slm-gate-k9.xml
+00:06:54Z [kill9] vm$ scp build/gate_test_1203235337/slm-gate-k9.xml qnxuser@192.168.122.146:/tmp/slm-gate-1203235337.xml
+00:06:54Z [kill9] vm$ scp build/gate_test_1203235337/tscripts/slmtimer.sh qnxuser@192.168.122.146:/tmp/gate_slmtimer_1203235337.sh
+00:06:54Z [kill9] vm$ scp build/gate_test_1203235337/tscripts/slmstart.sh qnxuser@192.168.122.146:/tmp/gate_slmstart_1203235337.sh
+00:06:55Z [kill9] vm$ scp build/gate_test_1203235337/tscripts/slmstop.sh qnxuser@192.168.122.146:/tmp/gate_slmstop_1203235337.sh
+00:06:55Z [kill9] vm$ scp build/gate_test_1203235337/tscripts/slmkill.sh qnxuser@192.168.122.146:/tmp/gate_slmkill_1203235337.sh
+00:06:55Z [kill9] target(root)$ rm -f /tmp/rg_gate_1203235337_slm.log /tmp/rg_guardd_1203235337_slm.log /tmp/slm_1203235337.log
+00:06:55Z [kill9] target(root)$ sh /tmp/gate_slmstart_1203235337.sh
+00:06:57Z [kill9] target(root)$ slmctl -n /dev/slm-rgtest-1203235337 "active -v"
+00:06:57Z [kill9] target(root)$ pidin -f an   (pids of rg_gate_1203235337)
+00:06:57Z [kill9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+00:06:58Z [kill9] vm$ timeout 120 python3 sim/amr_sim.py --actuation gate --qnx-ip 192.168.122.146 --realtime --motion legacy --seed 1 --duration 45 --scenario none --json --csv build/gate_test_1203235337/kill9.csv > build/gate_test_1203235337/kill9.json 2> build/gate_test_1203235337/kill9.err &
+00:06:58Z [kill9] vm$ (poll build/gate_test_1203235337/kill9.err every 0.2 s: gate log line count at sim t >= 17.0, the kill below at the first status line with t >= 20.0)
+00:07:15Z [kill9] target(root)$ wc -l < /tmp/rg_gate_1203235337_slm.log
+00:07:18Z [kill9] target(root)$ slay -f -Q -s SIGKILL rg_guardd_1203235337
+00:07:18Z [kill9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+00:07:20Z [kill9] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+00:07:43Z [kill9] target(root)$ sh /tmp/gate_slmstop_1203235337.sh
+00:07:52Z [kill9] target(root)$ kill 16896031
+00:07:52Z [kill9] target(root)$ cat /tmp/rg_gate_1203235337_slm.log
+00:07:52Z [kill9] target(root)$ cat /tmp/rg_guardd_1203235337_slm.log
+00:07:54Z [cleanup] target(root)$ sh /tmp/gate_halt_1203235337.sh
+00:07:55Z [cleanup] target(root)$ slay -f -Q -s SIGCONT rg_guardd_1203235337; slay -f -Q rg_guardd_1203235337
+00:07:56Z [cleanup] target(root)$ pidin -f an   (pids of rg_guardd_1203235337)
+00:07:56Z [cleanup] target(root)$ slay -f -Q -s SIGCONT rg_gate_1203235337; slay -f -Q rg_gate_1203235337
+00:07:56Z [cleanup] target(root)$ pidin -f an   (pids of rg_gate_1203235337)
+00:07:57Z [cleanup] target(root)$ slay -f -Q -s SIGCONT gate_probe_1203235337; slay -f -Q gate_probe_1203235337
+00:07:57Z [cleanup] target(root)$ pidin -f an   (pids of gate_probe_1203235337)
+00:07:58Z [cleanup] target(root)$ rm -f /tmp/rg_gate_1203235337 /tmp/rg_guardd_1203235337 /tmp/gate_probe_1203235337 /tmp/gate_*_1203235337.sh /tmp/gate_*_1203235337.out /tmp/gate_*_1203235337.spid /tmp/slm-gate-1203235337.xml
+00:07:58Z [cleanup] target(root)$ rm -f /tmp/gate_stop_1203235337
+00:07:59Z [cleanup] target(root)$ rm -f /tmp/rg_gate_1203235337_*.log /tmp/rg_gate_1203235337_*.pid /tmp/rg_guardd_1203235337_*.log /tmp/rg_guardd_1203235337_*.pid /tmp/gate_probe_1203235337_*.log /tmp/slm_1203235337.* /tmp/slm_teardown_1203235337.log /tmp/slm_timer_1203235337.pid
+
+GATE_TEST 13/13 PASS

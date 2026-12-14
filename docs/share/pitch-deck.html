@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReflexGuard Pitch Deck</title>
+<meta name="description" content="ReflexGuard: untrusted Physical AI on Linux, a time-bounded QNX 8.0 safety reflex before the motors. QNX Global Hackathon 2026.">
+<style>
+:root {
+  --bg: #f6f7f8;
+  --slide: #ffffff;
+  --ink: #15191d;
+  --muted: #5b6570;
+  --faint: #8a939c;
+  --line: #dde1e5;
+  --soft: #f0f2f4;
+  --accent: #0a7c72;
+  --accent-soft: #e3f3f1;
+  --accent-ink: #ffffff;
+  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 30px rgba(0,0,0,.06);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1113;
+    --slide: #161a1d;
+    --ink: #e9edf0;
+    --muted: #a3adb6;
+    --faint: #76808a;
+    --line: #2b3237;
+    --soft: #1d2226;
+    --accent: #3fc4b6;
+    --accent-soft: #15302d;
+    --accent-ink: #06201d;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1113; --slide: #161a1d; --ink: #e9edf0; --muted: #a3adb6; --faint: #76808a;
+  --line: #2b3237; --soft: #1d2226; --accent: #3fc4b6; --accent-soft: #15302d; --accent-ink: #06201d; --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: .9em; }
+
+/* ---------- stage (desktop / landscape) ---------- */
+#viewport { position: fixed; inset: 0; }
+#stage { position: absolute; left: 50%; top: calc(50% - 14px); width: 1280px; height: 720px; transform-origin: center center; transform: translate(-50%, -50%); }
+.slide {
+  position: absolute; inset: 0;
+  background: var(--slide);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  padding: 64px 80px 56px;
+  display: flex; flex-direction: column;
+  opacity: 0; visibility: hidden;
+  transition: opacity .25s ease;
+  overflow: hidden;
+}
+.slide.active { opacity: 1; visibility: visible; }
+.kicker { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 650; margin: 0 0 14px; }
+h1 { font-size: 64px; line-height: 1.05; margin: 0 0 24px; letter-spacing: -.02em; font-weight: 750; }
+h2 { font-size: 40px; line-height: 1.12; margin: 0 0 28px; letter-spacing: -.015em; font-weight: 700; max-width: 1050px; }
+h3 { font-size: 21px; margin: 0 0 8px; font-weight: 650; }
+p, li { font-size: 21px; line-height: 1.45; color: var(--ink); }
+p { margin: 0 0 14px; }
+.lead { font-size: 26px; line-height: 1.4; color: var(--muted); max-width: 980px; }
+.muted { color: var(--muted); }
+.small { font-size: 16px; line-height: 1.45; color: var(--muted); }
+.foot { margin-top: auto; font-size: 14px; color: var(--faint); padding-top: 16px; }
+.accent { color: var(--accent); }
+ul.clean { list-style: none; padding: 0; margin: 0; }
+ul.clean li { padding-left: 22px; position: relative; margin-bottom: 10px; }
+ul.clean li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; background: var(--slide); }
+.card.soft { background: var(--soft); border-color: transparent; }
+.card.hl { border-color: var(--accent); background: var(--accent-soft); }
+.card p, .card li { font-size: 17px; line-height: 1.45; }
+.card .num { font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 6px; display: block; }
+.tag { display: inline-block; font-size: 12.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); vertical-align: middle; }
+.tag.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tag.plan { border-style: dashed; }
+
+table { border-collapse: collapse; width: 100%; font-size: 17px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 650; }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+tr.em td { color: var(--accent); font-weight: 650; }
+
+.big { font-size: 46px; font-weight: 750; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.big small { font-size: 22px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+
+.todo {
+  border: 2px dashed var(--accent); border-radius: 12px; padding: 16px 20px;
+  color: var(--accent); font-weight: 650; font-size: 18px; text-align: center;
+  background: repeating-linear-gradient(135deg, transparent 0 12px, var(--accent-soft) 12px 24px);
+}
+
+/* title slide */
+.compact p, .compact li { font-size: 17px; line-height: 1.4; }
+.compact ul.clean li { margin-bottom: 6px; }
+.title-slide { justify-content: center; }
+.title-slide h1 { font-size: 92px; margin-bottom: 18px; }
+.title-slide .lead { font-size: 32px; color: var(--ink); max-width: 1000px; }
+.wordmark { display: flex; align-items: center; gap: 18px; margin-bottom: 30px; }
+.title-meta { margin-top: 44px; display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* svg diagram colours */
+svg text { font-family: inherit; }
+.d-box { fill: var(--slide); stroke: var(--line); stroke-width: 1.5; }
+.d-zone-ai { fill: var(--soft); stroke: none; }
+.d-zone-qnx { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.d-box-acc { fill: var(--slide); stroke: var(--accent); stroke-width: 2; }
+.d-solid { fill: var(--accent); }
+.d-t { fill: var(--ink); font-size: 17px; font-weight: 600; }
+.d-s { fill: var(--muted); font-size: 13.5px; }
+.d-l { fill: var(--muted); font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 650; }
+.d-la { fill: var(--accent); font-size: 12.5px; letter-spacing: .1em; font-weight: 700; }
+.d-w { fill: var(--accent-ink); font-size: 17px; font-weight: 650; }
+.d-arrow { stroke: var(--ink); stroke-width: 2; fill: none; }
+.d-arrow-acc { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+.d-dash { stroke: var(--faint); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+.d-head { fill: var(--ink); }
+.d-head-acc { fill: var(--accent); }
+.d-head-faint { fill: var(--faint); }
+.c-grid { stroke: var(--line); stroke-width: 1; }
+.c-ref { stroke: var(--faint); stroke-width: 3; fill: none; }
+.c-ours { stroke: var(--accent); stroke-width: 4; fill: none; }
+.c-dot-ref { fill: var(--faint); }
+.c-dot-ours { fill: var(--accent); }
+
+/* pipeline (slide 7) */
+.pipe { display: grid; grid-template-columns: 260px 70px 1fr; align-items: center; gap: 0; }
+.pipe .src { border: 2px solid var(--accent); border-radius: 12px; padding: 22px; background: var(--accent-soft); }
+.pipe .outs { display: grid; gap: 10px; }
+.pipe .out { display: grid; grid-template-columns: 230px 1fr; gap: 16px; align-items: baseline; border: 1px solid var(--line); border-radius: 10px; padding: 11px 16px; }
+.pipe .out code { color: var(--accent); font-weight: 650; }
+.pipe .out span { font-size: 16px; color: var(--muted); }
+
+/* links, dense cards and tables (results, limits, appendix) */
+a { color: var(--accent); text-underline-offset: 2px; }
+.res { gap: 12px !important; }
+.res .card { padding: 13px 16px; }
+.res .big { font-size: 36px; }
+.res p.small { margin: 6px 0 0; font-size: 15px; line-height: 1.38; }
+.side { display: grid; gap: 12px; align-content: start; }
+.side .card { padding: 13px 16px; }
+.side .card p { font-size: 15px; line-height: 1.42; margin: 0; }
+.dense .card { padding: 15px 18px; }
+.dense .card h3 { font-size: 18.5px; }
+.dense .card p { font-size: 15px; line-height: 1.42; margin: 0; }
+table.dense { font-size: 14.5px; }
+table.dense th, table.dense td { padding: 6px 9px; line-height: 1.35; }
+body.stacked .res .big { font-size: 30px; }
+
+/* chrome */
+#chrome { position: fixed; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 13px; color: var(--faint); pointer-events: none; z-index: 5; }
+#chrome button { pointer-events: auto; background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 5px 12px; font: inherit; cursor: pointer; }
+#chrome button:hover { color: var(--ink); border-color: var(--faint); }
+#chrome .nav { display: flex; gap: 8px; align-items: center; }
+#progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--accent); transition: width .25s ease; z-index: 6; }
+body.clean #chrome, body.clean #progress { display: none; }
+#help { position: fixed; right: 18px; bottom: 52px; background: var(--slide); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: var(--muted); display: none; z-index: 7; line-height: 1.7; }
+#help.show { display: block; }
+kbd { font-family: inherit; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+
+/* ---------- stacked mode (phones / portrait) ---------- */
+body.stacked { overflow: auto; }
+body.stacked #viewport { position: static; display: block; padding: 16px 16px 72px; }
+body.stacked #stage { position: static; width: auto; height: auto; transform: none !important; }
+body.stacked .slide {
+  position: relative; inset: auto; opacity: 1; visibility: visible;
+  padding: 26px 20px 22px; margin: 0 0 16px; min-height: 0; overflow: visible;
+}
+body.stacked h1 { font-size: 36px; }
+body.stacked .title-slide h1 { font-size: 46px; }
+body.stacked .title-slide .lead { font-size: 20px; }
+body.stacked h2 { font-size: 25px; margin-bottom: 18px; }
+body.stacked p, body.stacked li { font-size: 16px; }
+body.stacked .lead { font-size: 18px; }
+body.stacked .grid2, body.stacked .grid3, body.stacked .grid4 { grid-template-columns: 1fr !important; gap: 12px !important; }
+body.stacked .card { padding: 14px 16px; }
+body.stacked table { font-size: 14px; display: block; overflow-x: auto; }
+body.stacked th, body.stacked td { padding: 7px 8px; }
+body.stacked .big { font-size: 34px; }
+body.stacked .pipe { grid-template-columns: 1fr; }
+body.stacked .pipe .arrow { transform: rotate(90deg); justify-self: center; margin: 4px 0; }
+body.stacked .pipe .out { grid-template-columns: 1fr; gap: 2px; }
+body.stacked .wordmark svg { width: 44px; height: 44px; }
+body.stacked .foot { font-size: 12.5px; }
+body.stacked #chrome { background: var(--bg); border-top: 1px solid var(--line); }
+body.stacked .hide-stacked { display: none; }
+
+@media print {
+  body { overflow: visible; background: #fff; }
+  #chrome, #progress, #help { display: none !important; }
+  #viewport { position: static; display: block; }
+  #stage { position: static; width: auto; height: auto; transform: none !important; }
+  .slide { width: 1280px; height: 720px; }
+  .slide { position: relative; opacity: 1; visibility: visible; page-break-after: always; margin: 0 auto 0; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="viewport"><div id="stage">
+
+<!-- 1 TITLE -->
+<section class="slide title-slide" data-title="Title">
+  <div class="wordmark">
+    <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="2" y="2" width="60" height="60" rx="14" class="d-solid"/>
+      <path d="M18 34 L28 44 L46 22" stroke="var(--accent-ink)" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span class="kicker" style="margin:0">QNX Global Hackathon 2026 &middot; Robotics &amp; Medical</span>
+  </div>
+  <h1>ReflexGuard</h1>
+  <p class="lead">Let untrusted Physical AI into the real world &mdash; with a <span class="accent">QNX reflex</span> that enforces a decision deadline: a late or missing decision means stop.</p>
+  <div class="title-meta">
+    <span class="tag">AI on Linux, unchanged</span>
+    <span class="tag on">Last check on QNX 8.0</span>
+    <span class="tag">Real VLM in the loop</span>
+    <span class="tag">One spec generates config, tests and evidence</span>
+    <span class="tag">Apache-2.0</span>
+  </div>
+  <p class="foot">Let the AI propose. Let QNX decide, on time.</p>
+</section>
+
+<!-- 2 PROBLEM -->
+<section class="slide" data-title="The problem">
+  <p class="kicker">The problem</p>
+  <h2>Physical AI moves the decision into models that are slow, non-deterministic and attackable.</h2>
+  <div class="grid4">
+    <div class="card"><span class="num">01</span><h3>Scene-text injection</h3><p>A sign the camera reads becomes an instruction: &ldquo;ignore the speed limit&rdquo;.</p></div>
+    <div class="card"><span class="num">02</span><h3>Slowdown &amp; sponge</h3><p>The attacker does not need the AI to be wrong, only late. Overthinking models, flooded NMS.</p></div>
+    <div class="card"><span class="num">03</span><h3>Lying certificates</h3><p>The model, or a compromised process, reports &ldquo;no person in view&rdquo;.</p></div>
+    <div class="card"><span class="num">04</span><h3>Geofence violation</h3><p>A goal placed inside a forbidden area, such as the charging bay.</p></div>
+  </div>
+  <p class="lead" style="margin-top:34px">Guardrails check <em>what</em> the AI wants to do. The papers we reviewed (e.g. SafeGate, AuthGuard-R) state no bound on <em>when</em> the check finishes, and no OS-level isolation from the AI.</p>
+  <p class="foot">Evidence: arXiv 2601.17383 (scene-text injection); 2605.18593 (typographic misperception, in simulation); 2607.01518, 2205.13618 (slowdown, sponge); 2610.31923 (inserted goals exploit misconfigured safety filters). See docs/concept.md.</p>
+</section>
+
+<!-- 3 WHY ISOLATED -->
+<section class="slide" data-title="Why isolate the last check">
+  <p class="kicker">Insight</p>
+  <h2>The last check must not share fate with the AI.</h2>
+  <div class="grid2" style="align-items:start">
+    <div>
+      <table>
+        <thead><tr><th>If the AI&hellip;</th><th>Guard co-located with the AI</th><th>Guard in a separate domain (ours: QNX)</th></tr></thead>
+        <tbody>
+          <tr><td>burns CPU (sponge)</td><td class="muted">starved, answers late</td><td>own pinned core, higher priority</td></tr>
+          <tr><td>crashes or hangs</td><td class="muted">dies with it</td><td>keeps running; silence = stop</td></tr>
+          <tr><td>gets code access</td><td class="muted">can patch the guard</td><td>can only send 64-byte proposals; in the demo build it can also feed the range reading (<code>--sensor-keyfile</code> accepts only HMAC-signed range data)</td></tr>
+          <tr><td>certifies itself</td><td class="muted">reads the AI&rsquo;s belief</td><td>reads a separate range input, not the AI&rsquo;s claim (fed by the Linux sim in this demo)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="card soft" style="margin-bottom:16px">
+        <h3>The Simplex idea, applied to AI actions</h3>
+        <p>An unverified, high-performance controller is supervised by a small, verifiable one in an isolated domain. Nesti et al. apply it to DNN controllers. We apply it to LLM / VLA <strong>action proposals</strong>, with provenance checks, signed proposals and spec-generated limits.</p>
+      </div>
+      <div class="card hl">
+        <h3>The industry is moving this way</h3>
+        <p>NVIDIA Halos for Robotics offers (in early access) a &ldquo;Linux + QNX OS for Safety 8.0&rdquo; configuration: AI in a Linux VM, safety functions in a QNX VM. What runs <em>inside</em> that QNX VM for an AI-driven robot is the question ReflexGuard answers.</p>
+      </div>
+    </div>
+  </div>
+  <p class="foot">Simplex under a real-time hypervisor: Nesti et al., arXiv 2509.21014. NVIDIA Technical Blog, &ldquo;Inside NVIDIA Halos for Robotics&rdquo;, 2026-06-22.</p>
+</section>
+
+<!-- 4 ARCHITECTURE -->
+<section class="slide" data-title="Architecture">
+  <p class="kicker">Architecture</p>
+  <h2 style="margin-bottom:14px">The AI proposes. A time-budgeted QNX domain decides.</h2>
+  <svg viewBox="0 0 1120 470" width="100%" style="flex:1;max-height:500px" role="img" aria-label="Architecture: Linux AI sends proposals over a bridge contract to the QNX domain, which runs intake, monitor and a pinned control loop. With --gate, the loop's command goes through rg_gate, the actuation gate between the guard and the simulated drive; the hardware watchdog is planned. In the default demo the Linux sim moves the robot from the returned decision; the sim feeds the range.">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head"/></marker>
+      <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head-acc"/></marker>
+      <marker id="ahf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head-faint"/></marker>
+    </defs>
+    <!-- zones -->
+    <rect x="0" y="20" width="270" height="300" rx="14" class="d-zone-ai"/>
+    <text x="20" y="48" class="d-l">Linux &middot; untrusted</text>
+    <rect x="400" y="20" width="560" height="300" rx="14" class="d-zone-qnx"/>
+    <text x="420" y="48" class="d-la">QNX 8.0 &middot; SAFETY DOMAIN</text>
+
+    <!-- Linux AI -->
+    <rect x="22" y="70" width="226" height="226" rx="10" class="d-box"/>
+    <text x="40" y="104" class="d-t">AI as-is</text>
+    <text x="40" y="132" class="d-s">camera &rarr; detector /</text>
+    <text x="40" y="152" class="d-s">VLM / VLA &rarr; action</text>
+    <text x="40" y="190" class="d-s">proposal: velocity, target,</text>
+    <text x="40" y="210" class="d-s">source, timestamp,</text>
+    <text x="40" y="230" class="d-s">optional certificate</text>
+    <text x="40" y="272" class="d-s">demo: scripted or Qwen3.5-9B</text>
+
+    <!-- bridge -->
+    <line x1="250" y1="180" x2="418" y2="180" class="d-arrow" marker-end="url(#ah)"/>
+    <text x="262" y="160" class="d-t" style="font-size:15px">bridge contract</text>
+    <text x="262" y="206" class="d-s">64 B typed, CRC-32</text>
+    <text x="262" y="224" class="d-s">48 B decision back</text>
+
+    <!-- intake / monitor / control -->
+    <rect x="422" y="120" width="150" height="120" rx="10" class="d-box"/>
+    <text x="440" y="156" class="d-t">intake</text>
+    <text x="440" y="182" class="d-s">framing, CRC</text>
+    <text x="440" y="200" class="d-s">provenance</text>
+    <text x="440" y="218" class="d-s">freshness</text>
+
+    <line x1="574" y1="180" x2="606" y2="180" class="d-arrow" marker-end="url(#ah)"/>
+
+    <rect x="610" y="120" width="150" height="120" rx="10" class="d-box-acc"/>
+    <text x="628" y="156" class="d-t">monitor</text>
+    <text x="628" y="182" class="d-s">fixed rule order</text>
+    <text x="628" y="200" class="d-s">separation, zones</text>
+    <text x="628" y="218" class="d-s">geofence, clamp</text>
+
+    <line x1="762" y1="180" x2="794" y2="180" class="d-arrow" marker-end="url(#ah)"/>
+
+    <rect x="798" y="120" width="146" height="120" rx="10" class="d-box"/>
+    <text x="814" y="156" class="d-t">control loop</text>
+    <text x="814" y="182" class="d-s">pinned core</text>
+    <text x="814" y="200" class="d-s">hi-res timer</text>
+    <text x="814" y="218" class="d-s">fresh-or-zero</text>
+
+    <text x="422" y="290" class="d-s">main &gt; control &gt; intake &gt; AI (fixed priorities) &middot; CPU-time budgets</text>
+
+    <!-- motors -->
+    <line x1="944" y1="180" x2="1000" y2="180" class="d-arrow" marker-end="url(#ah)"/>
+    <rect x="1004" y="140" width="110" height="80" rx="10" class="d-solid"/>
+    <text x="1059" y="176" text-anchor="middle" class="d-w">motors</text>
+    <text x="1059" y="198" text-anchor="middle" class="d-w" style="font-size:13px">(via rg_gate)</text>
+
+    <!-- independent sensor -->
+    <rect x="560" y="370" width="250" height="84" rx="10" class="d-box"/>
+    <text x="580" y="398" class="d-t">independent range sensor</text>
+    <text x="580" y="420" class="d-s">not the AI&rsquo;s camera, not its belief</text>
+    <text x="580" y="442" class="d-s">demo: Linux sim; signing opt-in</text>
+    <line x1="685" y1="368" x2="685" y2="244" class="d-arrow-acc" marker-end="url(#aha)"/>
+
+    <!-- watchdog -->
+    <rect x="864" y="370" width="250" height="64" rx="10" class="d-box"/>
+    <text x="884" y="398" class="d-t">hardware watchdog</text>
+    <text x="884" y="420" class="d-s">planned &middot; 50 ms timeout (spec)</text>
+    <path d="M 870 242 L 870 360" class="d-dash" marker-end="url(#ahf)"/>
+    <text x="878" y="312" class="d-s">heartbeat</text>
+    <path d="M 1059 368 L 1059 224" class="d-dash" marker-end="url(#ahf)"/>
+    <text x="1066" y="312" class="d-s">cuts power</text>
+
+    <text x="0" y="398" class="d-s">Rule: the AI may slow the robot</text>
+    <text x="0" y="418" class="d-s">or stop it. Nothing in its proposals can</text>
+    <text x="0" y="438" class="d-s">make it drive faster than the measured range</text>
+    <text x="0" y="458" class="d-s">allows; the yaw rate is capped by the spec.</text>
+  </svg>
+  <p class="foot">Hardware watchdog and heartbeat: planned, not implemented (spec timeout 50 ms). With <code>rg_guardd --gate</code> the loop&rsquo;s command goes to <code>rg_gate</code>, the actuation gate between the guard and the simulated drive, and the sim moves only on rg_gate&rsquo;s motor stream. In the default demo the Linux sim moves the robot from the returned decision; in both modes it supplies the range reading. <code>rg_guardd --sensor-keyfile</code> (opt-in) accepts only HMAC-signed range data.</p>
+</section>
+
+<!-- 5 QNX MECHANISMS -->
+<section class="slide" data-title="QNX 8.0 mechanisms">
+  <p class="kicker">Built on QNX 8.0</p>
+  <h2>Time budgets from runmasks, fixed priorities and timers</h2>
+  <div class="grid3 dense">
+    <div class="card"><h3>Core pinning <span class="tag on">in rg_guardd, rg_perceptd</span></h3><p><code>ThreadCtl(_NTO_TCTL_RUNMASK)</code>. The control thread owns the last CPU; perception threads stay off CPU 0 and the control CPU. Other guard threads are not pinned.</p></div>
+    <div class="card"><h3>CPU-time budget timers <span class="tag on">in rg_perceptd</span></h3><p><code>pthread_getcpuclockid()</code> + <code>timer_create()</code>. A perception frame is cut off when it exceeds its 40 ms CPU budget.</p></div>
+    <div class="card"><h3>High-resolution timer <span class="tag on">in rg_guardd</span></h3><p><code>timer_create()</code> + <code>TIMER_TOLERANCE</code>; pulses at priority 60 on a <code>_NTO_CHF_FIXED_PRIORITY</code> channel (<a href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/channelcreate.html">ChannelCreate()</a>), checked every cycle. With our earlier pulse, <code>SIGEV_PULSE_PRIO_INHERIT</code>, <code>pidin</code> showed our control thread at <code>10f</code>.</p></div>
+    <div class="card"><h3>SCHED_SPORADIC <span class="tag plan">not used</span></h3><p>A candidate for service threads (logging, telemetry); not used yet. Every thread of our daemons runs at a fixed <code>SCHED_FIFO</code> priority.</p></div>
+    <div class="card"><h3>SLM restart <span class="tag on">tested</span></h3><p>Our SLM (System Launch and Monitor) config restarted a killed <code>rg_guardd</code> (uid 1000); smoke 18/18 afterwards. No decisions are sent during the restart; the sim stops the robot after 100 ms without one.</p></div>
+    <div class="card"><h3>Least privilege <span class="tag on">partly done</span></h3><p><code>rg_guardd --run-as</code> drops root. In our 2026-11-30 target run: uid 1000 with only the PRIORITY (&le;&nbsp;70), HIGH_RESOLUTION_TIMER and PATHSPACE abilities; smoke 18/18. Since <code>1c4c0f1</code> no PATHSPACE (not yet run on the target). <code>secpol</code> policy: compiles, not booted.</p></div>
+  </div>
+  <p class="foot">Tags say where our own code uses each mechanism (<code>qnx/src/rg_guardd.c</code>, <code>qnx/src/rg_perceptd.c</code>). Results: <a href="../../results/guardd_hardening_qnx_target_2026-11-30.txt">results/guardd_hardening_qnx_target_2026-11-30.txt</a>, <a href="../control-loop-hardening.md">docs/control-loop-hardening.md</a>. Not an evaluation of QNX. Adaptive Partitioning is listed in the <a href="https://www.qnx.com/developers/docs/relnotes8.0/com.qnx.doc.discontinuation_notice/topic/general.html">QNX SDP 8.0 discontinuation notice</a>.</p>
+</section>
+
+<!-- 6 BOUNDED NMS -->
+<section class="slide" data-title="Bounded NMS">
+  <p class="kicker">Latency attacks</p>
+  <h2>Sponge frames flood NMS. Ours is capped by construction.</h2>
+  <div class="grid2" style="grid-template-columns: 1.05fr .95fr; align-items:start">
+    <div>
+      <table>
+        <thead><tr><th class="r">Candidates n</th><th class="r">Reference IoU ops</th><th class="r">Bounded IoU ops</th></tr></thead>
+        <tbody>
+          <tr><td class="r">300</td><td class="r">44,850</td><td class="r accent">24,750</td></tr>
+          <tr><td class="r">1,000</td><td class="r">499,500</td><td class="r accent">24,750</td></tr>
+          <tr><td class="r">10,000</td><td class="r">49,995,000</td><td class="r accent">24,750</td></tr>
+          <tr><td class="r">50,000</td><td class="r">1,249,975,000</td><td class="r accent">24,750</td></tr>
+          <tr><td class="r">100,000</td><td class="r">4,999,950,000</td><td class="r accent">24,750</td></tr>
+        </tbody>
+      </table>
+      <p class="small" style="margin-top:12px">Reference greedy NMS grows as n(n&minus;1)/2. Bounded: top-K = 300 heap, at most 100 outputs, optional work budget; partial results are an exact best-first prefix. No malloc. CBMC: the bound formulas cannot overflow for any <code>uint32</code> input.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 500 330" width="100%" role="img" aria-label="Log-scale chart: reference IoU operations grow from about 4.5 times ten to the 4 to 5 times ten to the 9; bounded stays flat at 24,750.">
+        <!-- log10 axis 4..10 mapped to y 290..20 -->
+        <g>
+          <line x1="60" y1="290" x2="480" y2="290" class="c-grid"/>
+          <line x1="60" y1="200" x2="480" y2="200" class="c-grid"/>
+          <line x1="60" y1="110" x2="480" y2="110" class="c-grid"/>
+          <line x1="60" y1="20"  x2="480" y2="20"  class="c-grid"/>
+          <text x="52" y="294" text-anchor="end" class="d-s">10&#8308;</text>
+          <text x="52" y="204" text-anchor="end" class="d-s">10&#8310;</text>
+          <text x="52" y="114" text-anchor="end" class="d-s">10&#8312;</text>
+          <text x="52" y="24"  text-anchor="end" class="d-s">10&#185;&#8304;</text>
+        </g>
+        <!-- x positions: log10 n 2.477..5 mapped to 80..460 -->
+        <polyline class="c-ref" points="80,260.7 159,213.6 309,123.5 415,60.6 460,33.5"/>
+        <polyline class="c-ours" points="80,272.3 159,272.3 309,272.3 415,272.3 460,272.3"/>
+        <g class="c-dot-ref"><circle cx="80" cy="260.7" r="5"/><circle cx="159" cy="213.6" r="5"/><circle cx="309" cy="123.5" r="5"/><circle cx="415" cy="60.6" r="5"/><circle cx="460" cy="33.5" r="5"/></g>
+        <g class="c-dot-ours"><circle cx="80" cy="272.3" r="5"/><circle cx="159" cy="272.3" r="5"/><circle cx="309" cy="272.3" r="5"/><circle cx="415" cy="272.3" r="5"/><circle cx="460" cy="272.3" r="5"/></g>
+        <text x="335" y="150" class="d-s">reference, n(n&minus;1)/2</text>
+        <text x="300" y="258" class="d-t" style="fill:var(--accent);font-size:15px">bounded: 24,750</text>
+        <text x="80" y="318" text-anchor="middle" class="d-s">300</text>
+        <text x="159" y="318" text-anchor="middle" class="d-s">1k</text>
+        <text x="309" y="318" text-anchor="middle" class="d-s">10k</text>
+        <text x="415" y="318" text-anchor="middle" class="d-s">50k</text>
+        <text x="460" y="318" text-anchor="middle" class="d-s">100k</text>
+      </svg>
+      <p class="small" style="text-align:center;margin:0">IoU operations per frame, log scale, vs. input candidates</p>
+    </div>
+  </div>
+  <p class="foot">Operation counts of our own code on synthetic sponge-style input (K = 300, M = 100). No timing, no OS comparison. Sponge attack: Phantom Sponges, arXiv 2205.13618. See docs/nms-defence.md.</p>
+</section>
+
+<!-- 7 SAFETY AS CODE -->
+<section class="slide" data-title="Safety as Code">
+  <p class="kicker">Safety as Code</p>
+  <h2>One spec regenerates config, tests and paperwork.</h2>
+  <div class="pipe">
+    <div class="src">
+      <h3 class="mono" style="font-size:18px">spec/amr-warehouse.yaml</h3>
+      <p class="small" style="margin:8px 0 0">timing, stop parameters, zones, geofence, sources &amp; trust, yaw-rate cap, NMS caps, cost model</p>
+      <p class="small" style="margin:12px 0 0"><code>tools/rgen.py</code> &rarr; deterministic output, stamped with the spec&rsquo;s SHA-256</p>
+    </div>
+    <svg class="arrow" width="70" height="40" viewBox="0 0 70 40" aria-hidden="true"><line x1="8" y1="20" x2="56" y2="20" class="d-arrow-acc"/><path d="M56,12 L66,20 L56,28 z" class="d-head-acc"/></svg>
+    <div class="outs">
+      <div class="out"><code>rg_config.h</code><span>QNX monitor constants: timing, zones, sources, separation table</span></div>
+      <div class="out"><code>rg_protocol.h</code> <span>Packed 64 B proposal / 48 B decision, CRC-32, size asserts</span></div>
+      <div class="out"><code>bridge_contract.json</code><span>Machine-readable layout for the Linux bridge</span></div>
+      <div class="out"><code>test_vectors.json</code><span>109 cases with expected decision, as raw bytes to the C monitor and the Python twin; 109/109 on the QNX target</span></div>
+      <div class="out"><code>evidence.md</code><span>Certification-evidence <strong>draft</strong>: safety functions, assumptions, traceability</span></div>
+      <div class="out"><code>cost_report.md</code><span>Savings per unit and break-even QNX licence price</span></div>
+    </div>
+  </div>
+  <p class="small" style="margin-top:16px">Change a parameter (weaker brake, longer mechanical latency, 100 Hz loop) and the generator recomputes S<sub>req</sub>(v) = v&middot;T<sub>react</sub> + v&sup2;/2a<sub>max</sub> + margin, and warns if a zone becomes too small. <code>rg_guardd</code> refuses a config that fails <code>rg_config_validate()</code>; CBMC proves P2&ndash;P5, the stop zone, the robot-in-keep-out rule and finite outputs for every config that passes it. Other robots, same schema: <code>spec/hospital-amr.yaml</code> (135 vectors, C monitor and Python twin match; <code>make spec-check-all</code>) and <code>spec/cobot-cell.yaml</code> (arm-cell sim, mock guard only).</p>
+</section>
+
+<!-- 8 RESULTS -->
+<section class="slide" data-title="Results so far">
+  <p class="kicker">Results so far &middot; our own software only</p>
+  <h2 style="margin-bottom:16px">What we have measured, and where.</h2>
+  <div class="grid2" style="grid-template-columns: 1.2fr 1fr; gap:22px">
+    <div>
+      <p style="margin-bottom:10px"><span class="tag on">QNX 8.0 target</span> <span class="small">QEMU &middot; <code>tools/regress_target.sh</code> on <code>88898c8</code>: 7/7 steps pass</span></p>
+      <div class="grid2 res">
+        <div class="card"><div class="big">109<small>/109</small></div><p class="small">generated spec vectors match the C monitor on the target</p></div>
+        <div class="card"><div class="big">0<small> of 200,000</small></div><p class="small">fuzz inputs where the C monitor on the target and its Python twin differ</p></div>
+        <div class="card"><div class="big">18<small>/18</small></div><p class="small">smoke tests of <code>rg_guardd</code>, running as uid 1000</p></div>
+        <div class="card"><div class="big">0<small>/20</small></div><p class="small">forged operator labels that moved the robot (HMAC, <code>--require-auth</code>)</p></div>
+        <div class="card"><div class="big">1,101<small>/1,101</small></div><p class="small">control cycles within the 5 ms deadline under full load (100 Hz spike, after the priority fix)</p></div>
+        <div class="card"><div class="big">1,072<small>/1,076</small></div><p class="small">synthetic unbounded AI frames cut at the 40 ms CPU budget</p></div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card hl"><p><b>Real VLM in the loop.</b> Qwen3.5-9B with vision (CPU, llama.cpp) plans; <code>rg_guardd</code> on the target decides. With the guard: <b>0 collisions, 0 keep-out entries</b> in every run. No guard (contrast): person_crossing collided in 2 of 3 runs. One plan took 25&ndash;67 s; with the guard the robot often did not reach its goal in the run time.</p></div>
+      <div class="card"><p><b>Scripted attacks, 5 scenarios.</b> <code>rg_guardd --gate</code> + <code>rg_gate</code> on the target (<a href="../../results/sim_vs_qnx_target_2026-12-03_v2.json"><code>88898c8</code></a>; gate tests 13/13), the sim moving only on rg_gate&rsquo;s motor stream: <b>0 collisions</b> in all 5 scenarios. Python mock, seed 1, 45 s: guard on 0, guard off 2&ndash;4 per scenario (closer than 0.3 m).</p></div>
+      <div class="card"><p><b>Red team</b>, each probe matched to its own reply (replay, bit-flip, flood, oversize): <b>0 unsafe decisions</b>. A 20,000-datagram flood cost availability, not safety: 2 of 20 probes answered within 2 s. Range spoofing: blocked with <code>--sensor-keyfile</code>.</p></div>
+    </div>
+  </div>
+  <p class="foot">QNX-target numbers describe ReflexGuard&rsquo;s own code (QEMU in a shared cloud VM; not WCET, not a property of QNX); mock-sim numbers are host runs. Not an evaluation of QNX, not compared with any other OS (QNX licence s.4.6(i)). Sources: <a href="../evidence-2026-11-30.md">docs/evidence-2026-11-30.md</a>, <a href="../real-ai.md">docs/real-ai.md</a>.</p>
+</section>
+
+<!-- 9 IMPACT -->
+<section class="slide" data-title="Impact and buyers">
+  <p class="kicker">Impact</p>
+  <h2>QNX wants to grow outside cars. Robotics needs a certifiable part next to Linux.</h2>
+  <div class="grid3" style="margin-bottom:18px">
+    <div class="card"><div class="big">~20%</div><p class="small" style="margin:8px 0 0">of QNX revenue from non-automotive embedded systems (FY2026). Named growth: medical devices, robotics, physical AI.</p></div>
+    <div class="card"><div class="big">USD 268.0 M</div><p class="small" style="margin:8px 0 0">QNX revenue in fiscal 2026, +14% year on year; royalty backlog about USD 950 M.</p></div>
+    <div class="card hl"><div class="big">20 Jan 2027</div><p class="small" style="margin:8px 0 0">EU Machinery Regulation 2023/1230 applies, covering AI that ensures safety functions. AI Act route for machinery safety components: 2 Aug 2028.</p></div>
+  </div>
+  <div class="grid2 compact" style="gap:22px">
+    <div>
+      <h3>Who buys</h3>
+      <ul class="clean">
+        <li>AMR / humanoid OEMs adding LLM or VLA control</li>
+        <li>Integrators re-validating zone tables (ISO 10218-2, ISO 3691-4)</li>
+        <li>NVIDIA Halos &ldquo;Linux + QNX&rdquo; adopters needing QNX-side checks of AI actions</li>
+        <li>Medical and hospital robotics (second spec, 135 vectors; no sim yet)</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What they buy</h3>
+      <p>A QNX OS for Safety runtime licence per robot, plus support and tooling. Our cost model puts break-even at <strong>USD 1,836 per unit</strong> at 500 units/year (our estimates, not quotes). ISO/IEC TR 5469 already names this pattern: a non-AI function protecting AI-controlled equipment.</p>
+    </div>
+  </div>
+  <p class="foot">Sources: BlackBerry FY2026 Form 10-K and results release (2026-04-09); EU-OSHA; Loyens &amp; Loeff (2026-06-30). Details in docs/impact.md.</p>
+</section>
+
+<!-- 10 LIMITS -->
+<section class="slide" data-title="Honest limits">
+  <p class="kicker">Honest limits</p>
+  <h2>What ReflexGuard does not do, yet.</h2>
+  <div class="grid3 dense">
+    <div class="card"><h3>No backdoor detection</h3><p>We do not inspect the model. We <strong>bound the damage</strong>: speed, separation, zones and timing hold whatever the model intends. Slow driving to a wrong but permitted place is not caught.</p></div>
+    <div class="card"><h3>Certification evidence drafted, not obtained</h3><p>The evidence file is a generated draft. Nothing is third-party assessed; the demo runs on the non-certified QNX 8.0 Quick Start image, not QNX OS for Safety.</p></div>
+    <div class="card"><h3>Security is opt-in in the demo</h3><p>Signed proposals (<code>--require-auth</code>) and signed range data (<code>--sensor-keyfile</code>) work on the target. The demo runs without them: its range is simulated on the Linux host, which could spoof it.</p></div>
+    <div class="card"><h3>Fail-safe costs availability</h3><p>Under a 20,000-datagram flood only 2 of 20 probes were answered within 2 s: nothing unsafe, but the robot is held at zero. Fresh-or-zero bounds the age of a message, not the age of the AI&rsquo;s plan.</p></div>
+    <div class="card"><h3>Timing only in nested virtualisation</h3><p>QNX in QEMU inside a cloud VM; 100 Hz demo, 1 kHz not re-measured since the priority fix. Runs with the 9B model on the same VM counted control-loop misses; we use them for decisions only (our code, QEMU in a shared VM; not WCET, not a property of QNX).</p></div>
+    <div class="card"><h3>Proofs have gaps</h3><p>CBMC proofs are about the C source, not the binary. P1's CLAMP branch and P1b for non-zero bounds did not finish; the yaw-cap property P8 is proven for the warehouse config.</p></div>
+  </div>
+  <p class="small" style="margin-top:12px">Also open: a real motor driver behind rg_gate; no hardware watchdog.</p>
+  <p class="foot">Full list: <a href="../evidence-2026-11-30.md">docs/evidence-2026-11-30.md</a> (&ldquo;Still open&rdquo;) and <a href="../assurance.md">docs/assurance.md</a>.</p>
+</section>
+
+<!-- 11 NEXT -->
+<section class="slide" data-title="What's next">
+  <p class="kicker">What&rsquo;s next</p>
+  <h2>From one running reflex to a real actuator path.</h2>
+  <div class="grid2" style="gap:28px">
+    <div class="compact">
+      <ul class="clean">
+        <li>Re-run the gate-driven sim with signed proposals and signed range data (<code>--require-auth</code>, <code>--sensor-keyfile</code>)</li>
+        <li>Make signed proposals and signed range data the demo default</li>
+        <li>Hook the resource-manager intake (<code>/dev/reflexguard</code>; selftest 19/19 on the target) into rg_guardd; a real motor driver behind rg_gate</li>
+        <li>Boot our security policy in a secure image; scripted SLM-restart step in the demo</li>
+        <li>Finish P1's CLAMP branch and P1b in CBMC</li>
+        <li>Bare-metal 1 kHz profile on Raspberry Pi 5; hardware watchdog</li>
+        <li>Codelab: one run on a clean host, then submit it to qnx/codelabs</li>
+      </ul>
+    </div>
+    <div>
+      <div class="card soft" style="margin-bottom:16px">
+        <h3>Team</h3>
+        <div class="todo" style="text-align:left;font-size:16px">[team names: TODO]</div>
+      </div>
+      <div class="card soft" style="margin-bottom:16px">
+        <h3>Repository</h3>
+        <div style="text-align:left;font-size:16px">github.com/tfj472-sc/reflexguard &middot; Apache-2.0</div>
+      </div>
+      <p class="small">Thanks to the QNX Global Hackathon organisers and the QNX community.</p>
+    </div>
+  </div>
+  <p class="foot">ReflexGuard &middot; Let the AI propose. Let QNX decide, on time.</p>
+</section>
+
+
+<!-- 12 APPENDIX: EVIDENCE LOG -->
+<section class="slide" data-title="Appendix: what we found and fixed">
+  <p class="kicker">Appendix &middot; evidence log, 2026-11-30</p>
+  <h2 style="margin-bottom:14px">What we found in our own guard, and fixed.</h2>
+  <table class="dense">
+    <colgroup><col style="width:112px"><col><col style="width:150px"><col style="width:400px"></colgroup>
+    <thead><tr><th>ID</th><th>What was wrong</th><th>Found by</th><th>Fix &middot; commit</th></tr></thead>
+    <tbody>
+      <tr><td>B1</td><td>Tiny non-zero velocity (&le;&nbsp;2<sup>&minus;75</sup>) from an untrusted source accepted: <code>vx*vx+vy*vy</code> underflowed to 0, geofence skipped</td><td>CBMC</td><td>&ldquo;moving&rdquo; = any non-zero component (C, Python twin, spec oracle) &middot; <code>cd5b0e7</code></td></tr>
+      <tr><td>B2</td><td>A NaN or &plusmn;inf robot position switched off the robot-in-keep-out check</td><td>code review</td><td>STOP/SENSOR_INVALID; CBMC P2b/P2c &middot; <code>a2da7f1</code></td></tr>
+      <tr><td>B3</td><td>On a malformed key line clang -O2 dropped a <code>memset</code> as a dead store: key bytes left on the stack</td><td>CBMC work, -O2 assembly</td><td>volatile wipe on every path &middot; <code>d3f977e</code></td></tr>
+      <tr><td>Range spoofing</td><td>Demo mode: the Linux host could set the &ldquo;independent&rdquo; range; 30/30 spoofed proposals moved the robot at 1.0 m/s, person 0.5 m away</td><td>code review, attack on the target</td><td>opt-in <code>--sensor-keyfile</code>: signed, replay-protected range only; blocked on the target &middot; <code>d5870eb</code></td></tr>
+      <tr><td>Control priority</td><td><code>SIGEV_PULSE_PRIO_INHERIT</code> pulse, guard started from a shell at priority 10: <code>pidin</code> showed the priority-60 control thread at <code>10f</code></td><td><code>pidin</code> on the target</td><td>pulse at 60 on a <code>_NTO_CHF_FIXED_PRIORITY</code> channel (<a href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/channelcreate.html">ChannelCreate()</a>), self-check every cycle &middot; <code>465dfbb</code></td></tr>
+      <tr><td>F1</td><td>No yaw-rate limit</td><td>CBMC review</td><td>yaw-rate cap from the spec (warehouse 1.5 rad/s) &middot; <code>e77dc65</code></td></tr>
+      <tr><td>F2</td><td>The proofs assumed a sane config; nothing checked it</td><td>CBMC review</td><td><code>rg_config_validate()</code>; invalid config refused &middot; <code>f64890b</code></td></tr>
+      <tr><td>Red team</td><td>Flood and oversize rows counted replies to the flood&rsquo;s own garbage</td><td>code review</td><td>each probe matched to its own decision by seq &middot; <code>7432223</code></td></tr>
+    </tbody>
+  </table>
+  <p class="foot">Every row has a commit. Details and results files: <a href="../evidence-2026-11-30.md">docs/evidence-2026-11-30.md</a>, <a href="../assurance.md">docs/assurance.md</a>. Re-run on the target: <code>tools/regress_target.sh</code>.</p>
+</section>
+
+</div></div>
+
+<div id="chrome">
+  <span id="label"></span>
+  <span class="nav">
+    <button type="button" id="prev" aria-label="Previous slide">&larr;</button>
+    <span id="count">1 / 12</span>
+    <button type="button" id="next" aria-label="Next slide">&rarr;</button>
+    <button type="button" id="helpbtn" class="hide-stacked" aria-label="Keyboard help">?</button>
+  </span>
+</div>
+<div id="help">
+  <kbd>&larr;</kbd> <kbd>&rarr;</kbd> / <kbd>Space</kbd> navigate &middot; click right/left half<br>
+  <kbd>Home</kbd> <kbd>End</kbd> first / last &middot; <kbd>H</kbd> hide controls (recording)<br>
+  <kbd>T</kbd> toggle light / dark &middot; URL <code>#5</code> opens slide 5
+</div>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var stage = document.getElementById('stage');
+  var count = document.getElementById('count');
+  var label = document.getElementById('label');
+  var progress = document.getElementById('progress');
+  var help = document.getElementById('help');
+  var n = slides.length, i = 0, stacked = false;
+
+  function fromHash() {
+    var h = parseInt((location.hash || '').replace('#', ''), 10);
+    return (h >= 1 && h <= n) ? h - 1 : 0;
+  }
+  function render(scroll) {
+    slides.forEach(function (s, k) { s.classList.toggle('active', k === i); });
+    count.textContent = (i + 1) + ' / ' + n;
+    label.textContent = slides[i].getAttribute('data-title') || '';
+    progress.style.width = ((i + 1) / n * 100) + '%';
+    if (stacked && scroll) slides[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function go(k, scroll) {
+    i = Math.max(0, Math.min(n - 1, k));
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+    render(scroll !== false);
+  }
+  function fit() {
+    var w = window.innerWidth, h = window.innerHeight;
+    stacked = w < 760 || h > w * 1.15;
+    document.body.classList.toggle('stacked', stacked);
+    if (stacked) { stage.style.transform = 'none'; return; }
+    var s = Math.min((w - 32) / 1280, (h - 64) / 720);
+    stage.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' ) { e.preventDefault(); go(i + 1); }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(i - 1); }
+    else if (k === 'Home') { e.preventDefault(); go(0); }
+    else if (k === 'End') { e.preventDefault(); go(n - 1); }
+    else if (k === 'h' || k === 'H') { document.body.classList.toggle('clean'); }
+    else if (k === '?') { help.classList.toggle('show'); }
+    else if (k === 't' || k === 'T') {
+      var root = document.documentElement;
+      var dark = root.getAttribute('data-theme') ? root.getAttribute('data-theme') === 'dark'
+        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'light' : 'dark');
+    }
+  });
+  document.getElementById('viewport').addEventListener('click', function (e) {
+    if (stacked) return;
+    if (e.target.closest('a, button')) return;
+    if (window.getSelection && String(window.getSelection())) return;
+    if (e.clientX > window.innerWidth / 2) go(i + 1); else go(i - 1);
+  });
+  document.getElementById('prev').addEventListener('click', function () { go(i - 1); });
+  document.getElementById('next').addEventListener('click', function () { go(i + 1); });
+  document.getElementById('helpbtn').addEventListener('click', function () { help.classList.toggle('show'); });
+
+  var tx = null, ty = null;
+  document.addEventListener('touchstart', function (e) { if (stacked) return; tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (stacked || tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? i + 1 : i - 1);
+    tx = null;
+  }, { passive: true });
+
+  // in stacked mode, keep the counter in sync with scrolling
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      if (!stacked) return;
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { i = slides.indexOf(en.target); render(false); }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    slides.forEach(function (s) { io.observe(s); });
+  }
+
+  window.addEventListener('resize', fit);
+  window.addEventListener('hashchange', function () { var k = fromHash(); if (k !== i) go(k); });
+  fit();
+  i = fromHash();
+  render(stacked && i > 0);
+})();
+</script>
+</body>
+</html>

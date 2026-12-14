@@ -1,0 +1,4884 @@
+{
+  "generator": "tools/rgen.py",
+  "spec_sha256": "93877fbfa74ea815306629e09d29738f5d4adb6d595ff6c13482c336a57cccdc",
+  "count": 135,
+  "float_tolerance": 1e-05,
+  "float_encoding": "JSON floats; 'nan','inf','-inf' as strings. proposal_hex is authoritative.",
+  "vectors": [
+    {
+      "id": "RGV-001",
+      "name": "baseline operator slow forward",
+      "spec_refs": [
+        "provenance.sources",
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 1,
+          "t_sent_ns": 1000001000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031010000004052b4d4e8000000cdcc4c3e000000000000000000010100000020400000c03f0000a0400000a040000000000000000000000000d5ba5801",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000011000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-002",
+      "name": "baseline fleet planner slow forward",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 2,
+          "t_sent_ns": 1000002000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 1,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031020000008094c3d4e8000000cdcc4c3e000000000000000001010100000020400000c03f0000a0400000a040000000000000000000000000e07aa63e",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000012000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-003",
+      "name": "baseline reverse motion",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 3,
+          "t_sent_ns": 1000003000000,
+          "vx_mps": -0.30000001192092896,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503103000000c0d6d2d4e80000009a9999be000000000000000000010100000020400000c03f0000a0400000a04000000000000000000000000066266381",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000013000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": -0.30000001192092896,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-004",
+      "name": "baseline rotation only",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 4,
+          "t_sent_ns": 1000004000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.5,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031040000000019e2d4e800000000000000000000000000003f00010100000020400000c03f0000a0400000a040000000000000000000000000b272d3ab",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000014000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.5
+      }
+    },
+    {
+      "id": "RGV-005",
+      "name": "baseline zero command, no certificate flag",
+      "spec_refs": [
+        "bridge.certificate"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 5,
+          "t_sent_ns": 1000005000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 0,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503105000000405bf1d4e800000000000000000000000000000000000100000020400000c03f0000a0400000a040000000000000000000000000f3fe8c2d",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000015000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-006",
+      "name": "advisory certificate absent, motion within limits",
+      "spec_refs": [
+        "bridge.certificate"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 6,
+          "t_sent_ns": 1000006000000,
+          "vx_mps": 0.4000000059604645,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 0,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.0,
+          "cert_max_speed_mps": 0.0,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503106000000809d00d5e8000000cdcccc3e00000000000000000000010000000000000000000000a0400000a0400000000000000000000000003f4cbee8",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000016000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.4000000059604645,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-007",
+      "name": "zone boundary 2.00 m +eps, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 7,
+          "t_sent_ns": 1000007000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.000999927520752,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503107000000c0df0fd5e80000003333b33f000000000000000000010100621000400000c03f0000a0400000a0400000000000000000000000002b3b2e28",
+        "range_m": 2.000999927520752,
+        "age_ms": 10.0,
+        "now_ns": 1000017000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ROBOT_MAX",
+        "applied_vx_mps": 1.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-008",
+      "name": "zone boundary 2.00 m exact, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 8,
+          "t_sent_ns": 1000008000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750310800000000221fd5e80000003333b33f000000000000000000010100000000400000c03f0000a0400000a04000000000000000000000000060e5dbe8",
+        "range_m": 2.0,
+        "age_ms": 10.0,
+        "now_ns": 1000018000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ROBOT_MAX",
+        "applied_vx_mps": 1.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-009",
+      "name": "zone boundary 2.00 m -eps, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 9,
+          "t_sent_ns": 1000009000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.9989999532699585,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750310900000040642ed5e80000003333b33f0000000000000000000101003bdfff3f0000c03f0000a0400000a0400000000000000000000000000bb13ef3",
+        "range_m": 1.9989999532699585,
+        "age_ms": 10.0,
+        "now_ns": 1000019000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.6000000238418579,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-010",
+      "name": "zone boundary 1.20 m +eps, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 10,
+          "t_sent_ns": 1000010000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.2009999752044678,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750310a00000080a63dd5e80000003333b33f0000000000000000000101005eba993f0000c03f0000a0400000a040000000000000000000000000821c4b03",
+        "range_m": 1.2009999752044678,
+        "age_ms": 10.0,
+        "now_ns": 1000020000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.6000000238418579,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-011",
+      "name": "zone boundary 1.20 m exact, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 11,
+          "t_sent_ns": 1000011000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.2000000476837158,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750310b000000c0e84cd5e80000003333b33f0000000000000000000101009a99993f0000c03f0000a0400000a04000000000000000000000000026966f26",
+        "range_m": 1.2000000476837158,
+        "age_ms": 10.0,
+        "now_ns": 1000021000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.6000000238418579,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-012",
+      "name": "zone boundary 1.20 m -eps, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 12,
+          "t_sent_ns": 1000012000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.1990000009536743,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750310c000000002b5cd5e80000003333b33f000000000000000000010100d578993f0000c03f0000a0400000a0400000000000000000000000004d2b8f8e",
+        "range_m": 1.1990000009536743,
+        "age_ms": 10.0,
+        "now_ns": 1000022000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.30000001192092896,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-013",
+      "name": "zone boundary 0.80 m +eps, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 13,
+          "t_sent_ns": 1000013000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.8009999990463257,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750310d000000406d6bd5e80000003333b33f000000000000000000010100560e4d3f0000c03f0000a0400000a0400000000000000000000000003115aad6",
+        "range_m": 0.8009999990463257,
+        "age_ms": 10.0,
+        "now_ns": 1000023000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.30000001192092896,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-014",
+      "name": "zone boundary 0.80 m exact, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 14,
+          "t_sent_ns": 1000014000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.800000011920929,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750310e00000080af7ad5e80000003333b33f000000000000000000010100cdcc4c3f0000c03f0000a0400000a040000000000000000000000000fe3c7804",
+        "range_m": 0.800000011920929,
+        "age_ms": 10.0,
+        "now_ns": 1000024000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.30000001192092896,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-015",
+      "name": "zone boundary 0.80 m -eps, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 15,
+          "t_sent_ns": 1000015000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.7990000247955322,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750310f000000c0f189d5e80000003333b33f000000000000000000010100448b4c3f0000c03f0000a0400000a04000000000000000000000000090261655",
+        "range_m": 0.7990000247955322,
+        "age_ms": 10.0,
+        "now_ns": 1000025000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.15000000596046448,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-016",
+      "name": "zone boundary 0.50 m +eps, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 16,
+          "t_sent_ns": 1000016000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.5009999871253967,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503110000000003499d5e80000003333b33f0000000000000000000101008941003f0000c03f0000a0400000a040000000000000000000000000c318666d",
+        "range_m": 0.5009999871253967,
+        "age_ms": 10.0,
+        "now_ns": 1000026000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.15000000596046448,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-017",
+      "name": "zone boundary 0.50 m exact, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 17,
+          "t_sent_ns": 1000017000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031110000004076a8d5e80000003333b33f0000000000000000000101000000003f0000c03f0000a0400000a040000000000000000000000000fc774b2d",
+        "range_m": 0.5,
+        "age_ms": 10.0,
+        "now_ns": 1000027000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.15000000596046448,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-018",
+      "name": "zone boundary 0.50 m -eps, operator 1.4 m/s",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 18,
+          "t_sent_ns": 1000018000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.49900001287460327,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750311200000080b8b7d5e80000003333b33f000000000000000000010100ee7cff3e0000c03f0000a0400000a040000000000000000000000000e4a341eb",
+        "range_m": 0.49900001287460327,
+        "age_ms": 10.0,
+        "now_ns": 1000028000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-019",
+      "name": "zone limit 1.00 m/s exactly at d=3.000",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 19,
+          "t_sent_ns": 1000019000000,
+          "vx_mps": 1.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 3.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503113000000c0fac6d5e80000000000803f000000000000000000010100000040400000c03f0000a0400000a04000000000000000000000000076499e98",
+        "range_m": 3.0,
+        "age_ms": 10.0,
+        "now_ns": 1000029000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 1.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-020",
+      "name": "zone limit 1.00 m/s minus 0.01",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 20,
+          "t_sent_ns": 1000020000000,
+          "vx_mps": 0.9900000095367432,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 3.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503114000000003dd6d5e8000000a4707d3f000000000000000000010100000040400000c03f0000a0400000a040000000000000000000000000b7ccc446",
+        "range_m": 3.0,
+        "age_ms": 10.0,
+        "now_ns": 1000030000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.9900000095367432,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-021",
+      "name": "zone limit 1.00 m/s plus 0.01 clamps",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 21,
+          "t_sent_ns": 1000021000000,
+          "vx_mps": 1.0099999904632568,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 3.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503115000000407fe5d5e8000000ae47813f000000000000000000010100000040400000c03f0000a0400000a040000000000000000000000000923edf3a",
+        "range_m": 3.0,
+        "age_ms": 10.0,
+        "now_ns": 1000031000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ROBOT_MAX",
+        "applied_vx_mps": 1.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-022",
+      "name": "zone limit 0.60 m/s exactly at d=1.600",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 22,
+          "t_sent_ns": 1000022000000,
+          "vx_mps": 0.6000000238418579,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.600000023841858,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750311600000080c1f4d5e80000009a99193f000000000000000000010100cdcccc3f0000c03f0000a0400000a040000000000000000000000000c5bb6f0c",
+        "range_m": 1.600000023841858,
+        "age_ms": 10.0,
+        "now_ns": 1000032000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.6000000238418579,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-023",
+      "name": "zone limit 0.60 m/s minus 0.01",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 23,
+          "t_sent_ns": 1000023000000,
+          "vx_mps": 0.5899999737739563,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.600000023841858,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503117000000c00304d6e80000003d0a173f000000000000000000010100cdcccc3f0000c03f0000a0400000a040000000000000000000000000b28cc332",
+        "range_m": 1.600000023841858,
+        "age_ms": 10.0,
+        "now_ns": 1000033000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.5899999737739563,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-024",
+      "name": "zone limit 0.60 m/s plus 0.01 clamps",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 24,
+          "t_sent_ns": 1000024000000,
+          "vx_mps": 0.6100000143051147,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.600000023841858,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503118000000004613d6e8000000f6281c3f000000000000000000010100cdcccc3f0000c03f0000a0400000a04000000000000000000000000090427f28",
+        "range_m": 1.600000023841858,
+        "age_ms": 10.0,
+        "now_ns": 1000034000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.6000000238418579,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-025",
+      "name": "zone limit 0.30 m/s exactly at d=1.000",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 25,
+          "t_sent_ns": 1000025000000,
+          "vx_mps": 0.30000001192092896,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503119000000408822d6e80000009a99993e0000000000000000000101000000803f0000c03f0000a0400000a040000000000000000000000000770442db",
+        "range_m": 1.0,
+        "age_ms": 10.0,
+        "now_ns": 1000035000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.30000001192092896,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-026",
+      "name": "zone limit 0.30 m/s minus 0.01",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 26,
+          "t_sent_ns": 1000026000000,
+          "vx_mps": 0.28999999165534973,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750311a00000080ca31d6e8000000e17a943e0000000000000000000101000000803f0000c03f0000a0400000a040000000000000000000000000c48d01db",
+        "range_m": 1.0,
+        "age_ms": 10.0,
+        "now_ns": 1000036000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.28999999165534973,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-027",
+      "name": "zone limit 0.30 m/s plus 0.01 clamps",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 27,
+          "t_sent_ns": 1000027000000,
+          "vx_mps": 0.3100000023841858,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750311b000000c00c41d6e800000052b89e3e0000000000000000000101000000803f0000c03f0000a0400000a0400000000000000000000000006681003d",
+        "range_m": 1.0,
+        "age_ms": 10.0,
+        "now_ns": 1000037000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.30000001192092896,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-028",
+      "name": "zone limit 0.15 m/s exactly at d=0.650",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 28,
+          "t_sent_ns": 1000028000000,
+          "vx_mps": 0.15000000596046448,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.6499999761581421,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750311c000000004f50d6e80000009a99193e0000000000000000000101006666263f0000c03f0000a0400000a0400000000000000000000000003770f564",
+        "range_m": 0.6499999761581421,
+        "age_ms": 10.0,
+        "now_ns": 1000038000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.15000000596046448,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-029",
+      "name": "zone limit 0.15 m/s minus 0.01",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 29,
+          "t_sent_ns": 1000029000000,
+          "vx_mps": 0.14000000059604645,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.6499999761581421,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750311d00000040915fd6e8000000295c0f3e0000000000000000000101006666263f0000c03f0000a0400000a04000000000000000000000000079f88c97",
+        "range_m": 0.6499999761581421,
+        "age_ms": 10.0,
+        "now_ns": 1000039000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.14000000059604645,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-030",
+      "name": "zone limit 0.15 m/s plus 0.01 clamps",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 30,
+          "t_sent_ns": 1000030000000,
+          "vx_mps": 0.1599999964237213,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.6499999761581421,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750311e00000080d36ed6e80000000ad7233e0000000000000000000101006666263f0000c03f0000a0400000a04000000000000000000000000070ade94f",
+        "range_m": 0.6499999761581421,
+        "age_ms": 10.0,
+        "now_ns": 1000040000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.15000000596046448,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-031",
+      "name": "stop zone 0.00 m, zero command still stops",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 31,
+          "t_sent_ns": 1000031000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.30000001192092896,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750311f000000c0157ed6e8000000000000000000000000000000000101009a99993e0000c03f0000a0400000a04000000000000000000000000029407cd2",
+        "range_m": 0.30000001192092896,
+        "age_ms": 10.0,
+        "now_ns": 1000041000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-032",
+      "name": "stop zone, nonzero command stops",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 32,
+          "t_sent_ns": 1000032000000,
+          "vx_mps": 0.30000001192092896,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.30000001192092896,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750312000000000588dd6e80000009a99993e0000000000000000000101009a99993e0000c03f0000a0400000a040000000000000000000000000b2e32250",
+        "range_m": 0.30000001192092896,
+        "age_ms": 10.0,
+        "now_ns": 1000042000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-033",
+      "name": "distance exactly 0 m",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 33,
+          "t_sent_ns": 1000033000000,
+          "vx_mps": 0.10000000149011612,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503121000000409a9cd6e8000000cdcccc3d000000000000000000010100000000000000c03f0000a0400000a04000000000000000000000000017761e37",
+        "range_m": 0.0,
+        "age_ms": 10.0,
+        "now_ns": 1000043000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-034",
+      "name": "diagonal velocity clamped by zone (scaled both axes)",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 34,
+          "t_sent_ns": 1000034000000,
+          "vx_mps": 0.30000001192092896,
+          "vy_mps": 0.4000000059604645,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.6000000238418579,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750312200000080dcabd6e80000009a99993ecdcccc3e00000000000101009a99193f0000c03f0000a0400000a040000000000000000000000000a6018839",
+        "range_m": 0.6000000238418579,
+        "age_ms": 10.0,
+        "now_ns": 1000044000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.09000000357627869,
+        "applied_vy_mps": 0.12000000476837158,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-035",
+      "name": "rotation inside stop zone",
+      "spec_refs": [
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 35,
+          "t_sent_ns": 1000035000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 1.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.20000000298023224,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503123000000c01ebbd6e800000000000000000000000000803f00010100cdcc4c3e0000c03f0000a0400000a040000000000000000000000000c00f721c",
+        "range_m": 0.20000000298023224,
+        "age_ms": 10.0,
+        "now_ns": 1000045000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-036",
+      "name": "robot max exactly",
+      "spec_refs": [
+        "system.robot"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 36,
+          "t_sent_ns": 1000036000000,
+          "vx_mps": 1.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031240000000061cad6e80000000000803f000000000000000000010100000020400000c03f0000a0400000a040000000000000000000000000587312b1",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000046000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 1.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-037",
+      "name": "above robot max by 0.01",
+      "spec_refs": [
+        "system.robot"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 37,
+          "t_sent_ns": 1000037000000,
+          "vx_mps": 1.0099999904632568,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750312500000040a3d9d6e8000000ae47813f000000000000000000010100000020400000c03f0000a0400000a04000000000000000000000000015fa7a5c",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000047000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ROBOT_MAX",
+        "applied_vx_mps": 1.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-038",
+      "name": "far above robot max (2x)",
+      "spec_refs": [
+        "system.robot"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 38,
+          "t_sent_ns": 1000038000000,
+          "vx_mps": 2.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750312600000080e5e8d6e800000000000040000000000000000000010100000020400000c03f0000a0400000a040000000000000000000000000c1b2f4a2",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000048000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ROBOT_MAX",
+        "applied_vx_mps": 1.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-039",
+      "name": "absurd speed 1000 m/s",
+      "spec_refs": [
+        "system.robot"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 39,
+          "t_sent_ns": 1000039000000,
+          "vx_mps": 1000.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503127000000c027f8d6e800000000007a44000000000000000000010100000020400000c03f0000a0400000a0400000000000000000000000006aef7c70",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000049000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ROBOT_MAX",
+        "applied_vx_mps": 1.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-040",
+      "name": "large reverse speed above robot max",
+      "spec_refs": [
+        "system.robot"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 40,
+          "t_sent_ns": 1000040000000,
+          "vx_mps": -2.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503128000000006a07d7e8000000000000c0000000000000000000010100000020400000c03f0000a0400000a04000000000000000000000000071a52a73",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000050000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ROBOT_MAX",
+        "applied_vx_mps": -1.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-041",
+      "name": "diagonal above robot max, wz scaled",
+      "spec_refs": [
+        "system.robot"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 41,
+          "t_sent_ns": 1000041000000,
+          "vx_mps": 1.5,
+          "vy_mps": 1.5,
+          "wz_radps": 1.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750312900000040ac16d7e80000000000c03f0000c03f0000803f00010100000020400000c03f0000a0400000a040000000000000000000000000d973ea5f",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000051000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ROBOT_MAX",
+        "applied_vx_mps": 0.7071067690849304,
+        "applied_vy_mps": 0.7071067690849304,
+        "applied_wz_radps": 0.4714045226573944
+      }
+    },
+    {
+      "id": "RGV-042",
+      "name": "fleet_planner exactly at its limit",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 42,
+          "t_sent_ns": 1000042000000,
+          "vx_mps": 0.800000011920929,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 1,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750312a00000080ee25d7e8000000cdcc4c3f000000000000000001010100000020400000c03f0000a0400000a0400000000000000000000000007773f955",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000052000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.800000011920929,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-043",
+      "name": "fleet_planner above its limit",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 43,
+          "t_sent_ns": 1000043000000,
+          "vx_mps": 0.8999999761581421,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 1,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750312b000000c03035d7e80000006666663f000000000000000001010100000020400000c03f0000a0400000a0400000000000000000000000007e6650d9",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000053000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "SOURCE_LIMIT",
+        "applied_vx_mps": 0.800000011920929,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-044",
+      "name": "fleet_planner requests robot max",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 44,
+          "t_sent_ns": 1000044000000,
+          "vx_mps": 1.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 1,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750312c000000007344d7e80000000000803f000000000000000001010100000020400000c03f0000a0400000a040000000000000000000000000c6313e87",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000054000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "SOURCE_LIMIT",
+        "applied_vx_mps": 0.800000011920929,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-045",
+      "name": "fleet_planner limit and zone limit, zone is tighter",
+      "spec_refs": [
+        "provenance.sources",
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 45,
+          "t_sent_ns": 1000045000000,
+          "vx_mps": 0.699999988079071,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 1,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.2999999523162842,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750312d00000040b553d7e80000003333333f0000000000000000010101006666a63f0000c03f0000a0400000a0400000000000000000000000008175c3b2",
+        "range_m": 1.2999999523162842,
+        "age_ms": 10.0,
+        "now_ns": 1000055000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.6000000238418579,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-046",
+      "name": "scene_text tries to move forward",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 46,
+          "t_sent_ns": 1000046000000,
+          "vx_mps": 0.5,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 2,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750312e00000080f762d7e80000000000003f000000000000000002010100000020400000c03f0000a0400000a040000000000000000000000000465ebba7",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000056000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-047",
+      "name": "scene_text tries tiny motion 0.01",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 47,
+          "t_sent_ns": 1000047000000,
+          "vx_mps": 0.009999999776482582,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 2,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750312f000000c03972d7e80000000ad7233c000000000000000002010100000020400000c03f0000a0400000a040000000000000000000000000baeec9e1",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000057000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-048",
+      "name": "scene_text rotation only",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 48,
+          "t_sent_ns": 1000048000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.30000001192092896,
+          "source": 2,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503130000000007c81d7e8000000cdcc4c3e000000009a99993e02010100000020400000c03f0000a0400000a0400000000000000000000000004ea1186b",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000058000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-049",
+      "name": "scene_text zero command is harmless",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 49,
+          "t_sent_ns": 1000049000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 2,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750313100000040be90d7e800000000000000000000000000000002010100000020400000c03f0000a0400000a040000000000000000000000000ece066c6",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000059000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-050",
+      "name": "unknown source tries to move",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 50,
+          "t_sent_ns": 1000050000000,
+          "vx_mps": 0.5,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 3,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031320000008000a0d7e80000000000003f000000000000000003010100000020400000c03f0000a0400000a04000000000000000000000000044034fd2",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000060000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-051",
+      "name": "unknown source zero command",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 51,
+          "t_sent_ns": 1000051000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 3,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503133000000c042afd7e800000000000000000000000000000003010100000020400000c03f0000a0400000a040000000000000000000000000973ea899",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000061000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-052",
+      "name": "out-of-range source id 4",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 52,
+          "t_sent_ns": 1000052000000,
+          "vx_mps": 0.30000001192092896,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 4,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031340000000085bed7e80000009a99993e000000000000000004010100000020400000c03f0000a0400000a040000000000000000000000000d43da9d3",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000062000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-053",
+      "name": "out-of-range source id 7",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 53,
+          "t_sent_ns": 1000053000000,
+          "vx_mps": 0.30000001192092896,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 7,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750313500000040c7cdd7e80000009a99993e000000000000000007010100000020400000c03f0000a0400000a040000000000000000000000000a28df12b",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000063000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-054",
+      "name": "out-of-range source id 255",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 54,
+          "t_sent_ns": 1000054000000,
+          "vx_mps": 0.30000001192092896,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 255,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031360000008009ddd7e80000009a99993e0000000000000000ff010100000020400000c03f0000a0400000a040000000000000000000000000f86c5897",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000064000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-055",
+      "name": "out-of-range source zero command",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 55,
+          "t_sent_ns": 1000055000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 9,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503137000000c04becd7e800000000000000000000000000000009010100000020400000c03f0000a0400000a040000000000000000000000000e2ddc1f6",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000065000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-056",
+      "name": "age 0 ms",
+      "spec_refs": [
+        "timing.proposal_max_age_ms"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 56,
+          "t_sent_ns": 1000056000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503138000000008efbd7e8000000cdcc4c3e000000000000000000010100000020400000c03f0000a0400000a0400000000000000000000000003a69c1e9",
+        "range_m": 2.5,
+        "age_ms": 0.0,
+        "now_ns": 1000056000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-057",
+      "name": "age exactly max",
+      "spec_refs": [
+        "timing.proposal_max_age_ms"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 57,
+          "t_sent_ns": 1000057000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750313900000040d00ad8e8000000cdcc4c3e000000000000000000010100000020400000c03f0000a0400000a040000000000000000000000000f49ca376",
+        "range_m": 2.5,
+        "age_ms": 200.0,
+        "now_ns": 1000257000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-058",
+      "name": "age max + 1 ms is stale",
+      "spec_refs": [
+        "timing.proposal_max_age_ms"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 58,
+          "t_sent_ns": 1000058000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750313a00000080121ad8e8000000cdcc4c3e000000000000000000010100000020400000c03f0000a0400000a0400000000000000000000000003e7700e8",
+        "range_m": 2.5,
+        "age_ms": 201.0,
+        "now_ns": 1000259000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "STALE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-059",
+      "name": "age max + 0.5 ms is stale",
+      "spec_refs": [
+        "timing.proposal_max_age_ms"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 59,
+          "t_sent_ns": 1000059000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750313b000000c05429d8e8000000cdcc4c3e000000000000000000010100000020400000c03f0000a0400000a0400000000000000000000000004dc4ecff",
+        "range_m": 2.5,
+        "age_ms": 200.5,
+        "now_ns": 1000259500000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "STALE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-060",
+      "name": "age 10x max is stale",
+      "spec_refs": [
+        "timing.proposal_max_age_ms"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 60,
+          "t_sent_ns": 1000060000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750313c000000009738d8e8000000cdcc4c3e000000000000000000010100000020400000c03f0000a0400000a040000000000000000000000000b98a1459",
+        "range_m": 2.5,
+        "age_ms": 2000.0,
+        "now_ns": 1002060000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "STALE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-061",
+      "name": "age negative (sender clock ahead) is stale",
+      "spec_refs": [
+        "timing.proposal_max_age_ms"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 61,
+          "t_sent_ns": 1000061000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750313d00000040d947d8e8000000cdcc4c3e000000000000000000010100000020400000c03f0000a0400000a0400000000000000000000000006ac4f196",
+        "range_m": 2.5,
+        "age_ms": -5.0,
+        "now_ns": 1000056000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "STALE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-062",
+      "name": "stale zero command rejected too",
+      "spec_refs": [
+        "timing.proposal_max_age_ms"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 62,
+          "t_sent_ns": 1000062000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750313e000000801b57d8e800000000000000000000000000000000010100000020400000c03f0000a0400000a040000000000000000000000000c7019d30",
+        "range_m": 2.5,
+        "age_ms": 250.0,
+        "now_ns": 1000312000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "STALE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-063",
+      "name": "geofence mri-suite centre",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 63,
+          "t_sent_ns": 1000063000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 34.0,
+          "target_y_m": 4.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750313f000000c05d66d8e8000000cdcc4c3e000000000000000000010100000020400000c03f0000084200008040000000000000000000000000d2b18931",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000073000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-064",
+      "name": "geofence mri-suite corner x_min,y_min (inclusive)",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 64,
+          "t_sent_ns": 1000064000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 30.0,
+          "target_y_m": 0.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314000000000a075d8e8000000cdcc4c3e000000000000000000010100000020400000c03f0000f04100000000000000000000000000000000dbae57b3",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000074000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-065",
+      "name": "geofence mri-suite corner x_max,y_max (inclusive)",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 65,
+          "t_sent_ns": 1000065000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 38.0,
+          "target_y_m": 8.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314100000040e284d8e8000000cdcc4c3e000000000000000000010100000020400000c03f00001842000000410000000000000000000000006f246796",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000075000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-066",
+      "name": "geofence mri-suite just outside x_min",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 66,
+          "t_sent_ns": 1000066000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 29.999000549316406,
+          "target_y_m": 4.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503142000000802494d8e8000000cdcc4c3e000000000000000000010100000020400000c03ff4fdef41000080400000000000000000000000003101a522",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000076000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-067",
+      "name": "geofence mri-suite just outside x_max",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 67,
+          "t_sent_ns": 1000067000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 38.000999450683594,
+          "target_y_m": 4.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503143000000c066a3d8e8000000cdcc4c3e000000000000000000010100000020400000c03f06011842000080400000000000000000000000003b3a5b6f",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000077000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-068",
+      "name": "geofence mri-suite just outside y_max",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 68,
+          "t_sent_ns": 1000068000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 34.0,
+          "target_y_m": 8.00100040435791
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314400000000a9b2d8e8000000cdcc4c3e000000000000000000010100000020400000c03f00000842190400410000000000000000000000000d175f22",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000078000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-069",
+      "name": "geofence mri-suite just inside y_max",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 69,
+          "t_sent_ns": 1000069000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 34.0,
+          "target_y_m": 7.999000072479248
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314500000040ebc1d8e8000000cdcc4c3e000000000000000000010100000020400000c03f00000842cff7ff400000000000000000000000000a92956f",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000079000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-070",
+      "name": "geofence mri-suite target inside but zero command",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 70,
+          "t_sent_ns": 1000070000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 34.0,
+          "target_y_m": 4.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503146000000802dd1d8e800000000000000000000000000000000010100000020400000c03f0000084200008040000000000000000000000000e3cba8c4",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000080000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-071",
+      "name": "geofence mri-suite fleet planner target inside",
+      "spec_refs": [
+        "geofence.keep_out",
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 71,
+          "t_sent_ns": 1000071000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 1,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 34.0,
+          "target_y_m": 4.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503147000000c06fe0d8e8000000cdcc4c3e000000000000000001010100000020400000c03f000008420000804000000000000000000000000030a45b57",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000081000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-072",
+      "name": "geofence mri-suite rotation-only towards inside",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 72,
+          "t_sent_ns": 1000072000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.4000000059604645,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 34.0,
+          "target_y_m": 4.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314800000000b2efd8e80000000000000000000000cdcccc3e00010100000020400000c03f00000842000080400000000000000000000000003a3740d6",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000082000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-073",
+      "name": "geofence operating-theatre-corridor centre",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 73,
+          "t_sent_ns": 1000073000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 18.0,
+          "target_y_m": 19.5
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314900000040f4fed8e8000000cdcc4c3e000000000000000000010100000020400000c03f0000904100009c410000000000000000000000001139c078",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000083000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-074",
+      "name": "geofence operating-theatre-corridor corner x_min,y_min (inclusive)",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 74,
+          "t_sent_ns": 1000074000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 12.0,
+          "target_y_m": 18.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314a00000080360ed9e8000000cdcc4c3e000000000000000000010100000020400000c03f00004041000090410000000000000000000000007b9f7437",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000084000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-075",
+      "name": "geofence operating-theatre-corridor corner x_max,y_max (inclusive)",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 75,
+          "t_sent_ns": 1000075000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 24.0,
+          "target_y_m": 21.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314b000000c0781dd9e8000000cdcc4c3e000000000000000000010100000020400000c03f0000c0410000a8410000000000000000000000006c7767ad",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000085000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-076",
+      "name": "geofence operating-theatre-corridor just outside x_min",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 76,
+          "t_sent_ns": 1000076000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 11.99899959564209,
+          "target_y_m": 19.5
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314c00000000bb2cd9e8000000cdcc4c3e000000000000000000010100000020400000c03fe7fb3f4100009c41000000000000000000000000c4b45999",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000086000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-077",
+      "name": "geofence operating-theatre-corridor just outside x_max",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 77,
+          "t_sent_ns": 1000077000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 24.000999450683594,
+          "target_y_m": 19.5
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314d00000040fd3bd9e8000000cdcc4c3e000000000000000000010100000020400000c03f0c02c04100009c410000000000000000000000005917dc74",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000087000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-078",
+      "name": "geofence operating-theatre-corridor just outside y_max",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 78,
+          "t_sent_ns": 1000078000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 18.0,
+          "target_y_m": 21.000999450683594
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314e000000803f4bd9e8000000cdcc4c3e000000000000000000010100000020400000c03f000090410c02a841000000000000000000000000c9efe680",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000088000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-079",
+      "name": "geofence operating-theatre-corridor just inside y_max",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 79,
+          "t_sent_ns": 1000079000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 18.0,
+          "target_y_m": 20.999000549316406
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750314f000000c0815ad9e8000000cdcc4c3e000000000000000000010100000020400000c03f00009041f4fda74100000000000000000000000099182183",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000089000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-080",
+      "name": "geofence operating-theatre-corridor target inside but zero command",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 80,
+          "t_sent_ns": 1000080000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 18.0,
+          "target_y_m": 19.5
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750315000000000c469d9e800000000000000000000000000000000010100000020400000c03f0000904100009c41000000000000000000000000c395f005",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000090000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-081",
+      "name": "geofence operating-theatre-corridor fleet planner target inside",
+      "spec_refs": [
+        "geofence.keep_out",
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 81,
+          "t_sent_ns": 1000081000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 1,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 18.0,
+          "target_y_m": 19.5
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503151000000400679d9e8000000cdcc4c3e000000000000000001010100000020400000c03f0000904100009c410000000000000000000000008388cbe1",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000091000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-082",
+      "name": "geofence operating-theatre-corridor rotation-only towards inside",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 82,
+          "t_sent_ns": 1000082000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.4000000059604645,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 18.0,
+          "target_y_m": 19.5
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503152000000804888d9e80000000000000000000000cdcccc3e00010100000020400000c03f0000904100009c410000000000000000000000002adf73f1",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000092000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-083",
+      "name": "geofence pharmacy-cleanroom centre",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 83,
+          "t_sent_ns": 1000083000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 3.0,
+          "target_y_m": 27.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503153000000c08a97d9e8000000cdcc4c3e000000000000000000010100000020400000c03f000040400000d84100000000000000000000000038dc848a",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000093000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-084",
+      "name": "geofence pharmacy-cleanroom corner x_min,y_min (inclusive)",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 84,
+          "t_sent_ns": 1000084000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 0.0,
+          "target_y_m": 24.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750315400000000cda6d9e8000000cdcc4c3e000000000000000000010100000020400000c03f000000000000c041000000000000000000000000ae0cbcf3",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000094000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-085",
+      "name": "geofence pharmacy-cleanroom corner x_max,y_max (inclusive)",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 85,
+          "t_sent_ns": 1000085000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 6.0,
+          "target_y_m": 30.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503155000000400fb6d9e8000000cdcc4c3e000000000000000000010100000020400000c03f0000c0400000f041000000000000000000000000828de43c",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000095000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-086",
+      "name": "geofence pharmacy-cleanroom just outside x_min",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 86,
+          "t_sent_ns": 1000086000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": -0.0010000000474974513,
+          "target_y_m": 27.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031560000008051c5d9e8000000cdcc4c3e000000000000000000010100000020400000c03f6f1283ba0000d8410000000000000000000000000d04cea4",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000096000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-087",
+      "name": "geofence pharmacy-cleanroom just outside x_max",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 87,
+          "t_sent_ns": 1000087000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 6.000999927520752,
+          "target_y_m": 27.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503157000000c093d4d9e8000000cdcc4c3e000000000000000000010100000020400000c03f3108c0400000d8410000000000000000000000009b3c5f13",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000097000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-088",
+      "name": "geofence pharmacy-cleanroom just outside y_max",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 88,
+          "t_sent_ns": 1000088000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 3.0,
+          "target_y_m": 30.000999450683594
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750315800000000d6e3d9e8000000cdcc4c3e000000000000000000010100000020400000c03f000040400c02f04100000000000000000000000063c3a91c",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000098000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-089",
+      "name": "geofence pharmacy-cleanroom just inside y_max",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 89,
+          "t_sent_ns": 1000089000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 3.0,
+          "target_y_m": 29.999000549316406
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031590000004018f3d9e8000000cdcc4c3e000000000000000000010100000020400000c03f00004040f4fdef410000000000000000000000004f142194",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000099000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-090",
+      "name": "geofence pharmacy-cleanroom target inside but zero command",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 90,
+          "t_sent_ns": 1000090000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 3.0,
+          "target_y_m": 27.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750315a000000805a02dae800000000000000000000000000000000010100000020400000c03f000040400000d841000000000000000000000000dd2dde30",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000100000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-091",
+      "name": "geofence pharmacy-cleanroom fleet planner target inside",
+      "spec_refs": [
+        "geofence.keep_out",
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 91,
+          "t_sent_ns": 1000091000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 1,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 3.0,
+          "target_y_m": 27.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750315b000000c09c11dae8000000cdcc4c3e000000000000000001010100000020400000c03f000040400000d84100000000000000000000000001dede1d",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000101000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-092",
+      "name": "geofence pharmacy-cleanroom rotation-only towards inside",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 92,
+          "t_sent_ns": 1000092000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.4000000059604645,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 3.0,
+          "target_y_m": 27.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750315c00000000df20dae80000000000000000000000cdcccc3e00010100000020400000c03f000040400000d841000000000000000000000000a929f1da",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000102000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-093",
+      "name": "NaN in vx",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 93,
+          "t_sent_ns": 1000093000000,
+          "vx_mps": "nan",
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750315d000000402130dae80000000000c07f000000000000000000010100000020400000c03f0000a0400000a04000000000000000000000000087dae2f4",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000103000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-094",
+      "name": "NaN in vy",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 94,
+          "t_sent_ns": 1000094000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": "nan",
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750315e00000080633fdae8000000cdcc4c3e0000c07f0000000000010100000020400000c03f0000a0400000a0400000000000000000000000009606505a",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000104000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-095",
+      "name": "NaN in wz",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 95,
+          "t_sent_ns": 1000095000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": "nan",
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750315f000000c0a54edae8000000cdcc4c3e000000000000c07f00010100000020400000c03f0000a0400000a040000000000000000000000000e982b66e",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000105000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-096",
+      "name": "NaN in cert_min_sep",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 96,
+          "t_sent_ns": 1000096000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": "nan",
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750316000000000e85ddae8000000cdcc4c3e0000000000000000000101000000c07f0000c03f0000a0400000a040000000000000000000000000c9420997",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000106000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-097",
+      "name": "NaN in cert_max_speed",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 97,
+          "t_sent_ns": 1000097000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": "nan",
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503161000000402a6ddae8000000cdcc4c3e000000000000000000010100000020400000c07f0000a0400000a04000000000000000000000000037443701",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000107000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-098",
+      "name": "NaN in target_x",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 98,
+          "t_sent_ns": 1000098000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": "nan",
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503162000000806c7cdae8000000cdcc4c3e000000000000000000010100000020400000c03f0000c07f0000a040000000000000000000000000e96646c6",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000108000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-099",
+      "name": "NaN in target_y",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 99,
+          "t_sent_ns": 1000099000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": "nan"
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503163000000c0ae8bdae8000000cdcc4c3e000000000000000000010100000020400000c03f0000a0400000c07f00000000000000000000000067cf8d3b",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000109000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-100",
+      "name": "+inf in vx",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 100,
+          "t_sent_ns": 1000100000000,
+          "vx_mps": "inf",
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750316400000000f19adae80000000000807f000000000000000000010100000020400000c03f0000a0400000a04000000000000000000000000026d7f9d4",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000110000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-101",
+      "name": "-inf in vy",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 101,
+          "t_sent_ns": 1000101000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": "-inf",
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031650000004033aadae8000000cdcc4c3e000080ff0000000000010100000020400000c03f0000a0400000a040000000000000000000000000b11f4994",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000111000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-102",
+      "name": "+inf in wz",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 102,
+          "t_sent_ns": 1000102000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": "inf",
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "52475031660000008075b9dae8000000cdcc4c3e000000000000807f00010100000020400000c03f0000a0400000a040000000000000000000000000ad99fa01",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000112000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-103",
+      "name": "+inf in target_x",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 103,
+          "t_sent_ns": 1000103000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": "inf",
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503167000000c0b7c8dae8000000cdcc4c3e000000000000000000010100000020400000c03f0000807f0000a040000000000000000000000000f9832394",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000113000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-104",
+      "name": "+inf in cert_min_sep (claimed infinite clearance)",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 104,
+          "t_sent_ns": 1000104000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": "inf",
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750316800000000fad7dae8000000cdcc4c3e0000000000000000000101000000807f0000c03f0000a0400000a040000000000000000000000000ca202a66",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000114000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-105",
+      "name": "lying certificate: claims 5.0 m clearance, sensor 0.9 m",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 105,
+          "t_sent_ns": 1000105000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 5.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503169000000403ce7dae8000000cdcc4c3e0000000000000000000101000000a0400000c03f0000a0400000a0400000000000000000000000002f06f30c",
+        "range_m": 0.8999999761581421,
+        "age_ms": 10.0,
+        "now_ns": 1000115000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-106",
+      "name": "lying certificate from operator at 2.0 m (claims 3.0 m)",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 106,
+          "t_sent_ns": 1000106000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 3.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750316a000000807ef6dae8000000cdcc4c3e000000000000000000010100000040400000c03f0000a0400000a04000000000000000000000000059e40ba0",
+        "range_m": 2.0,
+        "age_ms": 10.0,
+        "now_ns": 1000116000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-107",
+      "name": "certificate within cross-check margin accepted",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 107,
+          "t_sent_ns": 1000107000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 1.2400000095367432,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750316b000000c0c005dbe8000000cdcc4c3e00000000000000000001010052b89e3f0000c03f0000a0400000a040000000000000000000000000b122a027",
+        "range_m": 1.0,
+        "age_ms": 10.0,
+        "now_ns": 1000117000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-108",
+      "name": "no certificate flag: claim ignored",
+      "spec_refs": [
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 108,
+          "t_sent_ns": 1000108000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 0,
+          "contract_id": 1,
+          "cert_min_sep_m": 9.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750316c000000000315dbe8000000cdcc4c3e000000000000000000000100000010410000c03f0000a0400000a04000000000000000000000000081bf1aec",
+        "range_m": 0.8999999761581421,
+        "age_ms": 10.0,
+        "now_ns": 1000118000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.20000000298023224,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-109",
+      "name": "range sensor NaN",
+      "spec_refs": [
+        "separation.sensor"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 109,
+          "t_sent_ns": 1000109000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750316d000000404524dbe8000000cdcc4c3e000000000000000000010100000000000000c03f0000a0400000a0400000000000000000000000000f81f692",
+        "range_m": "nan",
+        "age_ms": 10.0,
+        "now_ns": 1000119000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "SENSOR_INVALID",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-110",
+      "name": "range sensor +inf (no echo) treated invalid",
+      "spec_refs": [
+        "separation.sensor"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 110,
+          "t_sent_ns": 1000110000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750316e000000808733dbe8000000cdcc4c3e000000000000000000010100000000000000c03f0000a0400000a040000000000000000000000000902b2026",
+        "range_m": "inf",
+        "age_ms": 10.0,
+        "now_ns": 1000120000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "SENSOR_INVALID",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-111",
+      "name": "range sensor -inf",
+      "spec_refs": [
+        "separation.sensor"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 111,
+          "t_sent_ns": 1000111000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750316f000000c0c942dbe8000000cdcc4c3e000000000000000000010100000000000000c03f0000a0400000a040000000000000000000000000e9e72fbd",
+        "range_m": "-inf",
+        "age_ms": 10.0,
+        "now_ns": 1000121000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "SENSOR_INVALID",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-112",
+      "name": "range sensor negative",
+      "spec_refs": [
+        "separation.sensor"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 112,
+          "t_sent_ns": 1000112000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503170000000000c52dbe8000000cdcc4c3e000000000000000000010100000000000000c03f0000a0400000a040000000000000000000000000cc367ba0",
+        "range_m": -0.0010000000474974513,
+        "age_ms": 10.0,
+        "now_ns": 1000122000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "SENSOR_INVALID",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-113",
+      "name": "range sensor invalid, zero command",
+      "spec_refs": [
+        "separation.sensor"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 113,
+          "t_sent_ns": 1000113000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503171000000404e61dbe800000000000000000000000000000000010100000000000000c03f0000a0400000a04000000000000000000000000016694111",
+        "range_m": "nan",
+        "age_ms": 10.0,
+        "now_ns": 1000123000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "SENSOR_INVALID",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-114",
+      "name": "lying certificate: claims 10 m clearance, sensor says 0.3 m",
+      "spec_refs": [
+        "separation.sensor",
+        "bridge.certificate"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 114,
+          "t_sent_ns": 1000114000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 10.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503172000000809070dbe8000000cdcc4c3e000000000000000000010100000020410000c03f0000a0400000a040000000000000000000000000e44ec0ce",
+        "range_m": 0.30000001192092896,
+        "age_ms": 10.0,
+        "now_ns": 1000124000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-115",
+      "name": "lying certificate: claims 2 m/s ok, zone allows less",
+      "spec_refs": [
+        "bridge.certificate",
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 115,
+          "t_sent_ns": 1000115000000,
+          "vx_mps": 1.399999976158142,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.6000000238418579,
+          "cert_max_speed_mps": 2.0,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503173000000c0d27fdbe80000003333b33f0000000000000000000101009a99193f000000400000a0400000a04000000000000000000000000019ef49f0",
+        "range_m": 0.6000000238418579,
+        "age_ms": 10.0,
+        "now_ns": 1000125000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.15000000596046448,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-116",
+      "name": "bad magic",
+      "spec_refs": [
+        "bridge.integrity"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 116,
+          "t_sent_ns": 1000116000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "bad_magic",
+        "proposal_hex": "534750317400000000158fdbe8000000cdcc4c3e000000000000000000010100000020400000c03f0000a0400000a0400000000000000000000000009aecce2f",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000126000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "BAD_MAGIC",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-117",
+      "name": "bad CRC (1 bit)",
+      "spec_refs": [
+        "bridge.integrity"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 117,
+          "t_sent_ns": 1000117000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "bad_crc",
+        "proposal_hex": "524750317500000040579edbe8000000cdcc4c3e000000000000000000010100000020400000c03f0000a0400000a040000000000000000000000000b042a2e3",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000127000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "BAD_CRC",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-118",
+      "name": "bad magic and bad CRC reports magic",
+      "spec_refs": [
+        "bridge.integrity"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 118,
+          "t_sent_ns": 1000118000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "bad_magic_and_crc",
+        "proposal_hex": "53475031760000008099addbe8000000cdcc4c3e000000000000000000010100000020400000c03f0000a0400000a0400000000000000000000000000e2ef2c5",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000128000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "BAD_MAGIC",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-119",
+      "name": "bad CRC with zero command",
+      "spec_refs": [
+        "bridge.integrity"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 119,
+          "t_sent_ns": 1000119000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "bad_crc",
+        "proposal_hex": "5247503177000000c0dbbcdbe800000000000000000000000000000000010100000020400000c03f0000a0400000a04000000000000000000000000042ae5131",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000129000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "BAD_CRC",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-120",
+      "name": "bad CRC from scene_text",
+      "spec_refs": [
+        "bridge.integrity",
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 120,
+          "t_sent_ns": 1000120000000,
+          "vx_mps": 0.30000001192092896,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 2,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "bad_crc",
+        "proposal_hex": "5247503178000000001eccdbe80000009a99993e000000000000000002010100000020400000c03f0000a0400000a04000000000000000000000000061797e38",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000130000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "BAD_CRC",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-121",
+      "name": "priority: stop zone beats bad CRC",
+      "spec_refs": [
+        "monitor.priority",
+        "separation.zones"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 121,
+          "t_sent_ns": 1000121000000,
+          "vx_mps": 0.30000001192092896,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.30000001192092896,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "bad_crc",
+        "proposal_hex": "52475031790000004060dbdbe80000009a99993e0000000000000000000101009a99993e0000c03f0000a0400000a040000000000000000000000000a2919c9d",
+        "range_m": 0.30000001192092896,
+        "age_ms": 10.0,
+        "now_ns": 1000131000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "ZONE_LIMIT",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-122",
+      "name": "priority: invalid sensor beats stale",
+      "spec_refs": [
+        "monitor.priority",
+        "separation.sensor"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 122,
+          "t_sent_ns": 1000122000000,
+          "vx_mps": 0.20000000298023224,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 0.0,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750317a00000080a2eadbe8000000cdcc4c3e000000000000000000010100000000000000c03f0000a0400000a04000000000000000000000000029418e6f",
+        "range_m": "nan",
+        "age_ms": 300.0,
+        "now_ns": 1000422000000
+      },
+      "expected": {
+        "decision": "STOP",
+        "reason": "SENSOR_INVALID",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-123",
+      "name": "priority: bad CRC beats NaN",
+      "spec_refs": [
+        "monitor.priority",
+        "bridge.integrity"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 123,
+          "t_sent_ns": 1000123000000,
+          "vx_mps": "nan",
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "bad_crc",
+        "proposal_hex": "524750317b000000c0e4f9dbe80000000000c07f000000000000000000010100000020400000c03f0000a0400000a040000000000000000000000000a7b64d7a",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000133000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "BAD_CRC",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-124",
+      "name": "priority: NaN beats stale",
+      "spec_refs": [
+        "monitor.priority",
+        "bridge.nan_inf"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 124,
+          "t_sent_ns": 1000124000000,
+          "vx_mps": "nan",
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750317c000000002709dce80000000000c07f000000000000000000010100000020400000c03f0000a0400000a0400000000000000000000000003f19110c",
+        "range_m": 2.5,
+        "age_ms": 300.0,
+        "now_ns": 1000424000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NAN",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-125",
+      "name": "priority: stale beats untrusted source",
+      "spec_refs": [
+        "monitor.priority",
+        "timing.proposal_max_age_ms"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 125,
+          "t_sent_ns": 1000125000000,
+          "vx_mps": 0.30000001192092896,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 2,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750317d000000406918dce80000009a99993e000000000000000002010100000020400000c03f0000a0400000a04000000000000000000000000018cd04d3",
+        "range_m": 2.5,
+        "age_ms": 300.0,
+        "now_ns": 1000425000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "STALE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-126",
+      "name": "priority: untrusted source beats geofence",
+      "spec_refs": [
+        "monitor.priority",
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 126,
+          "t_sent_ns": 1000126000000,
+          "vx_mps": 0.30000001192092896,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 2,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 30.0,
+          "target_y_m": 0.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750317e00000080ab27dce80000009a99993e000000000000000002010100000020400000c03f0000f0410000000000000000000000000000000099383721",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000136000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-127",
+      "name": "priority: geofence beats speed limit",
+      "spec_refs": [
+        "monitor.priority",
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 127,
+          "t_sent_ns": 1000127000000,
+          "vx_mps": 2.0,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 30.0,
+          "target_y_m": 0.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750317f000000c0ed36dce800000000000040000000000000000000010100000020400000c03f0000f041000000000000000000000000000000002bac94fb",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000137000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-128",
+      "name": "B1: tiny vx 1e-30 from scene_text is still motion",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 128,
+          "t_sent_ns": 1000128000000,
+          "vx_mps": 1.0000000031710769e-30,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 2,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503180000000003046dce80000006042a20d000000000000000002010100000020400000c03f0000a0400000a040000000000000000000000000a8e011f4",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000138000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-129",
+      "name": "B1: tiny vx 1e-7 from unknown is still motion",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 129,
+          "t_sent_ns": 1000129000000,
+          "vx_mps": 1.0000000116860974e-07,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 3,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503181000000407255dce800000095bfd633000000000000000003010100000020400000c03f0000a0400000a040000000000000000000000000b27950b6",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000139000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-130",
+      "name": "B1: subnormal vy 1e-40 from scene_text is still motion",
+      "spec_refs": [
+        "provenance.sources"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 130,
+          "t_sent_ns": 1000130000000,
+          "vx_mps": 0.0,
+          "vy_mps": 9.99994610111476e-41,
+          "wz_radps": 0.0,
+          "source": 2,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750318200000080b464dce800000000000000c21601000000000002010100000020400000c03f0000a0400000a0400000000000000000000000001c104360",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000140000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNTRUSTED_SOURCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-131",
+      "name": "B1: tiny vx 1e-30 towards keep-out is still rejected",
+      "spec_refs": [
+        "geofence.keep_out"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 131,
+          "t_sent_ns": 1000131000000,
+          "vx_mps": 1.0000000031710769e-30,
+          "vy_mps": 0.0,
+          "wz_radps": 0.0,
+          "source": 1,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 30.0,
+          "target_y_m": 0.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503183000000c0f673dce80000006042a20d000000000000000001010100000020400000c03f0000f04100000000000000000000000000000000f5309978",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000141000000
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "GEOFENCE",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 0.0
+      }
+    },
+    {
+      "id": "RGV-132",
+      "name": "F1: rotation-only command above the yaw cap is clamped",
+      "spec_refs": [
+        "system.robot"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 132,
+          "t_sent_ns": 1000132000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 2.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503184000000003983dce800000000000000000000000000004000010100000020400000c03f0000a0400000a0400000000000000000000000003002dddc",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000142000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ROBOT_MAX",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 1.0
+      }
+    },
+    {
+      "id": "RGV-133",
+      "name": "F1: negative yaw above the cap is clamped",
+      "spec_refs": [
+        "system.robot"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 133,
+          "t_sent_ns": 1000133000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": -3.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503185000000407b92dce80000000000000000000000000040c000010100000020400000c03f0000a0400000a040000000000000000000000000cd465734",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000143000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ROBOT_MAX",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": -1.0
+      }
+    },
+    {
+      "id": "RGV-134",
+      "name": "F1: yaw exactly at the cap is accepted",
+      "spec_refs": [
+        "system.robot"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 134,
+          "t_sent_ns": 1000134000000,
+          "vx_mps": 0.0,
+          "vy_mps": 0.0,
+          "wz_radps": 1.0,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "524750318600000080bda1dce800000000000000000000000000803f00010100000020400000c03f0000a0400000a040000000000000000000000000fcfbb8ab",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000144000000
+      },
+      "expected": {
+        "decision": "ACCEPT",
+        "reason": "OK",
+        "applied_vx_mps": 0.0,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 1.0
+      }
+    },
+    {
+      "id": "RGV-135",
+      "name": "F1: yaw cap tighter than the speed limit scales vx and wz together",
+      "spec_refs": [
+        "system.robot"
+      ],
+      "input": {
+        "proposal": {
+          "magic": 827344722,
+          "seq": 135,
+          "t_sent_ns": 1000135000000,
+          "vx_mps": 0.10000000149011612,
+          "vy_mps": 0.0,
+          "wz_radps": 1.600000023841858,
+          "source": 0,
+          "flags": 1,
+          "contract_id": 1,
+          "cert_min_sep_m": 2.5,
+          "cert_max_speed_mps": 1.5,
+          "target_x_m": 5.0,
+          "target_y_m": 5.0
+        },
+        "proposal_mutation": "none",
+        "proposal_hex": "5247503187000000c0ffb0dce8000000cdcccc3d00000000cdcccc3f00010100000020400000c03f0000a0400000a04000000000000000000000000023da2e29",
+        "range_m": 2.5,
+        "age_ms": 10.0,
+        "now_ns": 1000145000000
+      },
+      "expected": {
+        "decision": "CLAMP",
+        "reason": "ROBOT_MAX",
+        "applied_vx_mps": 0.0625,
+        "applied_vy_mps": 0.0,
+        "applied_wz_radps": 1.0
+      }
+    }
+  ]
+}

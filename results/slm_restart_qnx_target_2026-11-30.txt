@@ -1,0 +1,6 @@
+# SLM restart test on the QNX 8.0 QEMU target (qnx/config/slm-test-guardd.xml; slm -n /dev/slm-rg -b 1 -R 3/min -r restart)
+== before kill:  pid 5312549 rg_guardd_slm (running as uid 1000 via --run-as)
+slay rg_guardd_slm
+slm: Component 'rg_guardd' (pid 5312549) terminated unexpectedly
+== after kill:   pid 5365794 rg_guardd_slm   (restarted by SLM; 2 starts in the log)
+smoke test against the restarted guard: SMOKE 18/18 passed

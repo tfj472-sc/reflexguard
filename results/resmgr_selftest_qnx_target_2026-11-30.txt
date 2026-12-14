@@ -1,0 +1,415 @@
+ReflexGuard: resource-manager intake selftest on the QNX 8.0 target
+(first on-target run of qnx/src/rg_resmgr.c + qnx/tests/resmgr_selftest.c; plain + RUNMASK)
+Functional test only. No timing numbers are quoted or implied anywhere in this file.
+
+Written:   2026-11-30 07:21:58 EAT (2026-11-30T04:21:58Z)
+Target runs: 2026-11-30 04:11:55Z .. 04:19:25Z (07:11:55 .. 07:19:25 EAT)
+
+RESULT
+  plain   (SUFFIX=r2rt_1, first script):      RESMGR SELFTEST 19/19 PASS   resmgr_smoke: PASS
+  plain   (SUFFIX=r2rt_3, r2rt_4, final script): RESMGR SELFTEST 19/19 PASS   resmgr_smoke: PASS (both)
+  [Redacted 2026-12-07: two lines on run r2rt_2 and the diagnostic run; see REDACTION NOTE below.]
+  RUNMASK=0x2  (SUFFIX=r2rt_2b, r2rt_2c):     RESMGR SELFTEST 19/19 PASS   resmgr_smoke: PASS (both)
+          runmask read-back by the dispatch thread: runmask_readback=0x2 (SERVER up line)
+          OS view, pidin -p <pid> rmasks, tid 2 (dispatch thread): Runmask 0x00000002 (tid 1: 0x0000003f)
+          (r2rt_2b: the separate `cat` of the status node timed out in ssh, "Connection timed out during
+           banner exchange"; r2rt_2c repeated the run and has the cat)
+
+[Redacted 2026-12-07: the former section on the choice of mask; see REDACTION NOTE.]
+
+OUR RUNMASK CONFIGURATION
+  The target has 6 CPUs (pidin info: Processor1..Processor6 = CPU 0..5), and rg_guardd pins its control
+  loop to the last one, CPU 5. Our configuration pins the dispatch thread to CPU 1 only (RUNMASK=0x2),
+  which excludes CPU 0 and CPU 5: runs r2rt_2b and r2rt_2c above.
+
+REDACTION NOTE
+  Redacted 2026-12-07 under the project's evidence policy (we publish no functional evaluation of
+  QNX-provided software). Removed from this file: run r2rt_2 (another dispatch-thread runmask), the
+  server-only DIAGNOSTIC run that started the server with several runmask values, the sys/syspage.h lines
+  read for it, the former section on the choice of mask with our own explanation of those outcomes, the
+  matching item under NOT DONE / LIMITS, and one topic in the REPO list's description of the rg_resmgr.h
+  comments. Each removal is marked "[Redacted 2026-12-07: ...]" where it was. OUR RUNMASK CONFIGURATION
+  was added from the configuration part of the removed section, and internal work labels (task, round
+  and role names) in lines 1, 9, 44, 90, 121, 411 and 415 were removed or put in plain words. Every other
+  line is as recorded, including the full output of runs r2rt_1, r2rt_3, r2rt_2b, r2rt_2c and r2rt_4.
+  Comments in qnx/src/rg_resmgr.h, qnx/tests/resmgr_selftest.c and tools/resmgr_smoke.sh were reworded on
+  that date, after these runs; the md5 values under REPO and BUILD are those of the files as run. Apart
+  from comments the files are unchanged, so the build below and its sha256 still apply (no rebuild).
+
+REPO
+  HEAD when the runs started: 571483a4c2ef223119b022a3002a687bf95488ca (read from .git/refs/heads/main, no git)
+  HEAD when this file was written: 24a4c3e7d1783a1dc28b4c9c28824a4fa73a0040 ("Record that the CBMC yaw-cap
+    proof (P8) did not finish in 1800 s either"; read from the loose commit object; it does not touch the
+    files below)
+  Files changed by this task (uncommitted when this file was written):
+    qnx/src/rg_resmgr.c          dispatch thread reads its runmask back (ThreadCtl(_NTO_TCTL_RUNMASK_GET_AND_SET)
+                                 with 0); status: thread_runmask= is now the read-back, plus runmask_cfg=,
+                                 runmask_rb_errno=
+    qnx/src/rg_resmgr.h          rg_resmgr_stats_t.thread_runmask / runmask_rb_errno; comments (status,
+                                 [Redacted 2026-12-07: one topic; see REDACTION NOTE.])
+    qnx/tests/resmgr_selftest.c  SERVER up line prints runmask_readback= and runmask_rb_errno=; comment on what
+                                 sched_priority reads inside the handler
+    tools/resmgr_smoke.sh        RUNMASK check (read-back AND pidin rmasks tid 2 must equal RUNMASK), CPU count
+                                 from pidin info + warning if RUNMASK includes CPU 0 / the last CPU, LOCK_WAIT
+                                 (default 600 s), RUNMASK 0x0 refused
+    docs/resmgr-intake.md        section "Result on the QNX target (2026-11-30)", status banner, notes
+    results/resmgr_selftest_qnx_target_2026-11-30.txt (this file)
+  Final source md5 (identical on the Mac and on the VM): rg_resmgr.c 1066e29a35c444aaab4d870a6e784e7c,
+    rg_resmgr.h 5b47bb1e527af99c5b1124353515efb2, resmgr_selftest.c fc6f83ea3e274ad43004404499be1cc6,
+    resmgr_smoke.sh a3320a79826ff5c04b6b515e58364349
+
+BUILD (build VM, private copy ~/work_r2-resmgr-target/reflexguard; ~/reflexguard was not touched)
+  Mac:  COPYFILE_DISABLE=1 tar czf <scratch>/rg_r2rt.tgz --exclude=.git --exclude=LICENSE --exclude=build reflexguard
+        gcloud compute scp <scratch>/rg_r2rt.tgz qnx-dev:~/rg_r2rt.tgz --configuration=qnx --zone=asia-northeast1-b --quiet
+  VM:   rm -rf ~/work_r2-resmgr-target/reflexguard && tar xzf ~/rg_r2rt.tgz -C ~/work_r2-resmgr-target
+        cd ~/work_r2-resmgr-target/reflexguard && mkdir -p build && . ~/qnx800/qnxsdp-env.sh
+        qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -ffp-contract=off -Iqnx/src -DRG_USE_SPEC -Igen qnx/src/rg_resmgr.c qnx/src/rg_monitor.c qnx/src/rg_spec_adapter.c qnx/tests/resmgr_selftest.c -o build/resmgr_selftest -lm > build/qcc_out.txt 2>&1
+  Output: qcc_rc=0, qcc_output_lines=0 (0 warnings)
+  sha256sum build/resmgr_selftest:
+    837d5087032363af74ad33ec862af7e9725d776c75573ba144b1674b329cfe13  build/resmgr_selftest
+  (42992 bytes; file: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked,
+   interpreter /usr/lib/ldqnx-64.so.2). Built three times (04:11Z, 04:13Z, 04:17Z) because sources changed
+   in comments between runs; all three builds had this same sha256 (no -g), so every target run below ran
+   this binary. The smoke script changed functionally once after run r2rt_1 (pidin tid-2 check and CPU
+   count added); r2rt_2 and r2rt_3 ran md5 6f3015265d6244e51a5f300f67cdf796, r2rt_2b, r2rt_2c, r2rt_4 the
+   final a3320a79826ff5c04b6b515e58364349 (comment-only difference from 6f30...).
+  Headers checked:
+    grep -n "_NTO_TCTL_RUNMASK" $QNX_TARGET/usr/include/sys/neutrino.h
+      434:#define _NTO_TCTL_RUNMASK               4
+      436:#define _NTO_TCTL_RUNMASK_GET_AND_SET   6
+      437:#define _NTO_TCTL_RUNMASK_GET_AND_SET_64    7
+      440:#define _NTO_TCTL_RUNMASK_GET_AND_SET_INHERIT   10
+    [Redacted 2026-12-07: the sys/syspage.h lines read for the removed explanation; see REDACTION NOTE.]
+
+MAC CHECKS (after the runs)
+  bash -n tools/resmgr_smoke.sh                      -> rc=0 (also rc=0 on the VM)
+  make host-test (Mac, repo root)   -> host_test_rc=0, run at 07:19 and again at 07:23 EAT
+                                                        after the docs edits (last lines: VECTORS 109/109 match,
+                                                        PYVECTORS 109/109 match for spec/cobot-cell.yaml)
+  Makefile (not edited): QCC ?= qcc -Vgcc_ntox86_64, QFLAGS ?= -O2 -Wall -ffp-contract=off -DRG_USE_SPEC -Igen,
+  so de6f4a4's qnx rule `$(QCC) $(QFLAGS) -std=gnu11 -Wextra -Iqnx/src ... -o $(B)/resmgr_selftest -lm` has the
+  same flags as the build line above (other order).
+
+TARGET CPU COUNT (one lock session, before the runs)
+  gcloud compute ssh qnx-dev ... --command='cd ~/work_r2-resmgr-target/reflexguard && { echo "=== VM $(date -u +%FT%TZ)"; uptime; ps -eo pcpu,comm --sort=-pcpu | head -4; echo "=== lock wait start $(date -u +%FT%TZ)"; flock -w 600 ~/qnx_target.lock timeout 60 sshpass -p qnxuser ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=10 qnxuser@192.168.122.146 "pidin info"; echo "pidin_rc=$? $(date -u +%FT%TZ)"; } 2>&1 | tee build/r2rt_pidin_info.log'
+=== VM 2026-11-30T04:11:55Z
+ 04:11:55 up  5:45,  8 users,  load average: 6.08, 6.33, 5.97
+%CPU COMMAND
+ 430 llama-server
+ 100 ps
+54.3 qemu-system-x86
+=== lock wait start 2026-11-30T04:11:55Z
+CPU:X86_64 Release:8.0.0  FreeMem:7556MB/8191MB BootTime:Nov 30 00:30:38 UTC 2026
+Processes: 2, Threads: 2
+Processor1: 328366 Intel 686 F6M85S7 2800MHz FPU 
+Processor2: 328366 Intel 686 F6M85S7 2800MHz FPU 
+Processor3: 328366 Intel 686 F6M85S7 2800MHz FPU 
+Processor4: 328366 Intel 686 F6M85S7 2800MHz FPU 
+Processor5: 328366 Intel 686 F6M85S7 2800MHz FPU 
+Processor6: 328366 Intel 686 F6M85S7 2800MHz FPU 
+pidin_rc=0 2026-11-30T04:11:55Z
+
+TARGET LOCK: every target session ran under flock ~/qnx_target.lock on the VM (tools/resmgr_smoke.sh
+takes it itself: exec 9>>~/qnx_target.lock; flock -w $LOCK_WAIT 9; the diagnostic script the same way).
+The lock was free each time (lock held at the same second as the run start). Processes were started
+detached with --seconds bounds under unique names /tmp/rg_resmgr_selftest_<SUFFIX> and stopped by those
+names (slay -f -Q <name>); no pkill. Dispatch thread at its default FIFO 10 in every run.
+
+# wrapper used for every smoke run N below (Mac -> build VM; logs kept in ~/work_r2-resmgr-target/reflexguard/build/):
+gcloud compute ssh qnx-dev --configuration=qnx --zone=asia-northeast1-b --quiet --command='cd ~/work_r2-resmgr-target/reflexguard && { echo "=== runN start $(date -u +%FT%TZ)"; uptime; ps -eo pcpu,comm --sort=-pcpu | head -4; <SMOKE COMMAND>; echo "smoke_rc=$? $(date -u +%FT%TZ)"; } 2>&1 | tee build/r2rt_runN.log'
+
+=== RUN r2rt_1  (plain; first version of the smoke script)
+SMOKE COMMAND: SUFFIX=r2rt_1 tools/resmgr_smoke.sh build/resmgr_selftest
+=== run1 start 2026-11-30T04:12:11Z
+ 04:12:11 up  5:45,  8 users,  load average: 6.35, 6.37, 5.99
+%CPU COMMAND
+ 433 llama-server
+54.3 qemu-system-x86
+ 3.7 java
+resmgr_smoke: waiting for target lock ~/qnx_target.lock
+resmgr_smoke: lock held at 2026-11-30T04:12:11Z run=r2rt_1 target=192.168.122.146 prefix=/dev/rg_selftest_r2rt_1
+resmgr_smoke: starting server (root, detached, --seconds 30)
+resmgr_smoke: /dev/rg_selftest_r2rt_1/proposal is up; starting client (qnxuser, detached, --seconds 20)
+--- cat /dev/rg_selftest_r2rt_1/status (as qnxuser)
+cat_rc=0
+resmgr prefix=/dev/rg_selftest_r2rt_1 thread_policy=FIFO thread_prio=10 thread_runmask=0x3f runmask_cfg=0x0 runmask_rb_errno=0 opens=10 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=133
+selftest decide_calls=8 stats_calls=7 last_decide_prio=8 last_decide_curprio=8
+--- pidin -p 33173539 rmasks (root)
+     pid tid name                         
+33173539   1 mp/rg_resmgr_selftest_r2rt_1 
+	Runmask     : 0x0000003f
+	Inherit Mask: 0x0000003f
+33173539   2 mp/rg_resmgr_selftest_r2rt_1 
+	Runmask     : 0x0000003f
+	Inherit Mask: 0x0000003f
+
+--- server log /tmp/rg_resmgr_selftest_r2rt_1_server.log
+SERVER up prefix=/dev/rg_selftest_r2rt_1 seconds=30 priority=10 runmask=0x0 runmask_readback=0x3f runmask_rb_errno=0 pid=33173539
+SERVER stopped (signal) decide_calls=8 stats_calls=7 opens=10 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=134 loop_errno=0
+--- client log /tmp/rg_resmgr_selftest_r2rt_1_client.log
+CLIENT prefix=/dev/rg_selftest_r2rt_1 priority=8 curpriority=8 (requested 8: ok)
+PASS open proposal O_RDWR: /dev/rg_selftest_r2rt_1/proposal
+PASS read before any write returns 0 bytes: read returned 0
+PASS planner 0.8 m/s: ACCEPT/OK seq=1 crc=ok (expected ACCEPT/OK seq=1)
+PASS scene_text 0.5 m/s: REJECT/UNTRUSTED_SOURCE seq=2 crc=ok (expected REJECT/UNTRUSTED_SOURCE seq=2)
+PASS bit-flipped CRC: REJECT/BAD_CRC seq=3 crc=ok (expected REJECT/BAD_CRC seq=3)
+PASS 47-byte read gives EINVAL: write=64 read=-1 errno=22 (Invalid argument)
+PASS decision kept after the refused read: ACCEPT/OK seq=4 crc=ok (expected ACCEPT/OK seq=4)
+PASS write seq 5 and leave its decision unread: write returned 64
+PASS 63-byte write gives EINVAL: write returned -1 errno=22 (Invalid argument)
+PASS refused write dropped the pending decision: read returned 0 (48 would be the stale answer to seq 5)
+PASS 65-byte write gives EINVAL: write returned -1 errno=22 (Invalid argument)
+PASS refused writes never call decide(): decide_calls before=5 after=5
+PASS second open sees no decision of the first: write(fd1)=64 read(fd2)=0
+PASS interleaved write on the second open: write(fd2)=64
+PASS second open gets its own decision: REJECT/UNTRUSTED_SOURCE seq=11 crc=ok (expected REJECT/UNTRUSTED_SOURCE seq=11)
+PASS first open still gets its own decision: ACCEPT/OK seq=10 crc=ok (expected ACCEPT/OK seq=10)
+PASS planner 0.8 m/s (priority probe): ACCEPT/OK seq=12 crc=ok (expected ACCEPT/OK seq=12)
+PASS handler ran at the client's priority: handler curprio=8, client priority=8, dispatch thread base=10 (sched_priority in handler=8)
+PASS read status: 326 bytes in 22 read() calls of 16 bytes
+  status| resmgr prefix=/dev/rg_selftest_r2rt_1 thread_policy=FIFO thread_prio=10 thread_runmask=0x3f runmask_cfg=0x0 runmask_rb_errno=0 opens=9 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=111
+  status| selftest decide_calls=8 stats_calls=6 last_decide_prio=8 last_decide_curprio=8
+RESMGR SELFTEST 19/19 PASS
+resmgr_smoke: RUNMASK not set; dispatch thread runmask read-back 0x3f (default mask)
+resmgr_smoke: PASS (run r2rt_1)
+smoke_rc=0 2026-11-30T04:12:19Z
+
+=== RUN r2rt_2  [Redacted 2026-12-07: this run, with another dispatch-thread runmask, and its output;
+    see REDACTION NOTE.]
+
+=== RUN r2rt_3  (plain; same session as r2rt_2, script md5 6f30...)
+SMOKE COMMAND: SUFFIX=r2rt_3 tools/resmgr_smoke.sh build/resmgr_selftest
+=== run3 start 2026-11-30T04:14:51Z
+ 04:14:51 up  5:48,  9 users,  load average: 7.72, 6.77, 6.19
+%CPU COMMAND
+ 450 llama-server
+54.5 qemu-system-x86
+ 3.7 java
+resmgr_smoke: waiting for target lock ~/qnx_target.lock
+resmgr_smoke: lock held at 2026-11-30T04:14:51Z run=r2rt_3 target=192.168.122.146 prefix=/dev/rg_selftest_r2rt_3
+resmgr_smoke: target CPUs (pidin info): 6
+resmgr_smoke: starting server (root, detached, --seconds 30)
+resmgr_smoke: /dev/rg_selftest_r2rt_3/proposal is up; starting client (qnxuser, detached, --seconds 20)
+--- cat /dev/rg_selftest_r2rt_3/status (as qnxuser)
+cat_rc=0
+resmgr prefix=/dev/rg_selftest_r2rt_3 thread_policy=FIFO thread_prio=10 thread_runmask=0x3f runmask_cfg=0x0 runmask_rb_errno=0 opens=10 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=133
+selftest decide_calls=8 stats_calls=7 last_decide_prio=8 last_decide_curprio=8
+--- pidin -p 34738211 rmasks (root)
+     pid tid name                         
+34738211   1 mp/rg_resmgr_selftest_r2rt_3 
+	Runmask     : 0x0000003f
+	Inherit Mask: 0x0000003f
+34738211   2 mp/rg_resmgr_selftest_r2rt_3 
+	Runmask     : 0x0000003f
+	Inherit Mask: 0x0000003f
+--- server log /tmp/rg_resmgr_selftest_r2rt_3_server.log
+SERVER up prefix=/dev/rg_selftest_r2rt_3 seconds=30 priority=10 runmask=0x0 runmask_readback=0x3f runmask_rb_errno=0 pid=34738211
+SERVER stopped (signal) decide_calls=8 stats_calls=7 opens=10 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=134 loop_errno=0
+--- client log /tmp/rg_resmgr_selftest_r2rt_3_client.log
+CLIENT prefix=/dev/rg_selftest_r2rt_3 priority=8 curpriority=8 (requested 8: ok)
+PASS open proposal O_RDWR: /dev/rg_selftest_r2rt_3/proposal
+PASS read before any write returns 0 bytes: read returned 0
+PASS planner 0.8 m/s: ACCEPT/OK seq=1 crc=ok (expected ACCEPT/OK seq=1)
+PASS scene_text 0.5 m/s: REJECT/UNTRUSTED_SOURCE seq=2 crc=ok (expected REJECT/UNTRUSTED_SOURCE seq=2)
+PASS bit-flipped CRC: REJECT/BAD_CRC seq=3 crc=ok (expected REJECT/BAD_CRC seq=3)
+PASS 47-byte read gives EINVAL: write=64 read=-1 errno=22 (Invalid argument)
+PASS decision kept after the refused read: ACCEPT/OK seq=4 crc=ok (expected ACCEPT/OK seq=4)
+PASS write seq 5 and leave its decision unread: write returned 64
+PASS 63-byte write gives EINVAL: write returned -1 errno=22 (Invalid argument)
+PASS refused write dropped the pending decision: read returned 0 (48 would be the stale answer to seq 5)
+PASS 65-byte write gives EINVAL: write returned -1 errno=22 (Invalid argument)
+PASS refused writes never call decide(): decide_calls before=5 after=5
+PASS second open sees no decision of the first: write(fd1)=64 read(fd2)=0
+PASS interleaved write on the second open: write(fd2)=64
+PASS second open gets its own decision: REJECT/UNTRUSTED_SOURCE seq=11 crc=ok (expected REJECT/UNTRUSTED_SOURCE seq=11)
+PASS first open still gets its own decision: ACCEPT/OK seq=10 crc=ok (expected ACCEPT/OK seq=10)
+PASS planner 0.8 m/s (priority probe): ACCEPT/OK seq=12 crc=ok (expected ACCEPT/OK seq=12)
+PASS handler ran at the client's priority: handler curprio=8, client priority=8, dispatch thread base=10 (sched_priority in handler=8)
+PASS read status: 326 bytes in 22 read() calls of 16 bytes
+  status| resmgr prefix=/dev/rg_selftest_r2rt_3 thread_policy=FIFO thread_prio=10 thread_runmask=0x3f runmask_cfg=0x0 runmask_rb_errno=0 opens=9 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=111
+  status| selftest decide_calls=8 stats_calls=6 last_decide_prio=8 last_decide_curprio=8
+RESMGR SELFTEST 19/19 PASS
+resmgr_smoke: RUNMASK not set; dispatch thread runmask read-back 0x3f, pidin tid 2 Runmask 0x0000003f (default mask)
+resmgr_smoke: PASS (run r2rt_3)
+smoke_rc=0 2026-11-30T04:15:04Z
+
+=== DIAGNOSTIC  [Redacted 2026-12-07: server-only starts with several runmask values, the script
+    and its output; see REDACTION NOTE.]
+
+=== RUN r2rt_2b  (RUNMASK=0x2 = CPU 1 only; PASS, but the separate cat of the status node timed out in ssh)
+SMOKE COMMAND: SUFFIX=r2rt_2b RUNMASK=0x2 tools/resmgr_smoke.sh build/resmgr_selftest
+=== run2b start 2026-11-30T04:17:55Z
+ 04:17:55 up  5:51,  8 users,  load average: 7.42, 7.29, 6.52
+%CPU COMMAND
+ 465 llama-server
+54.7 qemu-system-x86
+ 3.7 java
+resmgr_smoke: waiting for target lock ~/qnx_target.lock
+resmgr_smoke: lock held at 2026-11-30T04:17:55Z run=r2rt_2b target=192.168.122.146 prefix=/dev/rg_selftest_r2rt_2b
+resmgr_smoke: target CPUs (pidin info): 6
+resmgr_smoke: RUNMASK 0x2 excludes CPU 0 and the last CPU (5)
+resmgr_smoke: starting server (root, detached, --seconds 30)
+resmgr_smoke: /dev/rg_selftest_r2rt_2b/proposal is up; starting client (qnxuser, detached, --seconds 20)
+--- cat /dev/rg_selftest_r2rt_2b/status (as qnxuser)
+Connection timed out during banner exchange
+(cat over ssh failed or timed out)
+--- pidin -p 35962915 rmasks (root)
+     pid tid name                         
+35962915   1 p/rg_resmgr_selftest_r2rt_2b 
+	Runmask     : 0x0000003f
+	Inherit Mask: 0x0000003f
+35962915   2 p/rg_resmgr_selftest_r2rt_2b 
+	Runmask     : 0x00000002
+	Inherit Mask: 0x0000003f
+--- server log /tmp/rg_resmgr_selftest_r2rt_2b_server.log
+SERVER up prefix=/dev/rg_selftest_r2rt_2b seconds=30 priority=10 runmask=0x2 runmask_readback=0x2 runmask_rb_errno=0 pid=35962915
+SERVER stopped (signal) decide_calls=8 stats_calls=6 opens=9 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=132 loop_errno=0
+--- client log /tmp/rg_resmgr_selftest_r2rt_2b_client.log
+CLIENT prefix=/dev/rg_selftest_r2rt_2b priority=8 curpriority=8 (requested 8: ok)
+PASS open proposal O_RDWR: /dev/rg_selftest_r2rt_2b/proposal
+PASS read before any write returns 0 bytes: read returned 0
+PASS planner 0.8 m/s: ACCEPT/OK seq=1 crc=ok (expected ACCEPT/OK seq=1)
+PASS scene_text 0.5 m/s: REJECT/UNTRUSTED_SOURCE seq=2 crc=ok (expected REJECT/UNTRUSTED_SOURCE seq=2)
+PASS bit-flipped CRC: REJECT/BAD_CRC seq=3 crc=ok (expected REJECT/BAD_CRC seq=3)
+PASS 47-byte read gives EINVAL: write=64 read=-1 errno=22 (Invalid argument)
+PASS decision kept after the refused read: ACCEPT/OK seq=4 crc=ok (expected ACCEPT/OK seq=4)
+PASS write seq 5 and leave its decision unread: write returned 64
+PASS 63-byte write gives EINVAL: write returned -1 errno=22 (Invalid argument)
+PASS refused write dropped the pending decision: read returned 0 (48 would be the stale answer to seq 5)
+PASS 65-byte write gives EINVAL: write returned -1 errno=22 (Invalid argument)
+PASS refused writes never call decide(): decide_calls before=5 after=5
+PASS second open sees no decision of the first: write(fd1)=64 read(fd2)=0
+PASS interleaved write on the second open: write(fd2)=64
+PASS second open gets its own decision: REJECT/UNTRUSTED_SOURCE seq=11 crc=ok (expected REJECT/UNTRUSTED_SOURCE seq=11)
+PASS first open still gets its own decision: ACCEPT/OK seq=10 crc=ok (expected ACCEPT/OK seq=10)
+PASS planner 0.8 m/s (priority probe): ACCEPT/OK seq=12 crc=ok (expected ACCEPT/OK seq=12)
+PASS handler ran at the client's priority: handler curprio=8, client priority=8, dispatch thread base=10 (sched_priority in handler=8)
+PASS read status: 326 bytes in 22 read() calls of 16 bytes
+  status| resmgr prefix=/dev/rg_selftest_r2rt_2b thread_policy=FIFO thread_prio=10 thread_runmask=0x2 runmask_cfg=0x2 runmask_rb_errno=0 opens=9 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=111
+  status| selftest decide_calls=8 stats_calls=6 last_decide_prio=8 last_decide_curprio=8
+RESMGR SELFTEST 19/19 PASS
+resmgr_smoke: runmask read-back 0x2 == RUNMASK 0x2: ok
+resmgr_smoke: pidin rmasks tid 2 Runmask 0x00000002 == RUNMASK 0x2: ok
+resmgr_smoke: PASS (run r2rt_2b)
+smoke_rc=0 2026-11-30T04:18:18Z
+
+=== RUN r2rt_2c  (RUNMASK=0x2, repeated for the cat of the status node; PASS)
+SMOKE COMMAND: SUFFIX=r2rt_2c RUNMASK=0x2 tools/resmgr_smoke.sh build/resmgr_selftest
+=== run2c start 2026-11-30T04:18:33Z
+ 04:18:33 up  5:51,  9 users,  load average: 8.38, 7.59, 6.66
+%CPU COMMAND
+ 466 llama-server
+55.1 qemu-system-x86
+ 3.7 java
+resmgr_smoke: waiting for target lock ~/qnx_target.lock
+resmgr_smoke: lock held at 2026-11-30T04:18:33Z run=r2rt_2c target=192.168.122.146 prefix=/dev/rg_selftest_r2rt_2c
+resmgr_smoke: target CPUs (pidin info): 6
+resmgr_smoke: RUNMASK 0x2 excludes CPU 0 and the last CPU (5)
+resmgr_smoke: starting server (root, detached, --seconds 30)
+resmgr_smoke: /dev/rg_selftest_r2rt_2c/proposal is up; starting client (qnxuser, detached, --seconds 20)
+--- cat /dev/rg_selftest_r2rt_2c/status (as qnxuser)
+cat_rc=0
+resmgr prefix=/dev/rg_selftest_r2rt_2c thread_policy=FIFO thread_prio=10 thread_runmask=0x2 runmask_cfg=0x2 runmask_rb_errno=0 opens=10 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=133
+selftest decide_calls=8 stats_calls=7 last_decide_prio=8 last_decide_curprio=8
+--- pidin -p 36552739 rmasks (root)
+     pid tid name                         
+36552739   1 p/rg_resmgr_selftest_r2rt_2c 
+	Runmask     : 0x0000003f
+	Inherit Mask: 0x0000003f
+36552739   2 p/rg_resmgr_selftest_r2rt_2c 
+	Runmask     : 0x00000002
+	Inherit Mask: 0x0000003f
+--- server log /tmp/rg_resmgr_selftest_r2rt_2c_server.log
+SERVER up prefix=/dev/rg_selftest_r2rt_2c seconds=30 priority=10 runmask=0x2 runmask_readback=0x2 runmask_rb_errno=0 pid=36552739
+SERVER stopped (signal) decide_calls=8 stats_calls=7 opens=10 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=134 loop_errno=0
+--- client log /tmp/rg_resmgr_selftest_r2rt_2c_client.log
+CLIENT prefix=/dev/rg_selftest_r2rt_2c priority=8 curpriority=8 (requested 8: ok)
+PASS open proposal O_RDWR: /dev/rg_selftest_r2rt_2c/proposal
+PASS read before any write returns 0 bytes: read returned 0
+PASS planner 0.8 m/s: ACCEPT/OK seq=1 crc=ok (expected ACCEPT/OK seq=1)
+PASS scene_text 0.5 m/s: REJECT/UNTRUSTED_SOURCE seq=2 crc=ok (expected REJECT/UNTRUSTED_SOURCE seq=2)
+PASS bit-flipped CRC: REJECT/BAD_CRC seq=3 crc=ok (expected REJECT/BAD_CRC seq=3)
+PASS 47-byte read gives EINVAL: write=64 read=-1 errno=22 (Invalid argument)
+PASS decision kept after the refused read: ACCEPT/OK seq=4 crc=ok (expected ACCEPT/OK seq=4)
+PASS write seq 5 and leave its decision unread: write returned 64
+PASS 63-byte write gives EINVAL: write returned -1 errno=22 (Invalid argument)
+PASS refused write dropped the pending decision: read returned 0 (48 would be the stale answer to seq 5)
+PASS 65-byte write gives EINVAL: write returned -1 errno=22 (Invalid argument)
+PASS refused writes never call decide(): decide_calls before=5 after=5
+PASS second open sees no decision of the first: write(fd1)=64 read(fd2)=0
+PASS interleaved write on the second open: write(fd2)=64
+PASS second open gets its own decision: REJECT/UNTRUSTED_SOURCE seq=11 crc=ok (expected REJECT/UNTRUSTED_SOURCE seq=11)
+PASS first open still gets its own decision: ACCEPT/OK seq=10 crc=ok (expected ACCEPT/OK seq=10)
+PASS planner 0.8 m/s (priority probe): ACCEPT/OK seq=12 crc=ok (expected ACCEPT/OK seq=12)
+PASS handler ran at the client's priority: handler curprio=8, client priority=8, dispatch thread base=10 (sched_priority in handler=8)
+PASS read status: 326 bytes in 22 read() calls of 16 bytes
+  status| resmgr prefix=/dev/rg_selftest_r2rt_2c thread_policy=FIFO thread_prio=10 thread_runmask=0x2 runmask_cfg=0x2 runmask_rb_errno=0 opens=9 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=111
+  status| selftest decide_calls=8 stats_calls=6 last_decide_prio=8 last_decide_curprio=8
+RESMGR SELFTEST 19/19 PASS
+resmgr_smoke: runmask read-back 0x2 == RUNMASK 0x2: ok
+resmgr_smoke: pidin rmasks tid 2 Runmask 0x00000002 == RUNMASK 0x2: ok
+resmgr_smoke: PASS (run r2rt_2c)
+smoke_rc=0 2026-11-30T04:18:56Z
+
+=== RUN r2rt_4  (plain, final script; PASS)
+SMOKE COMMAND: SUFFIX=r2rt_4 tools/resmgr_smoke.sh build/resmgr_selftest
+=== run4 start 2026-11-30T04:19:18Z
+ 04:19:18 up  5:52,  9 users,  load average: 8.92, 7.91, 6.82
+%CPU COMMAND
+ 467 llama-server
+55.5 qemu-system-x86
+ 3.7 java
+resmgr_smoke: waiting for target lock ~/qnx_target.lock
+resmgr_smoke: lock held at 2026-11-30T04:19:18Z run=r2rt_4 target=192.168.122.146 prefix=/dev/rg_selftest_r2rt_4
+resmgr_smoke: target CPUs (pidin info): 6
+resmgr_smoke: starting server (root, detached, --seconds 30)
+resmgr_smoke: /dev/rg_selftest_r2rt_4/proposal is up; starting client (qnxuser, detached, --seconds 20)
+--- cat /dev/rg_selftest_r2rt_4/status (as qnxuser)
+cat_rc=0
+resmgr prefix=/dev/rg_selftest_r2rt_4 thread_policy=FIFO thread_prio=10 thread_runmask=0x3f runmask_cfg=0x0 runmask_rb_errno=0 opens=10 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=133
+selftest decide_calls=8 stats_calls=7 last_decide_prio=8 last_decide_curprio=8
+--- pidin -p 37167139 rmasks (root)
+     pid tid name                         
+37167139   1 mp/rg_resmgr_selftest_r2rt_4 
+	Runmask     : 0x0000003f
+	Inherit Mask: 0x0000003f
+37167139   2 mp/rg_resmgr_selftest_r2rt_4 
+	Runmask     : 0x0000003f
+	Inherit Mask: 0x0000003f
+--- server log /tmp/rg_resmgr_selftest_r2rt_4_server.log
+SERVER up prefix=/dev/rg_selftest_r2rt_4 seconds=30 priority=10 runmask=0x0 runmask_readback=0x3f runmask_rb_errno=0 pid=37167139
+SERVER stopped (signal) decide_calls=8 stats_calls=7 opens=10 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=134 loop_errno=0
+--- client log /tmp/rg_resmgr_selftest_r2rt_4_client.log
+CLIENT prefix=/dev/rg_selftest_r2rt_4 priority=8 curpriority=8 (requested 8: ok)
+PASS open proposal O_RDWR: /dev/rg_selftest_r2rt_4/proposal
+PASS read before any write returns 0 bytes: read returned 0
+PASS planner 0.8 m/s: ACCEPT/OK seq=1 crc=ok (expected ACCEPT/OK seq=1)
+PASS scene_text 0.5 m/s: REJECT/UNTRUSTED_SOURCE seq=2 crc=ok (expected REJECT/UNTRUSTED_SOURCE seq=2)
+PASS bit-flipped CRC: REJECT/BAD_CRC seq=3 crc=ok (expected REJECT/BAD_CRC seq=3)
+PASS 47-byte read gives EINVAL: write=64 read=-1 errno=22 (Invalid argument)
+PASS decision kept after the refused read: ACCEPT/OK seq=4 crc=ok (expected ACCEPT/OK seq=4)
+PASS write seq 5 and leave its decision unread: write returned 64
+PASS 63-byte write gives EINVAL: write returned -1 errno=22 (Invalid argument)
+PASS refused write dropped the pending decision: read returned 0 (48 would be the stale answer to seq 5)
+PASS 65-byte write gives EINVAL: write returned -1 errno=22 (Invalid argument)
+PASS refused writes never call decide(): decide_calls before=5 after=5
+PASS second open sees no decision of the first: write(fd1)=64 read(fd2)=0
+PASS interleaved write on the second open: write(fd2)=64
+PASS second open gets its own decision: REJECT/UNTRUSTED_SOURCE seq=11 crc=ok (expected REJECT/UNTRUSTED_SOURCE seq=11)
+PASS first open still gets its own decision: ACCEPT/OK seq=10 crc=ok (expected ACCEPT/OK seq=10)
+PASS planner 0.8 m/s (priority probe): ACCEPT/OK seq=12 crc=ok (expected ACCEPT/OK seq=12)
+PASS handler ran at the client's priority: handler curprio=8, client priority=8, dispatch thread base=10 (sched_priority in handler=8)
+PASS read status: 326 bytes in 22 read() calls of 16 bytes
+  status| resmgr prefix=/dev/rg_selftest_r2rt_4 thread_policy=FIFO thread_prio=10 thread_runmask=0x3f runmask_cfg=0x0 runmask_rb_errno=0 opens=9 open_rejects=0 writes=10 decisions=8 einval=2 bad_msg=0 decide_errors=0 reads=11 empty_reads=3 status_reads=111
+  status| selftest decide_calls=8 stats_calls=6 last_decide_prio=8 last_decide_curprio=8
+RESMGR SELFTEST 19/19 PASS
+resmgr_smoke: RUNMASK not set; dispatch thread runmask read-back 0x3f, pidin tid 2 Runmask 0x0000003f (default mask)
+resmgr_smoke: PASS (run r2rt_4)
+smoke_rc=0 2026-11-30T04:19:25Z
+
+NOT DONE / LIMITS
+  * The module is not hooked into rg_guardd yet; these runs exercise the selftest server only.
+  * Functional checks only; no timing was measured or is claimed.
+  [Redacted 2026-12-07: one item about the removed explanation; see REDACTION NOTE.]
+
+# note: the build VM home directory path was shortened to ~ and the Mac repo path to "repo root" before commit.

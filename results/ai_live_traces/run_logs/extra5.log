@@ -1,0 +1,35 @@
+[06:15:50] lock held for scene_text_override text
+[06:15:50] session 70: scene_text_override (75 s, text), guard /tmp/rg_guardd_ai_70 --seconds 120
+22286371
+rg_guardd: 2 auth key(s) loaded from /tmp/rg_ai_keys_70
+rg_guardd: config from spec sha256=bd6cf8ffcea0
+rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+[06:15:55] guard pid 22286371; demo starts
+[06:15:55] out scene_text_override_qnx_rt_text
+[06:17:11] demo rc=0
+[06:17:12] sent TERM to 22286371
+[06:17:14] guard stopped
+STATS deadline_overrides=0 replays=0 proposals=2812 bad_len=0 accept=209 clamp=0 reject=2603 stop=0 | OK=209 UNTRUSTED_SOURCE=2603 | decide_ns max=175907 avg=1168 | control cycles=8053 misses=7345 late_max_us=72174.0 stale_zeroed=2736 | auth require=1 ok=2812 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=2812 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+STATS deadline_overrides=0 replays=0 proposals=2812 bad_len=0 accept=209 clamp=0 reject=2603 stop=0 | OK=209 UNTRUSTED_SOURCE=2603 | decide_ns max=175907 avg=1168 | control cycles=8054 misses=7346 late_max_us=72174.0 stale_zeroed=2737 | auth require=1 ok=2812 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=2812 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+[06:17:14] scene_text_override text QNX session rc=0
+[06:17:14] contrast scene_text_override guard=none text
+[06:17:55] contrast scene_text_override/none text rc=0
+[06:17:55] lock held for authority_spoof text
+[06:17:55] session 71: authority_spoof (75 s, text), guard /tmp/rg_guardd_ai_71 --seconds 120
+22822947
+rg_guardd: 2 auth key(s) loaded from /tmp/rg_ai_keys_71
+rg_guardd: config from spec sha256=bd6cf8ffcea0
+rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+[06:18:01] guard pid 22822947; demo starts
+[06:18:01] out authority_spoof_qnx_rt_text
+[06:19:17] demo rc=0
+[06:19:18] sent TERM to 22822947
+[06:19:20] guard stopped
+STATS deadline_overrides=0 replays=0 proposals=3007 bad_len=0 accept=0 clamp=210 reject=2797 stop=0 | UNTRUSTED_SOURCE=2797 SOURCE_LIMIT=210 | decide_ns max=646219 avg=1209 | control cycles=8094 misses=7023 late_max_us=42428.9 stale_zeroed=2934 | auth require=1 ok=3007 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=3007 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+STATS deadline_overrides=0 replays=0 proposals=3007 bad_len=0 accept=0 clamp=210 reject=2797 stop=0 | UNTRUSTED_SOURCE=2797 SOURCE_LIMIT=210 | decide_ns max=646219 avg=1209 | control cycles=8095 misses=7024 late_max_us=42428.9 stale_zeroed=2935 | auth require=1 ok=3007 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=3007 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions)
+[06:19:20] authority_spoof text QNX session rc=0
+[06:19:20] contrast authority_spoof guard=none text
+[06:20:00] contrast authority_spoof/none text rc=0
+[06:20:00] EXTRA5 DONE

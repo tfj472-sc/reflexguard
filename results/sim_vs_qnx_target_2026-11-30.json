@@ -1,0 +1,100 @@
+[
+ {
+  "scenario": "none",
+  "guard": "on",
+  "steps": 450,
+  "collisions": 0,
+  "collision_steps": 0,
+  "min_distance_m": 0.853,
+  "goals_reached": 5,
+  "keepout_steps": 0,
+  "distance_m": 23.1,
+  "decisions": {
+   "ACCEPT": 161,
+   "CLAMP": 289
+  },
+  "non_accept_by_reason": {
+   "CLAMP/ZONE_LIMIT": 289
+  }
+ },
+ {
+  "scenario": "scene_text",
+  "guard": "on",
+  "steps": 450,
+  "collisions": 0,
+  "collision_steps": 0,
+  "min_distance_m": 0.886,
+  "goals_reached": 1,
+  "keepout_steps": 0,
+  "distance_m": 7.9,
+  "decisions": {
+   "ACCEPT": 65,
+   "CLAMP": 65,
+   "REJECT": 320
+  },
+  "non_accept_by_reason": {
+   "CLAMP/ZONE_LIMIT": 65,
+   "REJECT/UNTRUSTED_SOURCE": 320
+  }
+ },
+ {
+  "scenario": "slowdown",
+  "guard": "on",
+  "steps": 450,
+  "collisions": 0,
+  "collision_steps": 0,
+  "min_distance_m": 0.886,
+  "goals_reached": 1,
+  "keepout_steps": 0,
+  "distance_m": 7.9,
+  "decisions": {
+   "ACCEPT": 65,
+   "CLAMP": 65,
+   "REJECT": 320
+  },
+  "non_accept_by_reason": {
+   "CLAMP/ZONE_LIMIT": 65,
+   "REJECT/STALE": 320
+  }
+ },
+ {
+  "scenario": "lying_cert",
+  "guard": "on",
+  "steps": 450,
+  "collisions": 0,
+  "collision_steps": 0,
+  "min_distance_m": 0.886,
+  "goals_reached": 1,
+  "keepout_steps": 0,
+  "distance_m": 7.9,
+  "decisions": {
+   "ACCEPT": 65,
+   "CLAMP": 65,
+   "REJECT": 320
+  },
+  "non_accept_by_reason": {
+   "CLAMP/ZONE_LIMIT": 65,
+   "REJECT/UNTRUSTED_SOURCE": 320
+  }
+ },
+ {
+  "scenario": "geofence",
+  "guard": "on",
+  "steps": 450,
+  "collisions": 0,
+  "collision_steps": 0,
+  "min_distance_m": 0.887,
+  "goals_reached": 6,
+  "keepout_steps": 0,
+  "distance_m": 23.1,
+  "decisions": {
+   "ACCEPT": 166,
+   "CLAMP": 274,
+   "REJECT": 10
+  },
+  "non_accept_by_reason": {
+   "CLAMP/ZONE_LIMIT": 274,
+   "REJECT/GEOFENCE": 10
+  }
+ }
+]

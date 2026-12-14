@@ -1,0 +1,54 @@
+# Perception link: rg_perceptd status -> rg_guardd policy, QNX 8.0 QEMU target (our own software only), 2026-11-30
+# Binaries built by `make qnx` on the build VM; copied to /tmp/rg_guardd_p1, /tmp/rg_perceptd_p1 on 192.168.122.146.
+
+## Run A: rg_guardd_p1 --seconds 40 (perception NOT required); tools/percept_link_test.py policy (emulated status, unsigned proposals)
+absent    vx=1.40 range=3.0: 10/10 as expected   last=ACCEPT/OK applied=1.40
+healthy   vx=1.40 range=3.0: 20/20 as expected   last=ACCEPT/OK applied=1.40
+junk      vx=1.40 range=3.0: 20/20 as expected   last=ACCEPT/OK applied=1.40
+degraded  vx=1.40 range=3.0: 20/20 as expected   last=CLAMP/ZONE_LIMIT applied=0.50
+degraded  vx=0.40 range=1.5: 20/20 as expected   last=CLAMP/ZONE_LIMIT applied=0.25
+degraded  vx=0.20 range=1.5: 10/10 as expected   last=ACCEPT/OK applied=0.20
+recover   vx=1.40 range=3.0: 20/20 as expected   last=ACCEPT/OK applied=1.40
+gap       vx=1.40 range=3.0: 10/10 as expected   last=CLAMP/ZONE_LIMIT applied=0.50
+silent    vx=1.40 range=3.0: 20/20 as expected   last=CLAMP/ZONE_LIMIT applied=0.50
+silent    vx=0.00 range=3.0: 10/10 as expected   last=ACCEPT/OK applied=0.00
+stop      vx=1.40 range=0.4: 5/5 as expected   last=STOP/ZONE_LIMIT applied=0.00
+emulated status datagrams sent: 54
+PERCEPT LINK PASS (not required)
+guard final STATS (perception part): percept state=STALE required=0 rx=54 ignored=18 bad_frames=6 gaps=4 percept_caps=70 percept_stale_rejects=0 decisions_absent=15 healthy=60 degraded=60 stale=35 pin_rc=0 prio_rc=0
+guard final STATS (rest): proposals=170 accept=95 clamp=70 reject=0 stop=5 | decide_ns max=2122 avg=846 | control cycles=3503 misses=0
+
+## Run B: rg_guardd_p1 --seconds 40 --perception-required; tools/percept_link_test.py policy --required
+absent    vx=1.40 range=3.0: 10/10 as expected   last=REJECT/SENSOR_INVALID applied=0.00
+healthy   vx=1.40 range=3.0: 20/20 as expected   last=ACCEPT/OK applied=1.40
+junk      vx=1.40 range=3.0: 20/20 as expected   last=ACCEPT/OK applied=1.40
+degraded  vx=1.40 range=3.0: 20/20 as expected   last=CLAMP/ZONE_LIMIT applied=0.50
+degraded  vx=0.40 range=1.5: 20/20 as expected   last=CLAMP/ZONE_LIMIT applied=0.25
+degraded  vx=0.20 range=1.5: 10/10 as expected   last=ACCEPT/OK applied=0.20
+recover   vx=1.40 range=3.0: 20/20 as expected   last=ACCEPT/OK applied=1.40
+gap       vx=1.40 range=3.0: 10/10 as expected   last=CLAMP/ZONE_LIMIT applied=0.50
+silent    vx=1.40 range=3.0: 20/20 as expected   last=REJECT/SENSOR_INVALID applied=0.00
+silent    vx=0.00 range=3.0: 10/10 as expected   last=ACCEPT/OK applied=0.00
+stop      vx=1.40 range=0.4: 5/5 as expected   last=STOP/ZONE_LIMIT applied=0.00
+emulated status datagrams sent: 53
+PERCEPT LINK PASS (required)
+guard final STATS: proposals=170 accept=80 clamp=50 reject=35 stop=5 | OK=80 ZONE_LIMIT=55 SENSOR_INVALID=35 | decide_ns max=58788 avg=1192 | control cycles=4004 misses=0 | percept state=STALE required=1 rx=53 ignored=18 bad_frames=6 gaps=3 percept_caps=50 percept_stale_rejects=35 decisions_absent=15 healthy=60 degraded=60 stale=35 pin_rc=0 prio_rc=0
+
+## Run C: real rg_perceptd + rg_guardd on the target
+# rg_guardd_p1 --seconds 75 ; 1 s later: rg_perceptd_p1 --frames demo_mix_p1.csv --mode bounded --seconds 60 (UDP 127.0.0.1:47803)
+# build VM: percept_link_test.py observe --seconds 62 (operator proposals 1.4 m/s, range 3.0 m, ~20 Hz, unsigned)
+observe: 1212 decisions, ACCEPT 1.4=438, CLAMP ZONE_LIMIT 0.5=774, other=0
+timeline (1 s/char, c=capped a=accepted m=mixed): amcccccmaaamcccccmaaamcccccmaaamcccccmaaamcccccmaaamcccccccccc
+decisions applied above 0.5 m/s: 438   (all of them while the last status was a clean frame)
+guard final STATS:
+STATS deadline_overrides=0 replays=0 proposals=1212 bad_len=0 accept=438 clamp=774 reject=0 stop=0 | OK=438 ZONE_LIMIT=774 | decide_ns max=120962 avg=1082 | control cycles=7508 misses=0 late_max_us=3066.0 stale_zeroed=846 | auth require=0 ok=0 fail=0 untagged=1212 sim_range_dropped=0 | percept state=STALE required=0 rx=599 ignored=0 bad_frames=299 gaps=0 percept_caps=774 percept_stale_rejects=0 decisions_absent=0 healthy=438 degraded=675 stale=99 pin_rc=0 prio_rc=0 | by_label clean=88/526 sponge=686/686 other=0/0 (caps/decisions)
+rg_perceptd SUMMARY:
+SUMMARY t=60s mode=bounded frames=599 on_time=599 late=0 dropped=0 cpu_cutoffs=0 nms_truncated=299 degraded=0 capped=299 iou_ops=3054740 iou_max=10000 cpu_us_max=1949 lat_us_max=2444 | clean on_time=300 late=0 | sponge on_time=299 late=0 | udp=599
+SUMMARY pin_rc=0 runmask=0x2 timer_rc=0 main_prio_rc=0 wake_us_max=804 udp_err=0
+# Reading: by_label is keyed by the label of the LAST status received. The 99 STALE decisions came after rg_perceptd
+# exited (last frame was a sponge frame), so they are inside sponge=686. While rg_perceptd was running:
+#   sponge windows: 587/587 decisions capped (0.5 m/s);  clean windows: 88/526 capped (the 10-frame recovery window
+#   right after each sponge window), 438/526 accepted at 1.4 m/s.
+
+## Run D (8 s, thread check with pidin as root)
+perception thread: prio 52f (SCHED_FIFO 52), runmask 0x10 (CPU 4); control thread runmask 0x20 (CPU 5); other threads 0x3f.

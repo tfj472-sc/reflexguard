@@ -1,0 +1,10 @@
+<!-- Minimal SLM config used to test restart of rg_guardd on the QSTI target (paths under /tmp). -->
+<SLM:system>
+    <SLM:component name="rg_guardd">
+        <SLM:command>/tmp/rg_guardd_slm</SLM:command>
+        <SLM:args>--period-us 10000 --run-as 1000:1000</SLM:args>
+        <SLM:repair backoff="1">restart</SLM:repair>
+        <SLM:stdout iomode="a">/tmp/rg_guardd_slm.log</SLM:stdout>
+        <SLM:stderr iomode="a">/tmp/rg_guardd_slm.log</SLM:stderr>
+    </SLM:component>
+</SLM:system>

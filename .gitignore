@@ -1,0 +1,20 @@
+build/
+*.o
+__pycache__/
+.venv/
+out/
+qnx/src/rg_guardd
+build/
+
+# internal only (never publish)
+docs/competitive-analysis.md
+docs/research-judging.md
+# internal only: working design notes and code maps (schedules, owner decisions, spike notes)
+docs/internal/
+docs/share/night-report-*.html
+
+# sim/isaac (3D demo): video FIFOs, frame dumps, internal timing and smoke reports (never published)
+*.fifo
+sim/isaac/**/frames/
+sim/isaac/**/bench*
+sim/isaac/**/report*

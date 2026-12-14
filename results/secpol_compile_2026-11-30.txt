@@ -1,0 +1,4 @@
+# qnx/config/secpol/reflexguard.policy compiled with the QNX SDP 8.0 host tool
+$ secpolcompile -o /tmp/rg_secpol.bin qnx/config/secpol/reflexguard.policy
+(no diagnostics)  -> /tmp/rg_secpol.bin, 960 bytes
+Not yet done: merging into a full-system policy and booting a --secpol=secure image.

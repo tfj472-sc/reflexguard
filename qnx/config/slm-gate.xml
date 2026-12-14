@@ -1,0 +1,54 @@
+<!-- Test SLM configuration for rg_gate + rg_guardd (paths under /tmp; per-run copy by tools/gate_test.sh).
+
+  Described in docs/rg-gate.md, sections 8 and 10. Tested format of slm-test-guardd.xml. SLM paths
+  are literal, so this file is a template: tools/gate_test.sh writes a per-run copy in which @SFX@ is
+  the run id (unique binary names /tmp/rg_gate_@SFX@ and /tmp/rg_guardd_@SFX@, device
+  /dev/rg_motor_@SFX@), @PLANT@ the build VM's address as the target sees it (discovered per run,
+  never hard-coded) and the GUARD_RANGE placeholder in rg_guardd's args the guard's range flag
+  ([no-sim-range] for T9, empty for the kill -9 sim run, which keeps the RNG1 range path).
+
+  Semantics:
+    * rg_gate depends on nothing, and never on rg_guardd: a session dependency would make the gate
+      die with the guard and lose its latch.
+    * rg_guardd depends on rg_gate "stateless": a gate restart does not restart the guard; the
+      guard's writer thread reopens the device on its own (every 100 ms). The waitfor on the
+      gate's own device only orders start-up.
+    * rg_guardd runs without [require-auth]: the test proposer (tools/gate_drive.py) is unsigned.
+    * Every argument exists in the binaries deployed from the same build: an unknown flag makes a
+      component exit 2 and SLM would restart it in a loop.
+    * [seconds] 600 is a further backstop only; tools/gate_test.sh always tears the configuration down
+      itself (slmctl stop rg_gate_test, then SIGTERM and, 5 s later, SIGKILL to its own slm by
+      pid: the processes whose arguments name /dev/slm-rgtest-@SFX@, never slay slm), and it counts the
+      teardown as clean only once /dev/slm-rgtest-@SFX@ is gone, no process's arguments name it and
+      pidin lists neither component. It also starts a detached teardown timer on the target with
+      the slm, which stays until that is so.
+
+  Run (as root, slogger2 running; tools/gate_test.sh does this):
+      slm -n /dev/slm-rgtest-@SFX@ -b 1 -R 3/min -r restart -v /tmp/slm-gate-@SFX@.xml
+-->
+<SLM:system>
+    <SLM:component name="rg_gate">
+        <SLM:command>/tmp/rg_gate_@SFX@</SLM:command>
+        <SLM:args>--dev /dev/rg_motor_@SFX@ --period-us 10000 --lease-periods 2 --unlatch-decisions 2 --writer-uid 1001 --reader-gid 1005 --plant @PLANT@:47804 --cpu 2 --run-as 1004:1004 --seconds 600</SLM:args>
+        <SLM:priority>50f</SLM:priority>
+        <SLM:repair backoff="1">restart</SLM:repair>
+        <SLM:stop stop="signal" timeout="500">SIGTERM</SLM:stop>
+        <SLM:waitfor wait="pathname">/dev/rg_motor_@SFX@</SLM:waitfor>
+        <SLM:stdout iomode="a">/tmp/rg_gate_@SFX@_slm.log</SLM:stdout>
+        <SLM:stderr iomode="a">/tmp/rg_gate_@SFX@_slm.log</SLM:stderr>
+    </SLM:component>
+    <SLM:component name="rg_guardd">
+        <SLM:depend state="stateless">rg_gate</SLM:depend>
+        <SLM:command>/tmp/rg_guardd_@SFX@</SLM:command>
+        <SLM:args>--period-us 10000 --run-as 1001:1001 @GUARD_RANGE@ --gate /dev/rg_motor_@SFX@ --gate-cpu 3 --seconds 600</SLM:args>
+        <SLM:priority>50f</SLM:priority>
+        <SLM:repair backoff="1">restart</SLM:repair>
+        <SLM:stop stop="signal" timeout="500">SIGTERM</SLM:stop>
+        <SLM:stdout iomode="a">/tmp/rg_guardd_@SFX@_slm.log</SLM:stdout>
+        <SLM:stderr iomode="a">/tmp/rg_guardd_@SFX@_slm.log</SLM:stderr>
+    </SLM:component>
+    <SLM:module name="rg_gate_test">
+        <SLM:member>rg_gate</SLM:member>
+        <SLM:member>rg_guardd</SLM:member>
+    </SLM:module>
+</SLM:system>

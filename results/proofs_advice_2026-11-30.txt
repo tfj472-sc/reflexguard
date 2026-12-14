@@ -1,0 +1,132 @@
+# CBMC proofs for the advice table (qnx/src/rg_advice.c): untrusted advice can only tighten, 2026-11-30
+# Host: macOS 15.3.1 / Darwin 24.3.0 arm64, 8 cores, 16 GB, SHARED and memory-starved during the run
+#       (load average 29-61, swap 13.4 of 14.3 GB used by other programs; CBMC got about 40% of a core)
+# CBMC 6.11.0 (Homebrew) + CaDiCaL (--sat-solver cadical)
+# Target: qnx/src/rg_advice.c sha256 1ad2c6e0fdd27bc4..., qnx/src/rg_advice.h 30b679c789bfdbac...,
+#         qnx/src/rg_monitor.c c6864b2e6ad87c15... (rg_decide for PAC/PAD), on top of commit a61885f (uncommitted files)
+# Files: qnx/proofs/pa_advice.c (a116a4cbde28e9fd...), qnx/proofs/rg_proof_common.h, qnx/proofs/run_proofs_advice.sh
+# Re-run: JOBS=5 qnx/proofs/run_proofs_advice.sh --mutants   [--only REGEX] [--long]
+#
+# Flags on every proof: --unwind 17 --unwinding-assertions --object-bits 12, plus --bounds-check --pointer-check
+# --signed-overflow-check --undefined-shift-check --conversion-check. "cbmc=pass" therefore covers ALL executions
+# (nothing is cut off by the unwind bound) for the inputs below, and includes memory safety.
+#
+# Inputs (nondeterministic): every float is ANY binary32 bit pattern (NaN, +-inf, subnormals); all RG_ADV_MAX = 16
+# table slots hold arbitrary contents (kind, advisor, expiry, box, area, cap); the latch byte is arbitrary; time is
+# any uint64; the base decision is arbitrary (PA1-PA3, PA7, PA8) or the real rg_decide() output for ANY config that
+# rg_config_validate() accepts (PAC, PAD). Because the table state is arbitrary, the properties hold for every state
+# the table can reach, whatever sequence of advice, expiries and clears led there. "ANY sqrt": the double sqrt used
+# by the clamp returns ANY double, so the properties hold whatever sqrt implementation is linked.
+# "ANY cap test" (PA8, PAC8, PAD8): built with -DRG_ADV_PROOF_UF, so the cap test within_cap() is an uninterpreted
+# function in both rg_advice.c and the harness (equal arguments give equal results, nothing else is known). The
+# property is then proven for EVERY cap test, hence for within_cap, whose one-line body is the PA8 formula
+# (vx^2 + vy^2 <= cap^2, squares in double). Without this, CBMC must show that two separately built double
+# multipliers agree, which did not finish in 60 minutes (first attempt below). The concrete cap test is covered
+# by PA1-PA3/PA7 (real code) and by the seeded bug M:cap_test_ignores_vy, which the concrete PA8 check catches.
+#
+# Line meanings: a proof PASSes when CBMC establishes it. A COVER or mutant run stops at the first violated
+# assertion (--stop-on-fail); a COVER PASSes when that is its own COVER assertion (the path is reachable, so the
+# proofs are not vacuous there), a mutant PASSes when it is caught ("violated:" names the assertion).
+
+## Summary
+PROVEN (11 jobs): PA1 never more permissive; PA2 a latch gives STOP; PA3 no active advice gives the base decision
+  bit for bit; PA4/PA6 rg_adv_add outcome, no eviction, stored content, budgets; PA5 only the operator clears;
+  PA7 keep-out, cap below 1 mm/s or a non-finite position gives no motion; PA8 the smallest active cap holds;
+  PAC1/PAC2/PAC8 the same on rg_decide's real output for any validated config; PAD2/PAD8 on rg_decide_advised.
+REACHABLE (5 covers): a cap clamps a moving command (also on a real rg_decide decision), an advice keep-out
+  rejects a moving command (also through rg_decide_advised), the latch stops a moving command.
+CAUGHT (25 seeded bugs): every mutant is detected, by the property that names its effect.
+NOT COVERED here: rg_guardd integration (the daemon does not call this module yet), the QNX target, liveness.
+
+## Run (final harness and source)
+# 6.11.0 (cbmc-6.11.0), SAT=cadical, JOBS=5, 2026-11-30 15:57
+# target: ../src/rg_advice.c (1ad2c6e0fdd27bc4), harness: pa_advice.c (a116a4cbde28e9fd)
+PASS PA1 tighten: never looser; seq, range_m, times untouched (ANY sqrt)          cbmc=pass      210s
+PASS PA8 tighten: the smallest active cap holds (ANY sqrt, ANY cap test)          cbmc=pass      348s
+PASS PAC1 rg_decide + tighten: PA1 for ANY validated config                       cbmc=pass      249s
+PASS PA4,6 add: exact outcome, never evicts, stores the request, budgets          cbmc=pass     1762s
+PASS PAC8 rg_decide + tighten: PA8 for ANY validated config (ANY cap test)        cbmc=pass      504s
+PASS PAC2 rg_decide + tighten: PA2,7 for ANY validated config                     cbmc=pass      585s
+PASS PAD2 rg_decide_advised: PA2,7 for ANY validated config                       cbmc=pass     1338s
+PASS PAD8 rg_decide_advised: PA8 for ANY validated config (ANY cap test)          cbmc=pass      451s
+PASS PA2,7 tighten: latch -> STOP; keep-out, tiny cap, bad position -> no motion  cbmc=pass     1398s
+PASS PA3 tighten: no active advice -> the base decision bit for bit               cbmc=pass      200s
+PASS PA5 clear: only the operator clears                                          cbmc=pass       30s
+PASS COVER tighten: a cap clamps a moving command                                 cbmc=fail       97s
+       violated: COVER: a cap clamps a moving command
+PASS COVER tighten: an advice keep-out rejects a moving command                   cbmc=fail       39s
+       violated: COVER: an advice keep-out rejects a moving command
+PASS COVER tighten: the latch stops a moving command                              cbmc=fail       40s
+       violated: COVER: the latch stops a moving command
+PASS COVER PAC: a cap clamps a real rg_decide decision                            cbmc=fail      234s
+       violated: COVER: a cap clamps a real decision
+PASS COVER PAD: an advice keep-out rejects a real decision                        cbmc=fail       80s
+       violated: COVER: an advice keep-out rejects a real decision
+PASS M:latch_ignored                                                              cbmc=fail       53s
+       violated: PA2: latched -> STOP, zero velocity
+PASS M:reject_keeps_speed                                                         cbmc=fail       46s
+       violated: PA1: no motion allowed means zero velocity
+PASS M:nan_passthrough                                                            cbmc=fail      116s
+       violated: PA1: velocity finite
+PASS M:cap_raises_speed                                                           cbmc=fail      318s
+       violated: PA1: no velocity component grows
+PASS M:keepout_target_only                                                        cbmc=fail      177s
+       violated: PA7: inside an active keep-out, or a cap below 1 mm/s -> no motion
+PASS M:tiny_cap_allowed                                                           cbmc=fail      166s
+       violated: PA7: inside an active keep-out, or a cap below 1 mm/s -> no motion
+PASS M:cap_skip                                                                   cbmc=fail       66s
+       violated: PA8: the smallest active cap holds
+PASS M:last_cap_wins                                                              cbmc=fail      176s
+       violated: PA7: inside an active keep-out, or a cap below 1 mm/s -> no motion
+PASS M:backstop_removed                                                           cbmc=fail      275s
+       violated: PA8: the smallest active cap holds
+PASS M:cap_test_ignores_vy                                                        cbmc=fail      165s
+       violated: PA8: the smallest active cap holds
+PASS M:nan_position_skipped                                                       cbmc=fail      106s
+       violated: PA7: a non-finite position -> no motion
+PASS M:range_inflated                                                             cbmc=fail       92s
+       violated: PA1: seq and range_m untouched
+PASS M:evict_when_full                                                            cbmc=fail     1251s
+       violated: PA4: no free slot -> FULL, STOP latched
+PASS M:full_drop                                                                  cbmc=fail      735s
+       violated: PA4: no free slot -> FULL, STOP latched
+PASS M:budget_drop                                                                cbmc=fail      440s
+       violated: PA4: over budget -> BUDGET, STOP latched
+PASS M:add_clears_latch                                                           cbmc=fail      347s
+       violated: PA4: the latch is never cleared or changed
+PASS M:budget_off_by_one                                                          cbmc=fail      271s
+       violated: PA4: over budget -> BUDGET, STOP latched
+PASS M:area_not_counted                                                           cbmc=fail      284s
+       violated: PA4: over budget -> BUDGET, STOP latched
+PASS M:area_one                                                                   cbmc=fail      768s
+       violated: PA4: over budget -> BUDGET, STOP latched
+PASS M:ttl_1us                                                                    cbmc=fail      195s
+       violated: PA4: stored expiry = now + ttl
+PASS M:cap_stored_huge                                                            cbmc=fail      570s
+       violated: PA4: the stored cap is the requested cap
+PASS M:box_moved                                                                  cbmc=fail      432s
+       violated: PA4: the stored keep-out is the requested box
+PASS M:cap_reads_box                                                              cbmc=fail      352s
+       violated: dereference failure: pointer NULL in *box
+PASS M:advisor_can_clear                                                          cbmc=fail       22s
+       violated: PA5: a non-operator clear is refused
+PASS M:advised_no_tighten                                                         cbmc=fail       45s
+       violated: PA2: latched -> STOP, zero velocity
+# 41 job(s), 0 FAIL
+
+
+## First attempt, same day (earlier harness, recorded for completeness)
+# One job per mode with every property in it, JOBS=6, 60 min timeout, no --stop-on-fail. Under the load above:
+#   PA4,6 add                         cbmc=pass     2171s   (same PA_ADD harness as above)
+#   PA5 clear                         cbmc=pass       53s
+#   PA1-3,7,8 tighten / PAC / PAD     cbmc=timeout  3600s   (PA8 compared two separately built double multipliers)
+#   COVER tighten 1, 2                cbmc=timeout  3600s   (SAT was reached; CBMC then kept checking every other
+#                                                            property because the runner had no --stop-on-fail)
+# The run was stopped, the runner fixed (property groups, --stop-on-fail for covers and mutants, a check that a
+# cover stops on its own COVER assertion) and PA8 moved to the uninterpreted cap test; the run above is the result.
+
+## Host tests on the same source
+# build/advice_test (qnx/tests/advice_test.c): ADVICE 47/47 checks passed
+# random (build/advice_test 5000000): 5000000 cases, 495442 changed by advice, 0 looser than base,
+#         0 keep-out misses, 0 cap misses, 0 backstop rejects
+# make host-test: exit status 0 (76 + 55 Python tests, vectors 109/109 and 135/135, auth 565/565, ADVICE 47/47)

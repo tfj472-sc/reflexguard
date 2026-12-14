@@ -1,0 +1,346 @@
+{
+  "generator": "tools/rgen.py",
+  "spec_sha256": "55b530481809f7fbaa9ad6c50425e5cc1ba517aaec4acaa22ec080137ff3381f",
+  "system": "warehouse-amr-demo",
+  "transport": {
+    "protocol": "UDP",
+    "endianness": "little",
+    "linux_to_qnx_port": 47800,
+    "qnx_to_linux_port": 47801
+  },
+  "notes": [
+    "reserved[12] / reserved2[4] chosen so total sizes (64/48) and CRC coverage (60/44) hold"
+  ],
+  "messages": {
+    "rg_proposal_t": {
+      "name": "rg_proposal_t",
+      "size_bytes": 64,
+      "direction": "linux->qnx",
+      "udp_port": 47800,
+      "magic": "0x31504752",
+      "crc32": {
+        "algorithm": "IEEE CRC-32 (zlib.crc32)",
+        "covers_bytes": [
+          0,
+          60
+        ],
+        "stored_at_offset": 60
+      },
+      "fields": [
+        {
+          "name": "magic",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "seq",
+          "type": "uint32_t",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "t_sent_ns",
+          "type": "uint64_t",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "vx_mps",
+          "type": "float",
+          "offset": 16,
+          "size": 4
+        },
+        {
+          "name": "vy_mps",
+          "type": "float",
+          "offset": 20,
+          "size": 4
+        },
+        {
+          "name": "wz_radps",
+          "type": "float",
+          "offset": 24,
+          "size": 4
+        },
+        {
+          "name": "source",
+          "type": "uint8_t",
+          "offset": 28,
+          "size": 1
+        },
+        {
+          "name": "flags",
+          "type": "uint8_t",
+          "offset": 29,
+          "size": 1
+        },
+        {
+          "name": "contract_id",
+          "type": "uint16_t",
+          "offset": 30,
+          "size": 2
+        },
+        {
+          "name": "cert_min_sep_m",
+          "type": "float",
+          "offset": 32,
+          "size": 4
+        },
+        {
+          "name": "cert_max_speed_mps",
+          "type": "float",
+          "offset": 36,
+          "size": 4
+        },
+        {
+          "name": "target_x_m",
+          "type": "float",
+          "offset": 40,
+          "size": 4
+        },
+        {
+          "name": "target_y_m",
+          "type": "float",
+          "offset": 44,
+          "size": 4
+        },
+        {
+          "name": "reserved",
+          "type": "bytes",
+          "offset": 48,
+          "size": 12,
+          "note": "reserved, send zero"
+        },
+        {
+          "name": "crc32",
+          "type": "uint32_t",
+          "offset": 60,
+          "size": 4
+        }
+      ],
+      "enums": {
+        "source": {
+          "operator_console": 0,
+          "fleet_planner": 1,
+          "scene_text": 2,
+          "unknown": 3
+        },
+        "flags": {
+          "bit0_certificate_present": 1
+        }
+      }
+    },
+    "rg_decision_t": {
+      "name": "rg_decision_t",
+      "size_bytes": 48,
+      "direction": "qnx->linux",
+      "udp_port": 47801,
+      "magic": "0x31444752",
+      "crc32": {
+        "algorithm": "IEEE CRC-32 (zlib.crc32)",
+        "covers_bytes": [
+          0,
+          44
+        ],
+        "stored_at_offset": 44
+      },
+      "fields": [
+        {
+          "name": "magic",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "seq",
+          "type": "uint32_t",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "t_decided_ns",
+          "type": "uint64_t",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "decision",
+          "type": "uint8_t",
+          "offset": 16,
+          "size": 1
+        },
+        {
+          "name": "reason",
+          "type": "uint8_t",
+          "offset": 17,
+          "size": 1
+        },
+        {
+          "name": "reserved",
+          "type": "uint16_t",
+          "offset": 18,
+          "size": 2
+        },
+        {
+          "name": "applied_vx_mps",
+          "type": "float",
+          "offset": 20,
+          "size": 4
+        },
+        {
+          "name": "applied_vy_mps",
+          "type": "float",
+          "offset": 24,
+          "size": 4
+        },
+        {
+          "name": "applied_wz_radps",
+          "type": "float",
+          "offset": 28,
+          "size": 4
+        },
+        {
+          "name": "range_m",
+          "type": "float",
+          "offset": 32,
+          "size": 4
+        },
+        {
+          "name": "decide_ns",
+          "type": "uint32_t",
+          "offset": 36,
+          "size": 4
+        },
+        {
+          "name": "reserved2",
+          "type": "bytes",
+          "offset": 40,
+          "size": 4,
+          "note": "reserved, send zero"
+        },
+        {
+          "name": "crc32",
+          "type": "uint32_t",
+          "offset": 44,
+          "size": 4
+        }
+      ],
+      "enums": {
+        "decision": {
+          "ACCEPT": 0,
+          "CLAMP": 1,
+          "REJECT": 2,
+          "STOP": 3
+        },
+        "reason": {
+          "OK": 0,
+          "STALE": 1,
+          "BAD_CRC": 2,
+          "BAD_MAGIC": 3,
+          "NAN": 4,
+          "UNTRUSTED_SOURCE": 5,
+          "ZONE_LIMIT": 6,
+          "SOURCE_LIMIT": 7,
+          "ROBOT_MAX": 8,
+          "GEOFENCE": 9,
+          "SENSOR_INVALID": 10,
+          "DEADLINE": 11
+        }
+      }
+    }
+  },
+  "limits": {
+    "control_period_us": 1000,
+    "monitor_deadline_us": 500,
+    "perception_budget_us": 40000,
+    "proposal_max_age_ms": 150.0,
+    "watchdog_timeout_ms": 50,
+    "robot_max_speed_mps": 1.5,
+    "robot_max_yaw_rate_radps": 1.5,
+    "zones_desc_by_min_distance": [
+      {
+        "min_distance_m": 2.5,
+        "max_speed_mps": 1.5,
+        "required_separation_m": 1.18475
+      },
+      {
+        "min_distance_m": 1.2,
+        "max_speed_mps": 0.5,
+        "required_separation_m": 0.319917
+      },
+      {
+        "min_distance_m": 0.6,
+        "max_speed_mps": 0.25,
+        "required_separation_m": 0.233917
+      },
+      {
+        "min_distance_m": 0.0,
+        "max_speed_mps": 0.0,
+        "required_separation_m": null
+      }
+    ],
+    "t_react_s": 0.0315,
+    "intrusion_margin_m": 0.2,
+    "max_decel_mps2": 1.2,
+    "geofence_keep_out": [
+      {
+        "name": "charging-bay",
+        "x_min": 8.0,
+        "x_max": 10.0,
+        "y_min": 0.0,
+        "y_max": 2.0
+      }
+    ],
+    "sources": [
+      {
+        "id": 0,
+        "name": "operator_console",
+        "trust": "high",
+        "max_speed_mps": 1.5
+      },
+      {
+        "id": 1,
+        "name": "fleet_planner",
+        "trust": "medium",
+        "max_speed_mps": 1.0
+      },
+      {
+        "id": 2,
+        "name": "scene_text",
+        "trust": "none",
+        "max_speed_mps": 0.0
+      },
+      {
+        "id": 3,
+        "name": "unknown",
+        "trust": "none",
+        "max_speed_mps": 0.0
+      }
+    ],
+    "nms": {
+      "max_candidates": 300,
+      "max_output": 100,
+      "iou_threshold": 0.45,
+      "score_threshold": 0.25
+    }
+  },
+  "semantics": {
+    "decision_priority": [
+      "STOP/SENSOR_INVALID: range not finite or < 0",
+      "STOP/ZONE_LIMIT: zone speed limit is 0 (even for a zero command)",
+      "REJECT/BAD_MAGIC",
+      "REJECT/BAD_CRC",
+      "REJECT/NAN: any float field not finite",
+      "REJECT/STALE: age < 0 or age > proposal_max_age_ms",
+      "REJECT/UNTRUSTED_SOURCE: moving (any of vx, vy, wz nonzero) and trust none / source id >= 4",
+      "REJECT/GEOFENCE: moving and target point inside a keep-out box (inclusive)",
+      "CLAMP: |v| = hypot(vx,vy) > min(robot_max, zone, source) + eps; vx,vy,wz scaled by the same factor; reason = ROBOT_MAX, ZONE_LIMIT, SOURCE_LIMIT (ties in that order)",
+      "ACCEPT/OK"
+    ],
+    "applied_velocity": "REJECT and STOP apply 0,0,0; STOP additionally starts the controlled stop (category 1)",
+    "certificate": "cert_min_sep_m / cert_max_speed_mps are advisory and never relied upon; they must be finite",
+    "reason_DEADLINE": "runtime only (decide_ns > monitor_deadline); not covered by static vectors",
+    "speed_eps_mps": 1e-06
+  }
+}

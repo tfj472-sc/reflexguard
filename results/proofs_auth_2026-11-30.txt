@@ -1,0 +1,314 @@
+# CBMC proofs for qnx/src/rg_auth.c (SHA-256, HMAC-SHA256, ct compare, keyring, sign/verify), 2026-11-30
+# Host: macOS 15 / Darwin 24.3.0 arm64, 8 cores, 16 GB, SHARED (load average 6-17, swapping; other cbmc jobs running)
+# CBMC 6.11.0 (Homebrew) + CaDiCaL (--sat-solver cadical); Apple clang 17.0.0 for the -O2 assembly checks
+# Target: qnx/src/rg_auth.c sha256 78f9d2221730c2ae..., qnx/src/rg_auth.h sha256 6fb9b1c8f539bc31...
+# Files: qnx/proofs/a1_packet_memsafe.c a2_verify_binding.c a3_tag_compare.c a4_ct_equal.c a5_parse_line.c
+#        a6_wipe.c a7_sha_memsafe.c a8_keyring_set.c a9_sign_verify_uf.c, run_proofs_auth.sh,
+#        patches (NOT applied to the source): qnx/proofs/a1_slot_usable.diff, qnx/proofs/a5_parse_wipe.diff
+# Re-run: qnx/proofs/run_proofs_auth.sh [--patched] [--full] [--only REGEX]  (JOBS=3, PROOF_TIMEOUT=900 by default)
+# Redacted 2026-12-07: line 2 names the other load on the Mac in plain words; nothing else changed.
+# Every CBMC line uses --unwinding-assertions, so a "cbmc=pass" covers ALL executions for the stated input
+# bounds (nothing is cut off by the unwind bound). Memory-safety flags: --bounds-check --pointer-check
+# --signed-overflow-check --undefined-shift-check (+ --unsigned-overflow-check for A5/A6/A8, where wrap-around is
+# not intended; NOT for SHA-256/CRC-32/ct_equal, which wrap on purpose; + --memory-leak-check where the harness mallocs).
+# "PASS" = established as stated; for lines marked "expect cbmc=fail" PASS means CBMC found the expected violation.
+#
+# Two models (stated per line):
+#   REAL = qnx/src/rg_auth.c as is, real SHA-256/HMAC.
+#   UF   = temporary copy in which ONLY the definition line of rg_hmac_sha256 is renamed (perl
+#          s/^void rg_hmac_sha256\(/void rg_hmac_sha256_real(/, the runner checks exactly one line differs);
+#          the harness supplies rg_hmac_sha256 as an uninterpreted function returning an ARBITRARY 32-byte
+#          value (A9: with Ackermann consistency over its 2 calls). Claims proved in UF hold for EVERY MAC
+#          function, hence for HMAC-SHA256. A1's UF stub additionally ASSERTS the precondition under which the
+#          real rg_hmac_sha256 is memory safe (A7h, REAL): key_len <= 64, key[0..key_len) readable,
+#          msg[0..52) readable, out[0..32) writable. A1(UF) + A7h(REAL) = A1 for the real code (assume-guarantee).
+
+## Summary (current code, qnx/src/rg_auth.c 78f9d222...)
+PROVED (cbmc=pass, all executions within the bounds):
+  A1/A1s (UF) + A7h (REAL): verify/sign memory safe for every 64-byte packet, every key_id, NULL args, every
+        KR_WF keyring; status/source_out contract; sign writes only @48..63 and only on OK.
+  A2 (UF): OK only with flag, key_id < 8, in-use slot, reserved 0, source byte == key's bound source, source_out
+        in {operator, planner}; A2w (UF): wiped/initialised keyring never authenticates, sign -> ERR_KEY_ID.
+  A3 (UF): verdict depends on the tag only via compare with MAC(slot[pkt[48]] key, bytes 0..51); A3r (REAL):
+        for one concrete key/packet, OK <=> tag == Python HMAC-SHA256[0..7] over all 2^64 tags.
+  A4 (REAL): ct_equal == memcmp==0 for all n <= 8, all data; A4t: loop bound reached; A4s: only branch is i < n.
+  A6 (REAL): wipe/init zero all 536 keyring bytes, nothing else written.
+  A7h/A7H (REAL): HMAC-SHA256 memory safe, klen <= 64 & mlen == 52, and klen <= 72 & mlen <= 64.
+  A9 (UF): verify(sign(P)) == OK with the key's source; A9t (UF + injective MAC, Dolev-Yao): any change to
+        bytes 0..51 with the observed tag is rejected; CRC bytes are not checked by verify (by design).
+EXPECTED VIOLATIONS FOUND (robustness, not reachable via the API): F1 (A1r/A1rs), F2 (A2r). Fixed by
+  a1_slot_usable.diff: with it A1r/A1rs/A2r pass.
+REAL BUG (code review + -O2 assembly, not CBMC): F3, key bytes left on the stack on parse_line's hex error path;
+  fix a5_parse_wipe.diff.
+NOT FINISHED (no result either way; machine had 25.5 of 26.6 GB swap in use):
+  A5 parse_line: L <= 96 (600 s), L <= 40 (840 s), L <= 12 (360 s) -- all stuck in propositional reduction;
+  A7 sha256 streaming: L <= 130 (600 s), L <= 72 (840 s), L <= 24 (420 s);
+  A8 keyring_set: symbolic key_id, len <= 255 (600 s); per key_id 0/1/2, len <= 72: stopped by hand after
+     ~8 min wall (~2.5 min CPU); key_id 3..7 and >= 8 not run;
+  monolithic real-SHA A1 (verify, KR_WF and RAW): 900 s each.
+  => The KR_WF/KR_API keyring invariant (A1/A2/A3/A9 assume it) is NOT machine-checked in this session: it rests
+     on reading rg_keyring_set (rg_auth.c:129-138; len 16..64, source 0/1, memset before copy), init/wipe (A6,
+     proved: all zero = KR_API) and the unit tests. A5/A8 are the harnesses that would close it.
+
+## Run 1: qnx/proofs/run_proofs_auth.sh (current code), started 05:51 EAT, JOBS=3, PROOF_TIMEOUT=600
+# (job list at that time had A5 with L<=96 and A7 with L<=130; the three A8 lines were stopped by hand
+#  with kill -9 after 464-504 s wall / ~2.5 min CPU because the machine was swapping; the runner reports a
+#  killed cbmc as 'timeout'. A8 key_id 3..7, >=8, A9, A9t were not reached in this run; A9/A9t come from
+#  run 0 below.)
+# 6.11.0 (cbmc-6.11.0), SAT=cadical, JOBS=3, timeout 600s/proof, 2026-11-30 05:51 EAT
+# target: ../src/rg_auth.c (78f9d2221730c2ae)
+PASS A1  UF: verify mem-safe, codes, source_out; any pkt, KR_WF keyring cbmc=pass        6s
+PASS A1s UF: sign mem-safe, header/frame on OK; any pkt, any key_id     cbmc=pass       14s
+PASS A1r UF: verify, RAW keyring bytes (F1: expect cbmc=fail)           cbmc=fail        6s
+       [rg_hmac_sha256.assertion.1] line 38 UF pre: key_len <= 64 (no key-hashing path): FAILURE
+       [rg_hmac_sha256.assertion.2] line 39 UF pre: key[0..key_len) readable: FAILURE
+       cex cex_flags=255
+       cex cex_in_use=255
+       cex cex_key_id=6
+       cex cex_len=246
+       cex cex_rsvd0=0
+       cex cex_rsvd1=0
+       cex n=sizeof(uint8_t
+PASS A1rs UF: sign, RAW keyring bytes (F1: expect cbmc=fail)            cbmc=fail       18s
+       [rg_hmac_sha256.assertion.1] line 38 UF pre: key_len <= 64 (no key-hashing path): FAILURE
+       [rg_hmac_sha256.assertion.2] line 39 UF pre: key[0..key_len) readable: FAILURE
+       cex cex_in_use=128
+       cex cex_key_id=6
+       cex cex_len=255
+       cex cex_pkt_source=0
+       cex cex_slot_source=0
+       cex n=sizeof(uint8_t
+PASS A2  UF: OK -> flag,key_id<8,in use,rsvd 0,src bound, src in {0,1}  cbmc=pass       67s
+PASS A2w UF: wiped/init keyring: verify never OK, sign -> ERR_KEY_ID    cbmc=pass       11s
+PASS A2r UF: RAW keyring: OK -> source in {0,1} (F2: expect cbmc=fail)  cbmc=fail        2s
+       [main.assertion.1] line 75 A2r: raw keyring: OK -> source is operator or planner: FAILURE
+       cex cex_in_use=128
+       cex cex_key_id=0
+       cex cex_len=0
+       cex cex_pkt_source=128
+       cex cex_rc=0
+       cex cex_slot_source=128
+       cex cex_src=128
+       cex n=8ul
+FAIL A5  parse_line: mem-safe, frame, KR_API kept, any line L<=96       cbmc=timeout   601s
+       Passing problem to propositional reduction
+       converting SSA
+       Running propositional reduction
+PASS A3  UF: MAC iff cheap checks; over (slot key,len,pkt,52); OK<=>tag cbmc=pass        2s
+PASS A3r REAL: concrete key+pkt, any tag: OK <=> tag == Python HMAC     cbmc=pass        7s
+PASS A4  ct_equal == (memcmp==0), all a,b, all n<=8, in bounds          cbmc=pass        2s
+PASS A4t n=8: loop really runs 8 times (unwind 8 must fail)             cbmc=fail        1s
+       [rg_auth_ct_equal.unwind.0] line 114 unwinding assertion loop 0: FAILURE
+       cex n=8ul
+PASS A6  wipe/init zero all 536 bytes, nothing outside, NULL ok         cbmc=pass        9s
+FAIL A7  REAL sha256 update x3 any splits, L<=130: mem-safe + ctx inv.  cbmc=timeout   601s
+       Passing problem to propositional reduction
+       converting SSA
+       Running propositional reduction
+PASS A7h REAL hmac_sha256 mem-safe, klen<=64, mlen==52 (compute_tag use) cbmc=pass       70s
+PASS A7H REAL hmac_sha256 mem-safe, klen<=72 (hashed-key path), mlen<=64 cbmc=pass      519s
+FAIL A8  keyring_set key_id=0: exact contract, frame, KR_API kept, len<=72 cbmc=timeout   504s
+       Passing problem to propositional reduction
+       converting SSA
+       Running propositional reduction
+FAIL A8  keyring_set key_id=1: exact contract, frame, KR_API kept, len<=72 cbmc=timeout   478s
+       Passing problem to propositional reduction
+       converting SSA
+       Running propositional reduction
+FAIL A8  keyring_set key_id=2: exact contract, frame, KR_API kept, len<=72 cbmc=timeout   464s
+       Passing problem to propositional reduction
+       converting SSA
+       Running propositional reduction
+
+## Run 0 (earlier, same code and harnesses except A9's stub as now): --only '^A1|^A2|^A9', 05:42 EAT
+PASS A9  UF: verify(sign(P)) == OK, source_out == key's source          cbmc=pass      165s
+PASS A9t UF+injective, Dolev-Yao: any change to bytes 0..51 -> reject   cbmc=pass      169s
+
+## Run 2: qnx/proofs/run_proofs_auth.sh --patched --only '^A1|^A2|^A3 ', 06:10 EAT
+#  (temporary copy = rg_auth.c + a1_slot_usable.diff + a5_parse_wipe.diff; the source is NOT modified)
+# 6.11.0 (cbmc-6.11.0), SAT=cadical, JOBS=1, timeout 600s/proof, 2026-11-30 06:10 EAT
+# target: rg_auth.c + a1_slot_usable.diff + a5_parse_wipe.diff (34d66b83eea55405)
+PASS A1  UF: verify mem-safe, codes, source_out; any pkt, KR_WF keyring cbmc=pass       12s
+PASS A1s UF: sign mem-safe, header/frame on OK; any pkt, any key_id     cbmc=pass       17s
+PASS A1r UF: verify, RAW keyring bytes (F1: expect cbmc=pass)           cbmc=pass        9s
+PASS A1rs UF: sign, RAW keyring bytes (F1: expect cbmc=pass)            cbmc=pass       19s
+PASS A2  UF: OK -> flag,key_id<8,in use,rsvd 0,src bound, src in {0,1}  cbmc=pass      189s
+PASS A2w UF: wiped/init keyring: verify never OK, sign -> ERR_KEY_ID    cbmc=pass       20s
+PASS A2r UF: RAW keyring: OK -> source in {0,1} (F2: expect cbmc=pass)  cbmc=pass        8s
+FAIL A3  UF: MAC iff cheap checks; over (slot key,len,pkt,52); OK<=>tag cbmc=fail       12s
+       [main.assertion.1] line 52 A3.1a: MAC computed (once) iff the cheap checks pass: FAILURE
+       [main.assertion.2] line 54 A3.1b: MAC key is the receiver's slot[pkt[48]] key and length: FAILURE
+       [main.assertion.3] line 56 A3.1c: MAC message is exactly packet bytes 0..51: FAILURE
+       [main.assertion.4] line 59 A3.2: OK <=> tag == MAC[0..7] and source byte == slot source: FAILURE
+       [main.assertion.5] line 61 A3.3: wrong tag -> ERR_BAD_TAG: FAILURE
+       cex n=3ul
+       cex s1=(const
+       cex s2=(const
+# 1 line(s) FAIL
+#  A3 FAIL above is a harness/spec mismatch, not a regression: with the patch a slot is usable only if
+#  16 <= len <= 64 and source is 0/1, so for an in-use slot with len < 16 verify (correctly) no longer
+#  computes a MAC, contradicting A3.1a's unpatched definition of 'cheap checks'. A3 was re-run on the same
+#  patched UF copy with that definition (-DA3_PATCHED, now passed by the runner in --patched mode):
+PASS A3  UF (patched, -DA3_PATCHED): MAC iff usable-slot checks; OK<=>tag    cbmc=pass        7s
+
+## Run 3: qnx/proofs/run_proofs_auth.sh --only '^A5 |^A7 ' (current code), 06:10 EAT, JOBS=2, PROOF_TIMEOUT=840
+# 6.11.0 (cbmc-6.11.0), SAT=cadical, JOBS=2, timeout 840s/proof, 2026-11-30 06:10 EAT
+# target: ../src/rg_auth.c (78f9d2221730c2ae)
+./run_proofs_auth.sh: line 46: 80768 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$TO" "$CBMC" "$h" "$@" --sat-solver "$SAT" --trace > "$TMP/$id.log" 2>&1
+FAIL A5  parse_line: mem-safe, frame, KR_API kept, any line L<=40       cbmc=fail       16s
+       [slot_api_ok.unwind.0] line 34 unwinding assertion loop 0: FAILURE
+       [slot_api_ok.unwind.1] line 38 unwinding assertion loop 1: FAILURE
+       cex L=0ul
+FAIL A7  REAL sha256 update x3 any splits, L<=72: mem-safe + ctx inv.   cbmc=timeout   840s
+       Passing problem to propositional reduction
+       converting SSA
+       Running propositional reduction
+# 2 line(s) FAIL
+#  The A5 'fail' above is a RUNNER bug (global --unwind 42 < the 64-iteration loops of the harness's
+#  slot_api_ok and the key wipe loop), not a code bug; the cex is L=0 and only unwinding assertions fail.
+#  Fixed in the runner (--unwindset slot_api_ok.0:65,slot_api_ok.1:65,slot_eq.0:65,rg_keyring_parse_line.6:65).
+#  Re-run by hand with that fix (same flags): cbmc a5_parse_line.c ../src/rg_auth.c -I../src -DA5_MAXLEN=40 --unwind 42
+#  --unwindset ... --unwinding-assertions --bounds-check --pointer-check --signed-overflow-check
+#  --undefined-shift-check --unsigned-overflow-check --memory-leak-check --sat-solver cadical:
+#  NOT FINISHED, alarm at 840 s (06:12:10-06:26:09), still in 'Running propositional reduction'.
+
+## Run 3b: smallest bounds, by hand with the runner's flags (alarm in brackets), 06:25-06:32 EAT
+   A5 current code, -DA5_MAXLEN=12 --unwind 14 (+ the 65-unwindset)   [360 s]  NOT FINISHED (rc=142, SIGALRM)
+   A5 patched copy, -DA5_MAXLEN=12 (same flags)                       [360 s]  NOT FINISHED (rc=142, SIGALRM)
+   A7 current code, -DA7_MAXLEN=24, --slice-formula                   [420 s]  NOT FINISHED (rc=142, 2.1 GB RSS)
+   (Even L <= 12 does not finish: the cost is not the line length but the KR_API keyring constraints plus
+   rg_keyring_set's memcpy of a symbolic length to &kr->slot[id] with a symbolic id, which CBMC lowers to a
+   byte_update of the whole 536-byte struct; the same construct stalls A8.)
+
+## Run 4: A4s via the runner (no solver), 06:25 EAT
+# target: ../src/rg_auth.c (78f9d2221730c2ae)
+PASS A4s ct_equal: only branch is i<n, i:=0/i+1 -> exactly n iterations goto=ok
+# target: rg_auth.c + a1_slot_usable.diff + a5_parse_wipe.diff (34d66b83eea55405)
+PASS A4s ct_equal: only branch is i<n, i:=0/i+1 -> exactly n iterations goto=ok
+## Run 5: --patched --only '^A3 ' via the fixed runner, 06:25 EAT
+# target: rg_auth.c + a1_slot_usable.diff + a5_parse_wipe.diff (34d66b83eea55405)
+PASS A3  UF: MAC iff cheap checks; over (slot key,len,pkt,52); OK<=>tag cbmc=pass        4s
+## Patched A9 by hand on the same patched UF copy (cbmc a9_sign_verify_uf.c <patched UF copy> -I../src
+##   --unwind 65 --unwindset rg_sha256_update.0:5 --unwinding-assertions --bounds-check --pointer-check
+##   --signed-overflow-check --undefined-shift-check --sat-solver cadical), 06:17:55-06:21:35 EAT:
+   A9 patched: VERIFICATION SUCCESSFUL
+
+## Earlier exploratory runs (same harness logic) that did NOT finish
+   05:14-05:29 A1-real (monolithic, REAL SHA, verify, KR_WF) and A1-real RAW: perl alarm 900 s each,
+               80 s user + 122 s sys CPU, never left 'Running propositional reduction' (machine swapping).
+   05:28-05:38 A8 with symbolic key_id and len <= 255: timeout 600 s (propositional reduction).
+   05:38-05:41 A9 with a stub that copied key bytes through the symbolic slot pointer: 3.3 GB RSS,
+               stopped by hand; replaced by the key-address stub now in a9_sign_verify_uf.c.
+
+## Findings
+
+F1 (robustness, NOT reachable through the public API) rg_auth_verify / rg_auth_sign trust slot.len.
+   An in-use slot with len > 64 makes rg_hmac_sha256 take the "hash the key first" path and read len bytes
+   from the 64-byte slot.key: past the end of the keyring object (CBMC counterexample, A1r: key_id 6,
+   in_use 255, len 246, flags 255, reserved 0, i.e. 246 bytes read from offset 405 of the 536-byte keyring;
+   A1rs: key_id 6, in_use 128, len 255, pkt[28] == slot source 0). For slots 0..6 with a smaller excess the
+   read runs into the next slot (still UB in C; not flagged by CBMC's object-level check). Only reachable if
+   rg_keyring_t (a public struct) is filled other than by rg_keyring_set/parse_line, or is corrupted.
+F2 (robustness, NOT reachable through the public API) verify accepts any slot with in_use != 0 whatever its
+   len and source. CBMC counterexample (A2r): slot 0 = {in_use 128, len 0, source 128}, pkt[28] = 128 ->
+   RG_AUTH_OK with *source_out = 128. With len 0 the HMAC key is empty (public), so anyone could mint packets
+   for that key_id; a hand-filled slot with source 2 would vouch for scene_text.
+   Fix for F1+F2: qnx/proofs/a1_slot_usable.diff (verify and sign use only a slot rg_keyring_set could have
+   written: in_use, 16 <= len <= 64, source operator/planner). Not applied to the source. With the patch:
+   A1r, A1rs, A2r PASS (see the --patched run); unit tests 565/565 on the patched copy.
+F3 (real, reachable through the API; found by code review + -O2 assembly, NOT by CBMC, which checks C-level
+   semantics where the memset is observable) rg_keyring_parse_line, hex loop error path (rg_auth.c:171):
+   "{ memset(key, 0, sizeof key); return -1; }" zeroes a dead local, and Apple clang 17 -O2 (arm64) removes it:
+   the three error branches of the decode loop (non-hex digit, odd digit count, more than 64 key bytes) jump
+   straight to the epilogue (stack-guard check, ret) with no store to key[], so the already decoded key bytes
+   stay on the stack. The common exit path uses a volatile loop (64 x "strb wzr") and is kept. Any keyfile line
+   with a malformed key triggers it (e.g. a 32-byte key with one stray character).
+   Fix: qnx/proofs/a5_parse_wipe.diff (break to the existing volatile wipe instead of returning). Not applied.
+   Checked on the patched copy: the -O2 error branches now reach the 64 volatile stores (LBB10_62 -> 69:
+   64 x strb wzr), unit tests 565/565 (cc -std=c99 -O2, both patches). A5 on the patched copy did NOT finish
+   either (L <= 12, 360 s), so "no functional regression of parse_line" is supported by the unit tests only.
+
+## Exact statements and bounds (harness headers have the full text)
+
+A1   (UF+A7h) For ANY 64-byte packet (all bytes nondet), pkt/keyring/source_out each NULL or not, and ANY keyring
+     with KR_WF (every slot with in_use != 0 has len <= 64; all other bytes arbitrary, so empty slots with garbage,
+     in-use slots with len < 16 or any source byte, and the all-zero/wiped keyring are included): rg_auth_verify has
+     no out-of-bounds/invalid access, no signed overflow, no UB shift; returns one of the 7 codes; NULL pkt/kr ->
+     ERR_ARG; *source_out == UNKNOWN on every error and == slot.source on OK; never writes the packet; and calls
+     rg_hmac_sha256 only with key_len <= 64, key readable, msg = 52 readable bytes, out 32 writable bytes.
+A1s  Same for rg_auth_sign with ANY key_id byte: status in {OK, ARG, KEY_ID, SOURCE_MISMATCH}; on error the packet
+     is untouched; on OK bytes 0..47 are untouched, @48..51 = (key_id, 0x01, 0, 0), and OK only for an in-use slot
+     whose source == pkt[28].
+A7h  (REAL) rg_hmac_sha256(key, klen, msg, mlen, out) with klen <= 64 and mlen == 52 (the compute_tag call shape)
+     on heap objects of exactly klen / 52 / 32 bytes: no out-of-bounds access, no leak.
+     => A1 + A7h: rg_auth_verify / rg_auth_sign of the REAL code are memory safe for every packet and every KR_WF
+     keyring (assume-guarantee; the monolithic real-SHA query did not finish, see below).
+A7H  (REAL) the same for klen <= 72 (includes the "hash the key first" path, klen 65..72) and mlen <= 64.
+A7   [NOT FINISHED, see above] (REAL) init; update(d,s1); update(d+s1,s2-s1); update(d+s2,L-s2); final(out) for EVERY L <= 72 and EVERY
+     0 <= s1 <= s2 <= L on a heap buffer of exactly L bytes: memory safe; after every update nbuf < 64,
+     nbytes == bytes fed, nbuf == nbytes mod 64; final zeroes the context.
+A2   (UF) ANY packet, ANY keyring with KR_API (= what init/set/parse_line/wipe can produce: empty slot all zero;
+     in-use slot has in_use 1, source operator/planner, 16 <= len <= 64, zero key tail):
+     verify == OK  ->  flag bit set, key_id = pkt[48] < 8, slot in use, reserved == 0, pkt[28] == slot.source,
+     *source_out == pkt[28] in {operator, planner}; any error -> *source_out == UNKNOWN.
+     Hence an empty slot / out-of-range key_id never authenticates, and scene_text/unknown are never reported.
+A2w  (UF) ARBITRARY prior keyring bytes, then rg_keyring_wipe or rg_keyring_init: verify never OK (source UNKNOWN),
+     sign == ERR_KEY_ID for every key_id and leaves the packet untouched.
+A3   (UF) ANY packet, ANY KR_WF keyring: verify computes the MAC iff the cheap checks pass (flag, key_id < 8, in
+     use, reserved == 0), exactly once, over exactly (kr->slot[pkt[48]].key, slot.len, pkt, 52); and
+     OK <=> tag(pkt[52..59]) == MAC[0..7] AND pkt[28] == slot.source; wrong tag -> ERR_BAD_TAG.
+     So the verdict depends on the tag bytes only through the comparison with the receiver's own MAC.
+A3r  (REAL, concrete key 0x40..0x5f in slot 1 via rg_keyring_set, concrete packet, all 2^64 tags nondet):
+     OK <=> tag == e5 82 22 d2 f8 75 b8 79 = Python hmac.new(key, pkt[:52], sha256).digest()[:8]; every other
+     tag -> ERR_BAD_TAG.
+A4   (REAL) rg_auth_ct_equal(a,b,n) == (memcmp(a,b,n) == 0) == independent byte loop, result in {0,1}, inputs
+     unchanged, for ALL n <= 8 and ALL contents (heap objects of exactly n bytes; NULL for n = 0).
+A4t  n = 8 with --unwindset rg_auth_ct_equal.0:8 violates the unwinding assertion: the loop really runs 8 times.
+A4s  (structure, no solver) the GOTO program of rg_auth_ct_equal has exactly one conditional jump,
+     "IF !(i < n)", and i is assigned only 0 and i + 1: for a fixed n the loop runs exactly n times whatever the
+     data (no early exit). Supporting evidence (not a proof): Apple clang 17 -O2 arm64 compiles it to a loop whose
+     only branches test n (cbz x2 / subs x2; b.ne), with the volatile acc kept in memory, result via ubfx.
+A5   [NOT FINISHED, see above] (REAL) rg_keyring_parse_line on ANY NUL-terminated line of L <= 40 chars (heap object of exactly L+1 bytes,
+     line[0..L-1] arbitrary, so embedded NULs/tabs/CR/LF/bytes >= 0x80 included), ANY KR_API keyring, NULL kr/line:
+     memory safe (no read past the terminator), no signed/unsigned overflow; r in {1,0,-1,-2}; NULL -> -1;
+     r != 0 -> keyring unchanged; r == 0 -> at most one slot changed and KR_API still holds; r == 1 <=> blank or
+     '#' line; r == 0 -> first non-space char is a digit and >= 32 hex digits present.
+A6   (REAL) for ANY prior contents, rg_keyring_wipe and rg_keyring_init leave all 536 bytes (every in_use, source,
+     len and all 8 x 64 key bytes) zero and write nothing outside (guard object unchanged); NULL is a no-op.
+A8   [NOT FINISHED, see above] (REAL) rg_keyring_set for key_id (split into 9 runs: 0..7 and >= 8), ANY source byte, ANY len <= 72 with the
+     key a heap object of exactly len bytes or NULL, ANY KR_API keyring or NULL: return value exactly
+     -1 <=> (NULL kr/key, key_id >= 8, len < 16, len > 64), else -2 <=> source not operator/planner, else 0;
+     error -> keyring unchanged; OK -> slot = {1, source, len, key, zero tail}, other slots unchanged, KR_API kept;
+     caller key not modified. (Key buffer separate from the keyring; aliasing not covered.)
+A9   (UF, Ackermann over 2 calls) ANY packet, ANY KR_API keyring, ANY key_id: sign == OK -> verify(signed) == OK
+     and *source_out == slot.source == pkt[28] (sign and verify agree on the MAC span and the header).
+A9t  (UF + injective truncated MAC, Dolev-Yao attacker that can only reuse the observed tag) after signing P, any
+     Q with Q[52..59] == P[52..59] and Q[0..51] != P[0..51] is rejected (every byte of bytes 0..51, including the
+     source label @28, key_id @48, flags @49, reserved @50..51, is authenticated); a Q that differs only in bytes
+     60..63 (CRC) still verifies: verify does not check the CRC by design (the monitor does, P5/P5b).
+
+KR_WF / KR_API: A6 (init/wipe -> all zero, PROVED), A8 (set keeps KR_API, NOT FINISHED) and A5 (parse_line keeps
+KR_API, NOT FINISHED) would make KR_API (which implies KR_WF) a machine-checked invariant of every keyring built
+only through the public API. In this session only the A6 part is proved; the rest is code reading + unit tests.
+
+## What is NOT proved (honest limits)
+
+* "A packet tagged under a DIFFERENT key never verifies" is not a model-checking property and is in fact false in
+  the absolute sense: with 64-bit tags over 2^416 possible 52-byte messages, collisions between two keys must
+  exist. Its security rests on HMAC-SHA256 being a PRF (forgery probability ~2^-64 per attempt). What is proved
+  instead: A3 (only a tag equal to the receiver's own MAC of bytes 0..51 under slot[key_id] is accepted), A2 (the
+  label is bound to the key), A9t (tamper rejection under an injective-MAC / Dolev-Yao idealisation).
+* SHA-256 / HMAC functional correctness is NOT checked by CBMC (FIPS 180 and RFC 4231 vectors are unit tests in
+  qnx/tests/auth_test.c, 565/565 pass); A3r checks one HMAC value against Python.
+* Timing: A4s is a structural argument on the C/GOTO level plus one look at the clang -O2 arm64 code, not a proof
+  about a particular compiler, CPU or the QNX toolchain.
+* Bounds of what WAS proved: A4 n <= 8; A7h klen <= 64 with mlen == 52 (exactly the compute_tag shape, which is
+  all verify/sign use under KR_WF); A7H klen <= 72, mlen <= 64; packets are exactly 64 bytes (the API type).
+  A5/A7/A8: not finished at any bound tried (see summary).
+  Monolithic real-SHA A1 (verify, KR_WF and RAW keyring) ran 15 min wall each (only 80 s user + 122 s system CPU:
+  the machine was swapping, 25.5 of 26.6 GB swap in use) without leaving "Running propositional reduction":
+  not finished. Hence A1 for the real code rests on A1(UF) + A7h.
+* CBMC's object-level bounds check does not flag an overrun from one slot's key[] into the NEXT slot inside the
+  same rg_keyring_t (relevant only for F1, slots 0..6).
+* Aliasing (rg_keyring_set with key pointing into the keyring itself) is not covered: memset(slot) runs before
+  memcpy, so rg_keyring_set(kr, i, src, kr->slot[i].key, len) would store zeros (code reading, not a proof).

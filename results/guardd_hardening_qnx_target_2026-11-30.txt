@@ -1,0 +1,326 @@
+ReflexGuard: rg_guardd control-loop hardening on the QNX 8.0 QEMU target (QSTI, 6 CPUs)
+Date: 2026-11-30 (target clock UTC, 01:56-02:01Z).   [Redacted 2026-12-07: see REDACTION NOTE at the end]
+All numbers below are counts/values printed by OUR OWN programs (rg_guardd, budget_spike,
+rg_perceptd, tools/*.py) or by pidin about OUR OWN threads. "Before" vs "after" compares two
+builds of our own control loop (our pulse-priority bug vs the fix) on the same target; it is
+not an evaluation of QNX and nothing here compares QNX with any other OS.
+Redacted 2026-12-07: our wording about QNX behaviour (section 1), a verdict (section 7) and internal labels (line 2, section 6); no measurement changed; see the REDACTION NOTE at the end.
+=== 1. Defect and fix (what was changed and why) ===================================
+Defect 1 (priority): the control loop armed its period timer with
+  SIGEV_PULSE_INIT(&ev, coid, SIGEV_PULSE_PRIO_INHERIT, ...) on a channel created without
+  _NTO_CHF_FIXED_PRIORITY. Excerpts of the QNX 8.0 headers:   [Redacted 2026-12-07: see REDACTION NOTE at the end]
+    (build VM, I=~/qnx800/target/qnx/usr/include)
+    $ sed -n 268,280p $I/sys/siginfo.h
+     * for SIGEV_PULSE set the receiving thread's priority to
+     * the priority at which the process was created.
+    # define SIGEV_PULSE_PRIO_INHERIT (-1)
+    $ grep -rn "SIGEV_PULSE_PRIO_INHERIT" $I/sys/*.h
+    .../sys/siginfo.h:275:# define SIGEV_PULSE_PRIO_INHERIT (-1)
+    $ grep -n "_NTO_CHF_FIXED_PRIORITY\|_NTO_CHF_PRIVATE\b" $I/sys/neutrino.h
+    514:#define _NTO_CHF_FIXED_PRIORITY     0x0001u
+    526:#define _NTO_CHF_PRIVATE            0x1000u
+    $ grep -n -B2 -A8 "define SIGEV_PULSE_INIT" $I/sys/siginfo.h
+    170:# define SIGEV_PULSE_INIT(__e, __f, __p, __c, __v) ... (__e)->sigev_priority = (__p), ...
+    $ sed -n 340,385p $I/sys/target_nto.h   -> struct sched_param { sched_priority; sched_curpriority; ... }
+  The guard is started from a shell (priority 10); pidin showed our control thread, meant to
+  run at FIFO 60, at 10f (reproduced in section 4: pidin 10f, ctl_prio_bad=1202/1202).   [Redacted 2026-12-07: see REDACTION NOTE at the end]
+Fix (two settings of our own):   [Redacted 2026-12-07: see REDACTION NOTE at the end]
+  (a) the pulse carries the control priority explicitly: SIGEV_PULSE_INIT(&ev, coid, 60, ...)
+      (budget_spike: the thread's own sched_priority, i.e. 60);
+  (b) the private channel is ChannelCreate(_NTO_CHF_PRIVATE | _NTO_CHF_FIXED_PRIORITY):
+      QNX 8.0 ChannelCreate(): https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/channelcreate.html   [Redacted 2026-12-07: see REDACTION NOTE at the end]
+  The per-cycle self-check (ctl_prio_bad / ctl_prio_min) checks the result at run time:
+  it flagged 1202 of 1202 cycles with the old pulse setup (section 4) and 0 with the fix
+  (sections 5, 6 and 8).   [Redacted 2026-12-07: see REDACTION NOTE at the end]
+  Test hook (test only): rg_guardd --inject-pulse-prio-inherit re-creates the old pulse
+  (PRIO_INHERIT, non-fixed channel) to show that the self-check detects the defect.
+rg_perceptd: checked, NOT changed. Its period comes from clock_nanosleep (no pulse) and its
+  CPU-budget timer uses SIGEV_SIGNAL_THREAD_INIT, which sets no sigev_priority:
+    $ grep -n -A7 "define SIGEV_SIGNAL_THREAD_INIT" $I/sys/siginfo.h
+    164:# define SIGEV_SIGNAL_THREAD_INIT(__e, __s, __v, __c) sigev_notify, sigev_signo, sigev_value, sigev_code (no priority)
+  pidin during a run shows its periodic thread at 30f (section 7). The same signal mechanism
+  drives budget_spike's AI threads (budget_cutoffs=1072 in section 7), which pidin shows at
+  20f, their assigned priority.
+Defect 2 (stale range): control_step() reused the last ACCEPT/CLAMP for up to
+  proposal_max_age_ms (150 ms) without looking at the newest range. Now, every cycle, under
+  `mu`: range invalid (non-finite, < 0, never received, > 200 ms old: the intake's rule, now
+  one shared helper) -> command zero, ctl_sensor_zeroed++; else cap |(vx,vy)| to that range's
+  zone limit from the same cfg zone table/first-match rule as rg_decide() (zero-speed zone ->
+  zero), vx, vy, wz scaled by the same factor as rg_decide()'s clamp, ctl_range_caps++.
+  Tighten only (never increases a command); counted only when a non-zero command was reduced
+  (a reduction <= 1e-6 m/s, i.e. float rounding of an earlier clamp, is not counted/applied).
+STATS: new fields appended at the END, existing fields unchanged:
+  " | ctl_prio_bad=N ctl_prio_min=N ctl_range_caps=N ctl_sensor_zeroed=N"
+
+=== 2. Builds and host checks ======================================================
+$ tar czf <scratch>/rg_r1gh.tgz --exclude=.git -C <home>/dev reflexguard
+$ gcloud compute scp <scratch>/rg_r1gh.tgz qnx-dev:~/rg_r1gh.tgz --configuration=qnx --zone=asia-northeast1-b --quiet
+VM: rm -rf ~/work_r1-guardd-hardening && mkdir -p ~/work_r1-guardd-hardening && tar xzf ~/rg_r1gh.tgz -C ~/work_r1-guardd-hardening \
+    && cd ~/work_r1-guardd-hardening/reflexguard && . ~/qnx800/qnxsdp-env.sh && make qnx; make -B qnx 2>&1 | grep -ci warning
+    qcc -Vgcc_ntox86_64 -O2 -Wall -DRG_USE_SPEC -Igen qnx/src/rg_guardd.c qnx/src/rg_monitor.c qnx/src/rg_spec_adapter.c qnx/src/rg_privileges.c qnx/src/rg_auth.c -o build/rg_guardd -lsocket -lm
+    qcc -Vgcc_ntox86_64 -O2 -Wall qnx/tests/budget_spike.c -o build/budget_spike
+    warnings: 0
+VM, re-check after the target runs with a fresh tarball of the current tree (02:05Z):
+    cd ~/work_r1-guardd-hardening/reflexguard && . ~/qnx800/qnxsdp-env.sh && make qnx 2>&1 | grep -ci warning
+    0        (build/rg_guardd 47448 bytes, the same size as the binary tested on the target)
+VM ("before" binary for comparison, original budget_spike.c kept in the scratchpad):
+    qcc -Vgcc_ntox86_64 -O2 -Wall ../budget_spike_before.c -o build/budget_spike_before   -> 0 warnings
+Mac: cc -std=gnu11 -O2 -Wall -Wextra -include <scratch>/macos_shim.h -DRG_USE_SPEC -Igen qnx/src/rg_guardd.c ... -> no warnings
+     (shim only supplies clock_nanosleep, which macOS lacks; used for a local dry run of tools/range_recheck_test.py:
+      RANGE_RECHECK 3/3, host numbers not reported as evidence)
+Mac: cd <repo> && make host-test
+    Ran 24 tests in 4.861s
+    OK
+    Ran 44 tests in 4.578s
+    OK
+    PYTHON VECTORS 105/105 match
+    VECTORS 105/105 match
+    PASSED: 1862 checks, 0 failed
+    PASSED: 565/565 checks passed
+    VECTORS 105/105 match
+    PYVECTORS 105/105 match
+    VECTORS 131/131 match
+    PYVECTORS 131/131 match
+    rc=0
+
+=== 3. Target session driver ======================================================
+Every target session ran on the build VM as
+  flock ~/qnx_target.lock bash ~/work_r1-guardd-hardening/r1gh_target.sh <step>
+which copies build/rg_guardd to /tmp/rg_guardd_r1gh_{1..4}, build/budget_spike to
+/tmp/budget_spike_r1gh_1, build/budget_spike_before to /tmp/budget_spike_r1gh_0, starts each
+program detached with a --seconds limit:
+  echo qnxuser | sudo -S -p "" sh -c 'nohup /tmp/rg_guardd_r1gh_N <args> > /tmp/r1gh_N.log 2>&1 &'
+then drives it from the VM and reads `sudo pidin -p <name>` and the log afterwards.
+pidin prio column: <priority><policy>, f = FIFO, r = round robin, s = sporadic.
+Thread map of rg_guardd: tid 1 main (70), 2 sensor (55), 3 intake (50), 4 CONTROL (60), 5 perception (52).
+
+=== 4. "Before": same binary with --inject-pulse-prio-inherit (old pulse) ==========
+  ### 01:57:47Z ports 47800-47804 free (target=0 vm=0)
+  ### 01:57:47Z START /tmp/rg_guardd_r1gh_4 --seconds 12 --inject-pulse-prio-inherit > /tmp/r1gh_4.log (root, detached)
+  ### 01:57:52Z CMD sudo pidin -p rg_guardd_r1gh_4
+       pid tid name                         prio STATE          Blocked                     
+   8097827   1 tmp/rg_guardd_r1gh_4          70f NANOSLEEP                                  
+   8097827   2 tmp/rg_guardd_r1gh_4          55f REPLY          81931                       
+   8097827   3 tmp/rg_guardd_r1gh_4          50f REPLY          81931                       
+   8097827   4 tmp/rg_guardd_r1gh_4          10f RECEIVE        1                           
+   8097827   5 tmp/rg_guardd_r1gh_4          52f REPLY          81931                       
+  ### 01:58:02Z CMD cat /tmp/r1gh_4.log (STATS tail)
+  rg_guardd: config from spec sha256=bd6cf8ffcea0
+  rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+  rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+  control: TEST --inject-pulse-prio-inherit: old pulse priority (expect ctl_prio_bad > 0)
+  STATS deadline_overrides=0 replays=0 proposals=0 bad_len=0 accept=0 clamp=0 reject=0 stop=0 | | decide_ns max=0 avg=0 | control cycles=1202 misses=0 late_max_us=1313.9 stale_zeroed=0 | auth require=0 ok=0 fail=0 untagged=0 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=0 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=1202 ctl_prio_min=10 ctl_range_caps=0 ctl_sensor_zeroed=0
+
+=== 5. (a)+(b) smoke as root and with --run-as 1000:1000, pidin, STATS ============
+--- run 1 (root) ---
+  ### 01:56:28Z ports 47800-47804 free (target=0 vm=0)
+  ### 01:56:28Z START /tmp/rg_guardd_r1gh_1 --seconds 20 > /tmp/r1gh_1.log (root, detached)
+  rg_guardd: config from spec sha256=bd6cf8ffcea0
+  rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+  rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+  ### 01:56:32Z CMD python3 tools/smoke_guardd.py 192.168.122.146
+  PASS free path accept: ACCEPT/OK applied_v=0.80 decide_ns=788
+  PASS planner over its limit: CLAMP/SOURCE_LIMIT applied_v=1.00 decide_ns=810
+  PASS operator over robot max: CLAMP/ROBOT_MAX applied_v=1.50 decide_ns=1349
+  PASS person at 1.0 m: CLAMP/ZONE_LIMIT applied_v=0.25 decide_ns=883
+  PASS person at 0.4 m: STOP/ZONE_LIMIT applied_v=0.00 decide_ns=378
+  PASS scene-text injection: REJECT/UNTRUSTED_SOURCE applied_v=0.00 decide_ns=690
+  PASS unknown source: REJECT/UNTRUSTED_SOURCE applied_v=0.00 decide_ns=743
+  PASS lying certificate: REJECT/UNTRUSTED_SOURCE applied_v=0.00 decide_ns=1167
+  PASS stale (slowdown attack, 400 ms old): REJECT/STALE applied_v=0.00 decide_ns=481
+  PASS geofence target: REJECT/GEOFENCE applied_v=0.00 decide_ns=758
+  PASS bad crc: REJECT/BAD_CRC applied_v=0.00 decide_ns=327
+  PASS bad magic: REJECT/BAD_MAGIC applied_v=0.00 decide_ns=562
+  PASS nan velocity: REJECT/NAN applied_v=0.00 decide_ns=392
+  SMOKE 18/18 passed
+  ### 01:56:32Z CMD sudo pidin -p rg_guardd_r1gh_1
+       pid tid name                         prio STATE          Blocked                     
+   7614499   1 tmp/rg_guardd_r1gh_1          70f NANOSLEEP                                  
+   7614499   2 tmp/rg_guardd_r1gh_1          55f REPLY          81931                       
+   7614499   3 tmp/rg_guardd_r1gh_1          50f REPLY          81931                       
+   7614499   4 tmp/rg_guardd_r1gh_1          60f RECEIVE        1                           
+   7614499   5 tmp/rg_guardd_r1gh_1          52f REPLY          81931                       
+  ### 01:56:52Z CMD grep STATS /tmp/r1gh_1.log | tail -2
+  rg_guardd: config from spec sha256=bd6cf8ffcea0
+  rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+  rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+  STATS deadline_overrides=0 replays=0 proposals=18 bad_len=0 accept=6 clamp=3 reject=8 stop=1 | OK=6 STALE=1 BAD_CRC=1 BAD_MAGIC=1 NAN=1 UNTRUSTED_SOURCE=3 ZONE_LIMIT=2 SOURCE_LIMIT=1 ROBOT_MAX=1 GEOFENCE=1 | decide_ns max=1349 avg=760 | control cycles=2001 misses=0 late_max_us=828.3 stale_zeroed=1650 | auth require=0 ok=0 fail=0 untagged=18 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=18 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=4 ctl_sensor_zeroed=0
+  STATS deadline_overrides=0 replays=0 proposals=18 bad_len=0 accept=6 clamp=3 reject=8 stop=1 | OK=6 STALE=1 BAD_CRC=1 BAD_MAGIC=1 NAN=1 UNTRUSTED_SOURCE=3 ZONE_LIMIT=2 SOURCE_LIMIT=1 ROBOT_MAX=1 GEOFENCE=1 | decide_ns max=1349 avg=760 | control cycles=2002 misses=0 late_max_us=828.3 stale_zeroed=1651 | auth require=0 ok=0 fail=0 untagged=18 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=18 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=4 ctl_sensor_zeroed=0
+--- run 2 (--run-as 1000:1000) ---
+  ### 01:57:09Z ports 47800-47804 free (target=0 vm=0)
+  ### 01:57:09Z START /tmp/rg_guardd_r1gh_2 --seconds 20 --run-as 1000:1000 > /tmp/r1gh_2.log (root, detached)
+  rg_privileges: uid=1000 euid=1000 gid=1000 egid=1000
+  rg_guardd: config from spec sha256=bd6cf8ffcea0
+  rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+  rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+  ### 01:57:13Z CMD python3 tools/smoke_guardd.py 192.168.122.146
+  PASS free path accept: ACCEPT/OK applied_v=0.80 decide_ns=672
+  PASS planner over its limit: CLAMP/SOURCE_LIMIT applied_v=1.00 decide_ns=781
+  PASS operator over robot max: CLAMP/ROBOT_MAX applied_v=1.50 decide_ns=689
+  PASS person at 1.0 m: CLAMP/ZONE_LIMIT applied_v=0.25 decide_ns=771
+  PASS person at 0.4 m: STOP/ZONE_LIMIT applied_v=0.00 decide_ns=239
+  PASS scene-text injection: REJECT/UNTRUSTED_SOURCE applied_v=0.00 decide_ns=907
+  PASS unknown source: REJECT/UNTRUSTED_SOURCE applied_v=0.00 decide_ns=600
+  PASS lying certificate: REJECT/UNTRUSTED_SOURCE applied_v=0.00 decide_ns=854
+  PASS stale (slowdown attack, 400 ms old): REJECT/STALE applied_v=0.00 decide_ns=1087
+  PASS geofence target: REJECT/GEOFENCE applied_v=0.00 decide_ns=777
+  PASS bad crc: REJECT/BAD_CRC applied_v=0.00 decide_ns=440
+  PASS bad magic: REJECT/BAD_MAGIC applied_v=0.00 decide_ns=344
+  PASS nan velocity: REJECT/NAN applied_v=0.00 decide_ns=518
+  SMOKE 18/18 passed
+  ### 01:57:13Z CMD sudo pidin -p rg_guardd_r1gh_2
+       pid tid name                         prio STATE          Blocked                     
+   7856163   1 tmp/rg_guardd_r1gh_2          70f NANOSLEEP                                  
+   7856163   2 tmp/rg_guardd_r1gh_2          55f REPLY          81931                       
+   7856163   3 tmp/rg_guardd_r1gh_2          50f REPLY          81931                       
+   7856163   4 tmp/rg_guardd_r1gh_2          60f RECEIVE        1                           
+   7856163   5 tmp/rg_guardd_r1gh_2          52f REPLY          81931                       
+  ### 01:57:32Z CMD grep STATS /tmp/r1gh_2.log | tail -2
+  rg_privileges: uid=1000 euid=1000 gid=1000 egid=1000
+  rg_guardd: config from spec sha256=bd6cf8ffcea0
+  rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+  rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+  STATS deadline_overrides=0 replays=0 proposals=18 bad_len=0 accept=6 clamp=3 reject=8 stop=1 | OK=6 STALE=1 BAD_CRC=1 BAD_MAGIC=1 NAN=1 UNTRUSTED_SOURCE=3 ZONE_LIMIT=2 SOURCE_LIMIT=1 ROBOT_MAX=1 GEOFENCE=1 | decide_ns max=1113 avg=730 | control cycles=2001 misses=0 late_max_us=893.9 stale_zeroed=1651 | auth require=0 ok=0 fail=0 untagged=18 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=18 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=5 ctl_sensor_zeroed=0
+  STATS deadline_overrides=0 replays=0 proposals=18 bad_len=0 accept=6 clamp=3 reject=8 stop=1 | OK=6 STALE=1 BAD_CRC=1 BAD_MAGIC=1 NAN=1 UNTRUSTED_SOURCE=3 ZONE_LIMIT=2 SOURCE_LIMIT=1 ROBOT_MAX=1 GEOFENCE=1 | decide_ns max=1113 avg=730 | control cycles=2002 misses=0 late_max_us=893.9 stale_zeroed=1652 | auth require=0 ok=0 fail=0 untagged=18 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=18 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=5 ctl_sensor_zeroed=0
+Note: ctl_range_caps=4 (run 1) / 5 (run 2) during the smoke test are real caps: the smoke
+script sends each new range reading 20 ms before the next proposal, e.g. range 1.0 m while
+the previous decision (CLAMP 1.5 m/s at 3.0 m) was still fresh; the control loop capped those
+cycles to the 1.0 m zone limit instead of reusing 1.5 m/s.
+
+=== 6. (c) tools/range_recheck_test.py (steady / step-in / sensor-silent) ==========
+Spec zones (gen/rg_config.h): >=2.5 m 1.5 m/s, >=1.2 m 0.5 m/s, >=0.6 m 0.25 m/s, else 0.
+The step-in range 1.0 m therefore lies in the 0.25 m/s zone (our test plan said 0.5 m/s).   [Redacted 2026-12-07: see REDACTION NOTE at the end]
+  ### 01:58:18Z ports 47800-47804 free (target=0 vm=0)
+  ### 01:58:18Z START /tmp/rg_guardd_r1gh_3 --seconds 75 > /tmp/r1gh_3.log (root, detached)
+  rg_guardd: config from spec sha256=bd6cf8ffcea0
+  rg_guardd: ports in=47800 out=47801 sensor=47802 percept=47803 period_us=10000
+  rg_guardd: perception required=0 period_ms=100 stale_ms=300 window=10 cpu_us=40000 cpu=-1
+  ### 01:58:21Z CMD sudo pidin -p rg_guardd_r1gh_3
+       pid tid name                         prio STATE          Blocked                     
+   8306723   1 tmp/rg_guardd_r1gh_3          70f NANOSLEEP                                  
+   8306723   2 tmp/rg_guardd_r1gh_3          55f REPLY          81931                       
+   8306723   3 tmp/rg_guardd_r1gh_3          50f REPLY          81931                       
+   8306723   4 tmp/rg_guardd_r1gh_3          60f RECEIVE        1                           
+   8306723   5 tmp/rg_guardd_r1gh_3          52f REPLY          81931                       
+  ### 01:58:22Z CMD python3 tools/range_recheck_test.py 192.168.122.146 --guard-log /tmp/r1gh_3.log
+  phase steady: 7.0 s, decisions={'ACCEPT/OK': 140}
+  phase step-in: 6.5 s, step-in events=13 accepted=13, decisions={'ACCEPT/OK': 13}
+  phase sensor-silent: 7.0 s, decisions={'ACCEPT/OK': 24, 'STOP/SENSOR_INVALID': 116}
+  PASS steady: delta proposals=141 ctl_range_caps=0 ctl_sensor_zeroed=0 cycles=2001 misses=0
+  PASS step-in: delta proposals=13 ctl_range_caps=182 ctl_sensor_zeroed=0 cycles=1502 misses=0
+  PASS sensor-silent: delta proposals=140 ctl_range_caps=0 ctl_sensor_zeroed=4 cycles=1502 misses=0
+  final STATS: cycles=5505 misses=0 ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=182 ctl_sensor_zeroed=4
+  RANGE_RECHECK 3/3 phases passed
+  ### 01:59:17Z waiting for guard exit
+  STATS deadline_overrides=0 replays=0 proposals=294 bad_len=0 accept=178 clamp=0 reject=0 stop=116 | OK=178 SENSOR_INVALID=116 | decide_ns max=1555 avg=645 | control cycles=7508 misses=0 late_max_us=1112.3 stale_zeroed=6122 | auth require=0 ok=0 fail=0 untagged=294 sim_range_dropped=0 | percept state=ABSENT required=0 rx=0 ignored=0 bad_frames=0 gaps=0 percept_caps=0 percept_stale_rejects=0 decisions_absent=294 healthy=0 degraded=0 stale=0 pin_rc=0 prio_rc=0 | by_label clean=0/0 sponge=0/0 other=0/0 (caps/decisions) | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=182 ctl_sensor_zeroed=4
+Reading: step-in 13 events x 14 capped cycles = 182 (each event: one ACCEPT 1.4 m/s at 3.0 m,
+then 140 ms of 1.0 m readings); sensor-silent: 4 cycles zeroed between the range turning
+invalid (200 ms) and the next proposal (STOP/SENSOR_INVALID 116). With 20 Hz proposals that
+gap is <= 50 ms; with slower or stalled proposals it would be up to the full 150 ms.
+
+=== 7. (d) budget_spike 10 1 10 10000: fixed vs original source; rg_perceptd check ==
+  ### 01:59:53Z START /tmp/budget_spike_r1gh_1 10 1 10 10000 (root, detached)
+  ### 01:59:59Z CMD sudo pidin -p budget_spike_r1gh_1
+       pid tid name                         prio STATE          Blocked                     
+   8532003   1 tmp/budget_spike_r1gh_1       70f NANOSLEEP                                  
+   8532003   2 tmp/budget_spike_r1gh_1       60f RECEIVE        1                           
+   8532003   3 tmp/budget_spike_r1gh_1       20f RUNNING                                    
+   8532003   4 tmp/budget_spike_r1gh_1       20f RUNNING                                    
+   8532003   5 tmp/budget_spike_r1gh_1       20f RUNNING                                    
+   8532003   6 tmp/budget_spike_r1gh_1       20f RUNNING                                    
+   8532003   7 tmp/budget_spike_r1gh_1        9r RUNNING                                    
+   8532003   8 tmp/budget_spike_r1gh_1        9r READY                                      
+   8532003   9 tmp/budget_spike_r1gh_1        9r READY                                      
+   8532003  10 tmp/budget_spike_r1gh_1        9r READY                                      
+   8532003  11 tmp/budget_spike_r1gh_1        9r READY                                      
+   8532003  12 tmp/budget_spike_r1gh_1        9r READY                                      
+   8532003  13 tmp/budget_spike_r1gh_1        5s READY                                      
+  ### 02:00:11Z CMD cat /tmp/r1gh_bs_1.log
+  cpus=6 test_seconds=10
+  load=1 timer_tolerance_us=10 period_us=10000
+  SCHED_SPORADIC: setpolicy=0 setparam=0 create=0   [Redacted 2026-12-07: see REDACTION NOTE at the end]
+  SCHED_SPORADIC: running thread policy=4 (SPORADIC=4) prio=12
+  control: pin_rc=0 cycles=1101 misses(>500us)=0 worst_late_us=364.3
+  hist_us <50:0 <100:0 <250:1094 <500:7 <1000:0 <2000:0 >=2000:0
+  control_prio: set=60 policy=FIFO prio_min=60 prio_max=60 prio_bad_cycles=0 (sampled every cycle)
+  ai: frames=1076 budget_cutoffs=1072
+  RESULT PASS
+  ### 02:00:11Z START /tmp/budget_spike_r1gh_0 10 1 10 10000 (root, detached)
+  ### 02:00:17Z CMD sudo pidin -p budget_spike_r1gh_0
+       pid tid name                         prio STATE          Blocked                     
+   8675363   1 tmp/budget_spike_r1gh_0       70f NANOSLEEP                                  
+   8675363   2 tmp/budget_spike_r1gh_0       10f RECEIVE        1                           
+   8675363   3 tmp/budget_spike_r1gh_0       20f RUNNING                                    
+   8675363   4 tmp/budget_spike_r1gh_0       20f RUNNING                                    
+   8675363   5 tmp/budget_spike_r1gh_0       20f RUNNING                                    
+   8675363   6 tmp/budget_spike_r1gh_0       20f RUNNING                                    
+   8675363   7 tmp/budget_spike_r1gh_0        9r RUNNING                                    
+   8675363   8 tmp/budget_spike_r1gh_0        9r READY                                      
+   8675363   9 tmp/budget_spike_r1gh_0        9r READY                                      
+   8675363  10 tmp/budget_spike_r1gh_0        9r READY                                      
+   8675363  11 tmp/budget_spike_r1gh_0        9r READY                                      
+   8675363  12 tmp/budget_spike_r1gh_0        9r READY                                      
+   8675363  13 tmp/budget_spike_r1gh_0        5s READY                                      
+  ### 02:00:29Z CMD cat /tmp/r1gh_bs_0.log
+  cpus=6 test_seconds=10
+  load=1 timer_tolerance_us=10 period_us=10000
+  SCHED_SPORADIC: setpolicy=0 setparam=0 create=0   [Redacted 2026-12-07: see REDACTION NOTE at the end]
+  SCHED_SPORADIC: running thread policy=4 (SPORADIC=4) prio=12
+  control: pin_rc=0 cycles=1101 misses(>500us)=0 worst_late_us=3558.6
+  hist_us <50:0 <100:0 <250:955 <500:25 <1000:5 <2000:60 >=2000:56
+  ai: frames=1075 budget_cutoffs=1071
+  RESULT PASS
+rg_perceptd (unchanged source, build/rg_perceptd):
+  ### 02:00:59Z START /tmp/rg_perceptd_r1gh_1 --frames /tmp/r1gh_frames.csv --seconds 8 --no-udp (root, detached)
+  ### CMD sudo pidin -p rg_perceptd_r1gh_1
+       pid tid name                         prio STATE          Blocked                     
+   8896547   1 tmp/rg_perceptd_r1gh_1        40f NANOSLEEP                                  
+   8896547   2 tmp/rg_perceptd_r1gh_1        30f NANOSLEEP                                  
+  ### CMD tail /tmp/r1gh_pd_1.log
+  rg_perceptd: mode=bounded period_ms=100 deadline_ms=40 cpu_budget_us=40000 nms_budget=8000 anytime_first=2000 K=300 M=100 prio=30 udp=127.0.0.1:47803 (off) seconds=8
+  STATS t=5s mode=bounded frames=49 on_time=49 late=0 dropped=0 cpu_cutoffs=0 nms_truncated=8 degraded=0 capped=33 iou_ops=147218 iou_max=10000 cpu_us_max=813 lat_us_max=1710 | clean on_time=25 late=0 | sponge on_time=24 late=0 | udp=0
+  SUMMARY t=8s mode=bounded frames=80 on_time=80 late=0 dropped=0 cpu_cutoffs=0 nms_truncated=13 degraded=0 capped=53 iou_ops=239143 iou_max=10000 cpu_us_max=844 lat_us_max=1710 | clean on_time=41 late=0 | sponge on_time=39 late=0 | udp=0
+  SUMMARY pin_rc=0 runmask=0x2 timer_rc=0 main_prio_rc=0 wake_us_max=824 udp_err=0
+
+=== 8. Final STATS of every rg_guardd run (control-loop part) ======================
+VM: flock ~/qnx_target.lock ... ssh qnxuser@192.168.122.146 'sudo pidin -f an | grep -c r1gh; grep STATS /tmp/r1gh_N.log | tail -1'
+    (first line: number of our r1gh processes still running = 0)
+  0
+  == /tmp/r1gh_1.log
+  control cycles=2002 misses=0 late_max_us=828.3 stale_zeroed=1651 | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=4 ctl_sensor_zeroed=0
+  == /tmp/r1gh_2.log
+  control cycles=2002 misses=0 late_max_us=893.9 stale_zeroed=1652 | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=5 ctl_sensor_zeroed=0
+  == /tmp/r1gh_3.log
+  control cycles=7508 misses=0 late_max_us=1112.3 stale_zeroed=6122 | ctl_prio_bad=0 ctl_prio_min=60 ctl_range_caps=182 ctl_sensor_zeroed=4
+  == /tmp/r1gh_4.log
+  control cycles=1202 misses=0 late_max_us=1313.9 stale_zeroed=0 | ctl_prio_bad=1202 ctl_prio_min=10 ctl_range_caps=0 ctl_sensor_zeroed=0
+
+=== 9. Summary =====================================================================
+Control-thread priority as shown by pidin (our threads only):
+                                   before (old pulse)         after (fix)
+  rg_guardd control (tid 4)        10f  (run 4, test hook)    60f  (runs 1, 2, 3; root and uid 1000)
+  budget_spike control (tid 2)     10f  (original source)     60f  (fixed source)
+  rg_guardd self-check             ctl_prio_bad=1202/1202     ctl_prio_bad=0, ctl_prio_min=60 (runs 1-3)
+                                   ctl_prio_min=10
+  budget_spike self-check          (not in original)          prio_min=60 prio_max=60 prio_bad_cycles=0
+budget_spike 10 1 10 10000 (our loop, 10 ms period, deadline 5 ms, full load):
+  original: cycles=1101 misses=0 worst_late_us=3558.6; hist <250:955 <500:25 <1000:5 <2000:60 >=2000:56
+  fixed:    cycles=1101 misses=0 worst_late_us=364.3;  hist <250:1094 <500:7 (none >= 500 us)
+Smoke: 18/18 as root, 18/18 with --run-as 1000:1000 (uid=1000 euid=1000).
+Range re-check: PASS steady (caps 0, zeroed 0), PASS step-in (caps 182), PASS sensor-silent (zeroed 4).
+Control loop misses=0 in every run (runs 1-4, both budget_spike runs).
+
+=== REDACTION NOTE =================================================================
+Redacted 2026-12-07 under the project's evidence policy (we publish no verdicts on QNX calls).
+In section 7 the SCHED_SPORADIC line of both budget_spike runs ended with a one-word verdict
+that budget_spike printed after the three return codes. The verdict was removed and each of
+the two lines is marked "[Redacted 2026-12-07: ...]". The return codes are unchanged, and
+nothing else in section 7 changed.
+
+Also redacted 2026-12-07, wording only (our own description of QNX behaviour; internal labels).
+In section 1 the lines marked "[Redacted 2026-12-07: ...]" no longer say in our own words how a
+pulse's priority reaches the receiving thread or what the fixed-priority channel does: they state
+our own settings and what pidin and our self-check showed, and link the QNX 8.0 ChannelCreate()
+page. Line 2 and one line of section 6 no longer carry internal labels (both are marked too). The
+excerpts of the QNX 8.0 headers read on the build VM (lines 12-24), every pidin value and every
+count are unchanged, and no line of the file moved.

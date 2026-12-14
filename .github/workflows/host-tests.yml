@@ -1,0 +1,57 @@
+# Host CI for ReflexGuard: the checks that need no QNX SDP, no licence and no target.
+#   host-test:  make host-test  (the proof-pin check, rgen, bridge and AI-planner unit tests, C
+#               monitor vs test vectors on the host, monitor_test, a 1M-input fuzz_decode pass
+#               under ASan/UBSan, the mutation test, NMS, auth, linkauth, freshness (UBSan), advice
+#               and gate tests, the tests/fuzz fuzzers under ASan/UBSan, the Safety-as-Code example
+#               specs (make spec-check-all) and librg (make lib-check); about 6 min on a loaded Mac)
+#   host-smoke: make host-smoke (host build of rg_guardd on 127.0.0.1: tools/host_smoke.sh
+#               passes only on 'SMOKE 18/18 passed' from tools/smoke_guardd.py, its startup
+#               refusals and its timestamp phase; tools/gate_host_smoke.py on 'GATE_HOST n/n PASS')
+# No secrets are used and nothing is downloaded except PyYAML from pip. The QNX build
+# (make qnx) and the target runs stay on the build VM, where the SDP is installed.
+name: host-tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PyYAML
+        run: pip install pyyaml
+      # ASan (fuzz_decode in host-test) can abort at start on kernels with 32 bits of mmap
+      # randomisation; 28 is the usual setting for sanitizer runs
+      - name: ASan-compatible mmap randomisation
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+      - name: make host-test
+        run: make host-test
+
+  host-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PyYAML
+        run: pip install pyyaml
+      - name: make host-smoke
+        run: make host-smoke

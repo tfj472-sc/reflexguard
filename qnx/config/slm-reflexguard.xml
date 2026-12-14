@@ -1,0 +1,114 @@
+<!--
+  ReflexGuard System Launch and Monitor (SLM) configuration, QNX 8.0 (not yet tested; see README, Status).
+
+  Syntax checked against the QNX 8.0 slm utility reference:
+    https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/s/slm.html
+  Every element used here (SLM:system, SLM:component, SLM:command, SLM:args,
+  SLM:depend, SLM:waitfor, SLM:repair, SLM:stop, SLM:priority, SLM:runmask (single-CPU mask only),
+  SLM:user, SLM:type, SLM:stdout, SLM:stderr, SLM:module, SLM:member) appears on that page.
+
+  Start it (as root, slogger2 must already be running), with its own control path so it
+  does not collide with a system SLM instance:
+
+      slm -n /dev/slm-rg -b 1 -R 3/min -r restart -x all -v  /data/reflexguard/slm-reflexguard.xml
+
+  Restart / failure policy (slm options and elements from the QNX 8.0 slm reference above):
+    * SLM has no per-component "max retries" element. Retries are bounded globally by
+      slm -R N/min (default 2/min) plus an exponential back-off (-b, or backoff= on
+      SLM:repair: N s, then 2N s, ...). When the rate is exceeded "SLM stops trying to
+      restart the process". There is no SLM "fail action" element beyond that.
+    * The system-level fail action is therefore built into ReflexGuard itself and does
+      not depend on SLM: motors move only while rg_guardd keeps sending fresh ACCEPT/CLAMP
+      decisions. If rg_guardd is dead and SLM has given up, nothing sends decisions and
+      the actuator side times out to STOP. A hardware watchdog MCU that cuts motor power
+      (second channel) is planned, not built (README). "Leave motors stopped" is the default
+      state, not an action that must be executed.
+    * rg_telemetry depends on rg_guardd with state="session": it is stopped when
+      rg_guardd stops or restarts. rg_guardd depends on rg_range_sensor "stateless":
+      a sensor crash must NOT take the guard down (the guard then answers STOP with
+      reason SENSOR_INVALID until the sensor is back).
+    * launch="critical" (POSIX_SPAWN_CRITICAL: "If it dies, the system crashes") is
+      deliberately NOT used by default, because it would defeat restart. It is the
+      right choice for a certified build where a guard death must force a reboot; see
+      the commented line in the rg_guardd component.
+
+  Two deployment modes (docs/qnx-integration.md):
+    A. no security policy (QSTI default): rg_guardd starts as root and drops itself
+       to uid 1001 with rg_privileges.c after taking its abilities.
+    B. secure policy image: uncomment SLM:user / SLM:type lines; abilities come from
+       qnx/config/secpol/reflexguard.policy.
+
+  Paths under /data/reflexguard/ are placeholders for where you copy the binaries on
+  the target; adjust them (or use slm -P search_path).
+-->
+<SLM:system>
+
+    <!-- Independent range sensor (planned: no source in this repo yet): sends authenticated 'RNS1' datagrams
+         (range_m, x, y + HMAC tag, bridge/rg_sensor.py layout) to UDP 47802. -->
+    <SLM:component name="rg_range_sensor">
+        <SLM:command>/data/reflexguard/bin/rg_range_sensor</SLM:command>
+        <SLM:args>--port 47802</SLM:args>
+        <SLM:priority>55f</SLM:priority>
+        <!-- no SLM:runmask: our configuration sets a runmask only as a single-CPU
+             mask (rg_telemetry below). The earlier 254 named CPUs 1..7 and never ran on the 6-CPU
+             target. For runmasks and clusters see the QNX 8.0 Programmer's Guide page
+             https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.prog/topic/multicore_processor_affinity.html -->
+        <SLM:user>1002:1002</SLM:user>                 <!-- unprivileged in both modes -->
+        <!-- mode B: <SLM:type>rg_range_sensor_t</SLM:type> -->
+        <SLM:repair backoff="1">restart</SLM:repair>
+        <SLM:stderr iomode="a">/data/reflexguard/log/rg_range_sensor.err</SLM:stderr>
+    </SLM:component>
+
+    <!-- The guard daemon. Critical to safety, but restartable. -->
+    <SLM:component name="rg_guardd">
+        <SLM:depend state="stateless">rg_range_sensor</SLM:depend>
+        <SLM:command>/data/reflexguard/bin/rg_guardd</SLM:command>
+        <!-- for a certified build instead:
+             <SLM:command launch="critical">/data/reflexguard/bin/rg_guardd</SLM:command> -->
+        <!-- Deployment flags (all parsed by rg_guardd.c; an unknown option makes it exit 2,
+             which SLM would treat as an abnormal exit and restart):
+             [run-as]        drop root after setup (rg_privileges.c)
+             [keyfile] / [require-auth]   HMAC provenance: unsigned or mis-signed proposals
+                             become source=unknown (zero motion)
+             [no-sim-range]  ignore the demo-sim RNG1 range feed on the proposal port
+             [sensor-keyfile]  accept only authenticated 'RNS1' sensor datagrams (the key is
+                             shared with rg_range_sensor only, never with the AI host), so the AI
+                             host cannot overwrite the range it is judged against
+                             (tools/attack_range_spoof.py: RANGE_SPOOF BLOCKED) -->
+        <SLM:args>--period-us 10000 --run-as 1001:1001 --keyfile /data/reflexguard/etc/keys.txt --require-auth --no-sim-range --sensor-keyfile /data/reflexguard/etc/sensor.key</SLM:args>
+        <!-- Initial priority of the main thread; rg_guardd sets each thread explicitly
+             (supervisor 70, control 60, sensor 55, perception 52, intake 50; gate writer 59 only with [gate]). -->
+        <SLM:priority>50f</SLM:priority>
+        <!-- no SLM:runmask (see rg_range_sensor): rg_guardd pins its control and perception threads itself -->
+        <!-- mode B only (secure image):
+        <SLM:user>1001:1001</SLM:user>
+        <SLM:type>rg_guardd_t</SLM:type>
+        -->
+        <SLM:repair backoff="1">restart</SLM:repair>
+        <SLM:stop stop="signal" timeout="500">SIGTERM</SLM:stop>
+        <!-- Dependents start once the status node exists. The current rg_guardd creates none (rg_resmgr.c is
+             not linked in): until it does, use <SLM:waitfor wait="none"></SLM:waitfor>. -->
+        <SLM:waitfor wait="pathname">/dev/reflexguard/status</SLM:waitfor>
+        <SLM:stderr iomode="a">/data/reflexguard/log/rg_guardd.err</SLM:stderr>
+    </SLM:component>
+
+    <!-- Telemetry reader (planned: no source in this repo yet): unprivileged, reads /dev/reflexguard/status, never talks to the motors. -->
+    <SLM:component name="rg_telemetry">
+        <SLM:depend state="session">rg_guardd</SLM:depend>
+        <SLM:command>/data/reflexguard/bin/rg_telemetry</SLM:command>
+        <SLM:args>/dev/reflexguard/status</SLM:args>
+        <SLM:priority>10r</SLM:priority>               <!-- best effort, below every guard thread -->
+        <SLM:runmask>1</SLM:runmask>                   <!-- CPU 0 only: never competes with the control CPU -->
+        <SLM:user>1003:1003</SLM:user>
+        <!-- mode B: <SLM:type>rg_telemetry_t</SLM:type> -->
+        <SLM:repair backoff="2">restart</SLM:repair>
+        <SLM:stdout iomode="a">/data/reflexguard/log/rg_telemetry.log</SLM:stdout>
+    </SLM:component>
+
+    <SLM:module name="reflexguard">
+        <SLM:member>rg_range_sensor</SLM:member>
+        <SLM:member>rg_guardd</SLM:member>
+        <SLM:member>rg_telemetry</SLM:member>
+    </SLM:module>
+
+</SLM:system>

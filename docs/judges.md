@@ -2,6 +2,8 @@
 
 ReflexGuard — *A QNX safety reflex for AI-driven robots: every AI command is checked against one written spec; unsafe ones are cut down or refused, late or missing ones become a stop.* Category: Robotics & Medical.
 
+**Demo video:** https://youtu.be/cr24xXM-AtA
+
 ![Architecture: the AI planner on Linux proposes each motion; on QNX 8.0 (in QEMU) the guard rg_guardd decides ACCEPT, CLAMP, REJECT or STOP and the motor gate rg_gate passes only fresh, checked commands (no fresh decision means zero) to the simulated robot.](img/architecture.png)
 
 **In 30 seconds, by judging criterion.**

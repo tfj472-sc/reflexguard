@@ -1,6 +1,6 @@
 # Demo video storyboard (2:57, hard limit < 3:00, YouTube)
 
-**This cut (2026-12-14)** is the uploaded video: narration by a synthesised voice (Google Cloud Text-to-Speech), captions burned in.
+**This cut (2026-12-14)** is the uploaded video (https://youtu.be/cr24xXM-AtA): narration by a synthesised voice (Google Cloud Text-to-Speech), captions burned in.
 
 Voice: calm, one speaker. Captions on, burned into the picture (open captions). Numbers on screen must come from our own logs; every `[TODO]` is replaced after the final run. No QNX-vs-other-OS comparison and no performance or functional evaluation of QNX-provided software anywhere; any timing value shown is an observed value of our own program (QEMU, not WCET) and is not narrated. No names or scores of other projects. Each "On screen" cell names the command or file it shows. Evidence for the 2026-11-30 fixes: [evidence-2026-11-30.md](evidence-2026-11-30.md).
 

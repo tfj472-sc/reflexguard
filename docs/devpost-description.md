@@ -4,7 +4,7 @@ Category: **Robotics & Medical**
 
 **Name:** ReflexGuard: a QNX safety reflex for AI-driven robots
 
-**Video:** <VIDEO_URL> · **Code:** https://github.com/tfj472-sc/reflexguard
+**Video:** https://youtu.be/cr24xXM-AtA · **Code:** https://github.com/tfj472-sc/reflexguard
 
 **Tagline:** A QNX safety reflex for AI-driven robots: every AI command is checked against one written spec; unsafe ones are cut down or refused, late or missing ones become a stop.
 
